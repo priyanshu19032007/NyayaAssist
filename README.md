@@ -284,7 +284,7 @@ NyayaAssist/
 
 | Member | Responsibility |
 | :--- | :--- |
-| **[Priyanshu](https://github.com/priyanshu19032007)** | Frontend |
+| **Priyanshu** | Frontend |
 | **Bhagyashree** | Backend |
 | **Khushi** | Police Station Triage Dashboard & Alerts |
 | **Shreyal** | BNS Legal Data for Testing |
@@ -293,6 +293,6 @@ NyayaAssist/
 
 <div align="center">
 
-Built by **Team Nexora** for the **WeMakeDevs AWS Winter Hackathon**
+Built by **Team Nexora** 
 
 </div>
