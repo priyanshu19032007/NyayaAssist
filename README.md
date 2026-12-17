@@ -68,17 +68,31 @@ Filing a First Information Report (FIR) in India is intimidating for everyday ci
 
 ## 🏗️ System Architecture
 
-<p align="center">
-  <img src="./assets/architecture.png" alt="NyayaAssist System Architecture" width="100%" />
-</p>
+```mermaid
+flowchart TD
+    A["Citizen Frontend<br/>React + Vite + 22 Indian Languages"] --> B["FastAPI Backend<br/>/analyze • /followup • /finalize • /track"]
+    A -.->|Offline Fallback| C["Local BNS 2023 Engine<br/>A4 PDF + Audio + Mock Tracker"]
+    B --> D["Amazon S3<br/>Audio & Evidence Storage"]
+    D --> E["Amazon Transcribe & Textract<br/>Voice-to-Text + Bill OCR"]
+    E --> F["Amazon Bedrock<br/>2-Round Q&A + BNS Mapping + FIR Draft"]
+    F --> G["Amazon Polly<br/>Audio FIR Playback"]
+    F --> H["Amazon DynamoDB & SNS<br/>Tracking ID + SMS/Email Alerts"]
+    H --> I["Police Triage Dashboard<br/>Verify & Investigate"]
+    A --> J["AWS PartyRock<br/>Public Deep BNS Verifier"]
+```
 
 ---
 
 ## 🧭 Citizen Workflow
 
-<p align="center">
-  <img src="./assets/workflow.png" alt="NyayaAssist Citizen Workflow" width="100%" />
-</p>
+```mermaid
+flowchart TD
+    S1["1. Select Incident Category"] --> S2["2. Describe via Voice / Text + Upload Evidence"]
+    S2 --> S3["3. Live BNS 2023 Mapping & Max 2-Round AI Q&A"]
+    S3 --> S4["4. Official A4 FIR Draft, Audio & PDF Export"]
+    S4 --> S5["5. Confirm & Get Tracking ID + WhatsApp Share"]
+    S5 --> S6["6. AWS PartyRock Deep Verify & Live Status Tracker"]
+```
 
 ---
 
