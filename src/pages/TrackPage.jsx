@@ -138,7 +138,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
   return (
     <div className="space-y-6">
       {/* Search Card */}
-      <section className="rounded-3xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-5 sm:p-8 shadow-sm space-y-5 transition-colors duration-300">
+      <section className="rounded-3xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 sm:p-8 shadow-sm space-y-5 transition-colors duration-300">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             {t('trackPageTitle')}
@@ -157,7 +157,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('trackInputPlaceholder')}
               aria-label={t('trackInputLabel')}
-              className="w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-4 py-3 text-sm font-mono uppercase tracking-wide text-[#0F172A] dark:text-[#F1F5F9] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-full rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black px-4 py-3 text-sm font-mono uppercase tracking-wide text-[#0F172A] dark:text-[#F1F5F9] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
             />
           </label>
 
@@ -201,7 +201,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
                   key={item.trackingId}
                   type="button"
                   onClick={() => runLookup(item.trackingId)}
-                  className="rounded-full border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] hover:border-[#059669] px-3 py-1 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                  className="rounded-full border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-black hover:border-[#059669] px-3 py-1 text-xs font-mono font-semibold text-slate-700 dark:text-neutral-200 transition-colors"
                 >
                   {item.trackingId}
                 </button>
@@ -217,10 +217,10 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
           ref={cardRef}
           className={`reveal-item ${
             isRevealed ? 'is-revealed' : ''
-          } rounded-3xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-5 sm:p-8 shadow-sm space-y-6 animate-step-in transition-colors duration-300`}
+          } rounded-3xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 sm:p-8 shadow-sm space-y-6 animate-step-in transition-colors duration-300`}
         >
           {/* Summary Header */}
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 dark:border-[#1E293B] pb-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 dark:border-neutral-800 pb-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {t('trackingIdLabel')}
@@ -249,8 +249,8 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
 
           {/* Key Metadata Grid */}
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-2xl border border-slate-200/80 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-4">
-              <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-2xl border border-slate-200/80 dark:border-neutral-800 bg-slate-50/70 dark:bg-black p-4">
+              <dt className="text-xs font-semibold text-slate-500 dark:text-neutral-400">
                 {t('trackCategoryLabel')}
               </dt>
               <dd className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-1">
@@ -258,8 +258,8 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
               </dd>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/80 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-4">
-              <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <div className="rounded-2xl border border-slate-200/80 dark:border-neutral-800 bg-slate-50/70 dark:bg-black p-4">
+              <dt className="text-xs font-semibold text-slate-500 dark:text-neutral-400 flex items-center gap-1.5">
                 <Building2 className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
                 <span>{t('trackStationLabel')}</span>
               </dt>
@@ -268,7 +268,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
               </dd>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/80 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-4">
+            <div className="rounded-2xl border border-slate-200/80 dark:border-neutral-800 bg-slate-50/70 dark:bg-black p-4">
               <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
                 <span>{t('trackLastUpdatedLabel')}</span>
@@ -291,7 +291,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
                 {/* Horizontal connector running strictly between 1st and 3rd icon centers */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 -translate-y-1/2 left-[16.66%] right-[16.66%] h-1 rounded-full bg-slate-200 dark:bg-slate-800 z-0 overflow-hidden"
+                  className="pointer-events-none absolute top-1/2 -translate-y-1/2 left-[16.66%] right-[16.66%] h-1 rounded-full bg-slate-200 dark:bg-neutral-800 z-0 overflow-hidden"
                 >
                   <div
                     style={{ width: `${(stageIndex / 2) * 100}%` }}
@@ -317,10 +317,10 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
                           />
                         )}
                         <span
-                          className={`relative z-10 flex h-12 w-12 items-center justify-center rounded-full ring-4 ring-white dark:ring-[#111827] shadow-sm transition-colors duration-300 ${
+                          className={`relative z-10 flex h-12 w-12 items-center justify-center rounded-full ring-4 ring-white dark:ring-neutral-950 shadow-sm transition-colors duration-300 ${
                             isCompleted
-                              ? 'bg-[#059669] dark:bg-[#34D399] text-white dark:text-[#0B1120]'
-                              : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                              ? 'bg-[#059669] dark:bg-[#34D399] text-white dark:text-black'
+                              : 'bg-slate-200 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400'
                           }`}
                         >
                           <IconComponent className="h-5 w-5" aria-hidden="true" />
@@ -340,7 +340,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
                       className={`rounded-2xl border p-4 sm:p-5 text-center transition-all duration-300 ${
                         isCompleted
                           ? 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/25'
-                          : 'border-slate-200 dark:border-[#1E293B] bg-slate-50/50 dark:bg-[#0B1120]/50 opacity-80'
+                          : 'border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-black/60 opacity-80'
                       }`}
                     >
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
@@ -384,10 +384,10 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
                           />
                         )}
                         <span
-                          className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full ring-4 ring-white dark:ring-[#111827] transition-colors duration-300 ${
+                          className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full ring-4 ring-white dark:ring-neutral-950 transition-colors duration-300 ${
                             isCompleted
-                              ? 'bg-[#059669] dark:bg-[#34D399] text-white dark:text-[#0B1120]'
-                              : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                              ? 'bg-[#059669] dark:bg-[#34D399] text-white dark:text-black'
+                              : 'bg-slate-200 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400'
                           }`}
                         >
                           <IconComponent className="h-4 w-4" aria-hidden="true" />
@@ -399,7 +399,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
                           className={`w-1 flex-1 min-h-[20px] rounded-full my-1 transition-colors duration-500 ${
                             isConnectorFilled
                               ? 'bg-[#059669] dark:bg-[#34D399]'
-                              : 'bg-slate-200 dark:bg-slate-800'
+                              : 'bg-slate-200 dark:bg-neutral-800'
                           }`}
                         />
                       )}
@@ -411,7 +411,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
                       } rounded-2xl border p-4 transition-all duration-300 ${
                         isCompleted
                           ? 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/25'
-                          : 'border-slate-200 dark:border-[#1E293B] bg-slate-50/50 dark:bg-[#0B1120]/50 opacity-80'
+                          : 'border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-black/60 opacity-80'
                       }`}
                     >
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">
@@ -474,7 +474,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
               <button
                 type="button"
                 onClick={onFileNew}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-[#1D4ED8] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] transition-colors"
               >
                 <FilePlus2 className="h-4 w-4" aria-hidden="true" />
                 <span>{t('trackFileNewCta')}</span>

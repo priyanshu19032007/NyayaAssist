@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Clock,
   FileText,
+  Info,
   Loader2,
   Mail,
   Phone,
@@ -40,12 +41,15 @@ const URGENCY_BADGE_CLASSES = {
 
 const STATUS_BADGE_CLASSES = {
   Submitted:
-    'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+    'bg-slate-100 text-slate-700 border-slate-200 dark:bg-neutral-900 dark:text-neutral-300 dark:border-neutral-700',
   'Verified by Thane':
     'bg-blue-50 text-[#1D4ED8] border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-900/70',
   'Under Investigation':
     'bg-emerald-50 text-[#059669] border-emerald-200 dark:bg-emerald-950/50 dark:text-[#34D399] dark:border-emerald-900/70',
 };
+
+const DEMO_PILL_CLASSES =
+  'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/80';
 
 function formatDateTime(iso) {
   if (!iso) return '-';
@@ -112,6 +116,11 @@ export default function TriageDashboard({ showToast }) {
     setStationDraft(item.policeStation || '');
   };
 
+  const isDemoFallback = useMemo(
+    () => complaints.some((c) => Boolean(c.isDemo)),
+    [complaints]
+  );
+
   const kpis = useMemo(() => {
     const total = complaints.length;
     const highUrgency = complaints.filter((c) => c.urgency === 'High').length;
@@ -154,10 +163,7 @@ export default function TriageDashboard({ showToast }) {
     });
   }, [complaints, searchQuery, urgencyFilter, categoryFilter, statusFilter]);
 
-  const handleAdvanceStatus = async ({
-    nextStatus,
-    nextStageIndex,
-  }) => {
+  const handleAdvanceStatus = async ({ nextStatus, nextStageIndex }) => {
     if (!selectedComplaint) return;
     setIsUpdating(true);
     try {
@@ -201,16 +207,24 @@ export default function TriageDashboard({ showToast }) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400 mb-1">
-            <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Police Station Officer Portal</span>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400">
+              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Police Station Officer Portal</span>
+            </span>
+            {isDemoFallback && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                <Info className="h-3 w-3" aria-hidden="true" />
+                <span>Demo Data</span>
+              </span>
+            )}
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             Thane Triage Queue &amp; Alerts
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+          <p className="text-sm text-slate-600 dark:text-neutral-400">
             Priority-sorted citizen FIR complaints with instant verification and Amazon SNS citizen notifications.
           </p>
         </div>
@@ -218,7 +232,7 @@ export default function TriageDashboard({ showToast }) {
         <button
           type="button"
           onClick={() => setIsAlertsOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] hover:border-[#EA580C] dark:hover:border-[#FB923C] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] shadow-sm transition-colors"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-[#EA580C] dark:hover:border-[#FB923C] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] shadow-sm transition-colors"
         >
           <Bell className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
           <span>Alerts Log</span>
@@ -233,8 +247,8 @@ export default function TriageDashboard({ showToast }) {
         aria-label="Complaint triage summary"
         className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
       >
-        <div className="rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 shadow-sm">
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+        <div className="rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4 shadow-sm">
+          <p className="text-xs font-semibold text-slate-500 dark:text-neutral-400">
             Total Complaints
           </p>
           <p className="text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-1">
@@ -242,7 +256,7 @@ export default function TriageDashboard({ showToast }) {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-rose-200/80 dark:border-rose-900/50 bg-white dark:bg-[#111827] p-4 shadow-sm">
+        <div className="rounded-2xl border border-rose-200/80 dark:border-rose-900/50 bg-white dark:bg-neutral-950 p-4 shadow-sm">
           <p className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
             <span>High Urgency</span>
@@ -252,7 +266,7 @@ export default function TriageDashboard({ showToast }) {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-amber-200/80 dark:border-amber-900/50 bg-white dark:bg-[#111827] p-4 shadow-sm">
+        <div className="rounded-2xl border border-amber-200/80 dark:border-amber-900/50 bg-white dark:bg-neutral-950 p-4 shadow-sm">
           <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Pending Verification</span>
@@ -262,7 +276,7 @@ export default function TriageDashboard({ showToast }) {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-white dark:bg-[#111827] p-4 shadow-sm">
+        <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-white dark:bg-neutral-950 p-4 shadow-sm">
           <p className="text-xs font-semibold text-[#059669] dark:text-[#34D399] flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Under Investigation</span>
@@ -274,7 +288,7 @@ export default function TriageDashboard({ showToast }) {
       </section>
 
       {/* Controls Bar */}
-      <section className="rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 shadow-sm space-y-3">
+      <section className="rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4 shadow-sm space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="relative lg:col-span-2">
             <Search
@@ -287,7 +301,7 @@ export default function TriageDashboard({ showToast }) {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search Tracking ID, citizen, or BNS section..."
               aria-label="Search complaints"
-              className="w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] ps-10 pe-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-full rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black ps-10 pe-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
             />
           </div>
 
@@ -295,7 +309,7 @@ export default function TriageDashboard({ showToast }) {
             value={urgencyFilter}
             onChange={(e) => setUrgencyFilter(e.target.value)}
             aria-label="Filter by urgency"
-            className="rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+            className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black px-3 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
           >
             <option value="All">Urgency: All</option>
             <option value="High">High Urgency</option>
@@ -307,7 +321,7 @@ export default function TriageDashboard({ showToast }) {
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="Filter by category"
-            className="rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+            className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black px-3 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
           >
             <option value="All">Category: All</option>
             {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
@@ -321,7 +335,7 @@ export default function TriageDashboard({ showToast }) {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             aria-label="Filter by status"
-            className="rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+            className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black px-3 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
           >
             <option value="All">Status: All</option>
             <option value="Submitted">Submitted</option>
@@ -332,9 +346,9 @@ export default function TriageDashboard({ showToast }) {
       </section>
 
       {/* Auto-Sorted Queue Table (Desktop) + Cards (Mobile) */}
-      <section className="rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] shadow-sm overflow-hidden">
+      <section className="rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-sm overflow-hidden">
         {isLoading ? (
-          <div className="p-10 flex items-center justify-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+          <div className="p-10 flex items-center justify-center gap-2 text-sm text-slate-500 dark:text-neutral-400">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             <span>Loading triage queue...</span>
           </div>
@@ -343,7 +357,7 @@ export default function TriageDashboard({ showToast }) {
             <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               No matching complaints found
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-neutral-400">
               Try clearing your search query or adjusting the filters above.
             </p>
           </div>
@@ -352,7 +366,7 @@ export default function TriageDashboard({ showToast }) {
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-start text-sm border-collapse">
-                <thead className="bg-slate-50 dark:bg-[#0B1120] border-b border-slate-200 dark:border-[#1E293B] text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <thead className="bg-slate-50 dark:bg-black border-b border-slate-200 dark:border-neutral-800 text-xs uppercase tracking-wider text-slate-500 dark:text-neutral-400">
                   <tr>
                     <th className="px-4 py-3 text-start font-semibold">Urgency</th>
                     <th className="px-4 py-3 text-start font-semibold">Tracking ID</th>
@@ -363,12 +377,12 @@ export default function TriageDashboard({ showToast }) {
                     <th className="px-4 py-3 text-end font-semibold">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#1E293B]">
+                <tbody className="divide-y divide-slate-100 dark:divide-neutral-800">
                   {filteredComplaints.map((item) => (
                     <tr
                       key={item.trackingId}
                       onClick={() => openDrawer(item)}
-                      className="cursor-pointer hover:bg-slate-50/90 dark:hover:bg-[#0B1120]/60 transition-colors"
+                      className="cursor-pointer hover:bg-slate-50/90 dark:hover:bg-neutral-900/70 transition-colors"
                     >
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         <span
@@ -381,20 +395,27 @@ export default function TriageDashboard({ showToast }) {
                         </span>
                       </td>
 
-                      <td className="px-4 py-3.5 whitespace-nowrap font-mono text-xs font-bold text-[#1D4ED8] dark:text-blue-400">
-                        {item.trackingId}
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-xs font-bold text-[#1D4ED8] dark:text-blue-400">
+                            {item.trackingId}
+                          </span>
+                          {item.isDemo && (
+                            <span className={DEMO_PILL_CLASSES}>DEMO</span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-4 py-3.5">
                         <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                           {item.citizenName}
                         </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-slate-500 dark:text-neutral-400">
                           {item.phone} • {(item.language || 'en').toUpperCase()}
                         </p>
                       </td>
 
-                      <td className="px-4 py-3.5 text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-xs font-medium text-slate-700 dark:text-neutral-300 whitespace-nowrap">
                         {CATEGORY_LABELS[item.category] || item.category}
                       </td>
 
@@ -429,7 +450,7 @@ export default function TriageDashboard({ showToast }) {
                             e.stopPropagation();
                             openDrawer(item);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0B1120] hover:border-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-black hover:border-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 transition-colors"
                         >
                           <span>Inspect</span>
                           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -442,17 +463,22 @@ export default function TriageDashboard({ showToast }) {
             </div>
 
             {/* Mobile Card List */}
-            <div className="divide-y divide-slate-100 dark:divide-[#1E293B] md:hidden">
+            <div className="divide-y divide-slate-100 dark:divide-neutral-800 md:hidden">
               {filteredComplaints.map((item) => (
                 <div
                   key={item.trackingId}
                   onClick={() => openDrawer(item)}
-                  className="p-4 space-y-2.5 hover:bg-slate-50/70 dark:hover:bg-[#0B1120]/60 transition-colors"
+                  className="p-4 space-y-2.5 hover:bg-slate-50/70 dark:hover:bg-neutral-900/60 transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-[#1D4ED8] dark:text-blue-400">
-                      {item.trackingId}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-xs font-bold text-[#1D4ED8] dark:text-blue-400">
+                        {item.trackingId}
+                      </span>
+                      {item.isDemo && (
+                        <span className={DEMO_PILL_CLASSES}>DEMO</span>
+                      )}
+                    </div>
                     <span
                       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                         URGENCY_BADGE_CLASSES[item.urgency] ||
@@ -468,7 +494,7 @@ export default function TriageDashboard({ showToast }) {
                       <p className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                         {item.citizenName}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-neutral-400">
                         {CATEGORY_LABELS[item.category] || item.category}
                       </p>
                     </div>
@@ -499,7 +525,7 @@ export default function TriageDashboard({ showToast }) {
                         e.stopPropagation();
                         openDrawer(item);
                       }}
-                      className="shrink-0 rounded-lg border border-slate-200 dark:border-[#1E293B] px-3 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400"
+                      className="shrink-0 rounded-lg border border-slate-200 dark:border-neutral-800 px-3 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400"
                     >
                       Inspect
                     </button>
@@ -514,7 +540,7 @@ export default function TriageDashboard({ showToast }) {
       {/* Slide-Over Inspection Drawer */}
       {selectedComplaint && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 dark:bg-black/75 backdrop-blur-[1px]"
           onClick={() => setSelectedComplaint(null)}
           role="dialog"
           aria-modal="true"
@@ -522,15 +548,18 @@ export default function TriageDashboard({ showToast }) {
         >
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg h-full bg-white dark:bg-[#111827] border-s border-slate-200 dark:border-[#1E293B] shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-lg h-full bg-white dark:bg-neutral-950 border-s border-slate-200 dark:border-neutral-800 shadow-2xl flex flex-col overflow-hidden"
           >
             {/* Drawer Header */}
-            <div className="flex items-start justify-between gap-3 p-5 border-b border-slate-200 dark:border-[#1E293B]">
+            <div className="flex items-start justify-between gap-3 p-5 border-b border-slate-200 dark:border-neutral-800">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-sm font-bold text-[#1D4ED8] dark:text-blue-400">
                     {selectedComplaint.trackingId}
                   </span>
+                  {selectedComplaint.isDemo && (
+                    <span className={DEMO_PILL_CLASSES}>DEMO</span>
+                  )}
                   <span
                     className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
                       URGENCY_BADGE_CLASSES[selectedComplaint.urgency] ||
@@ -557,7 +586,7 @@ export default function TriageDashboard({ showToast }) {
                 type="button"
                 onClick={() => setSelectedComplaint(null)}
                 aria-label="Close inspection drawer"
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-900 transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -566,23 +595,23 @@ export default function TriageDashboard({ showToast }) {
             {/* Drawer Scroll Body */}
             <div className="flex-1 overflow-y-auto p-5 space-y-5 text-sm">
               {/* Citizen Contact & Timestamps */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-3.5 text-xs">
-                <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black p-3.5 text-xs">
+                <div className="flex items-center gap-2 text-slate-700 dark:text-neutral-300">
                   <Phone className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0" aria-hidden="true" />
                   <span>{selectedComplaint.phone}</span>
                 </div>
-                <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 truncate">
+                <div className="flex items-center gap-2 text-slate-700 dark:text-neutral-300 truncate">
                   <Mail className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0" aria-hidden="true" />
                   <span className="truncate">{selectedComplaint.email}</span>
                 </div>
-                <div className="text-slate-500 dark:text-slate-400">
+                <div className="text-slate-500 dark:text-neutral-400">
                   Category:{' '}
                   <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
                     {CATEGORY_LABELS[selectedComplaint.category] ||
                       selectedComplaint.category}
                   </strong>
                 </div>
-                <div className="text-slate-500 dark:text-slate-400">
+                <div className="text-slate-500 dark:text-neutral-400">
                   Updated:{' '}
                   <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
                     {formatDateTime(selectedComplaint.updatedAt)}
@@ -592,24 +621,24 @@ export default function TriageDashboard({ showToast }) {
 
               {/* Incident Narrative */}
               <div className="space-y-1.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
                   Citizen Statement
                 </h3>
-                <p className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/60 dark:bg-[#0B1120] p-3.5 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9]">
+                <p className="rounded-2xl border border-slate-200 dark:border-neutral-800 bg-slate-50/60 dark:bg-black p-3.5 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9]">
                   {selectedComplaint.narrative}
                 </p>
               </div>
 
               {/* BNS / IPC Sections */}
               <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
                   Mapped BNS 2023 &amp; IPC Sections
                 </h3>
                 <div className="space-y-2">
                   {(selectedComplaint.bnsSections || []).map((sec, idx) => (
                     <div
                       key={`${sec.bns}-${idx}`}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/60 dark:bg-[#0B1120] px-3.5 py-2.5 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/60 dark:bg-black px-3.5 py-2.5 text-xs"
                     >
                       <div>
                         <span className="font-bold text-[#1D4ED8] dark:text-blue-400 me-2">
@@ -618,7 +647,7 @@ export default function TriageDashboard({ showToast }) {
                         <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                           {sec.title}
                         </span>
-                        <span className="text-slate-500 dark:text-slate-400 ms-2">
+                        <span className="text-slate-500 dark:text-neutral-400 ms-2">
                           ({sec.ipc})
                         </span>
                       </div>
@@ -626,7 +655,7 @@ export default function TriageDashboard({ showToast }) {
                         className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           sec.cognizable
                             ? 'bg-emerald-100 text-[#059669] dark:bg-emerald-950/60 dark:text-[#34D399]'
-                            : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                            : 'bg-slate-200 text-slate-700 dark:bg-neutral-900 dark:text-neutral-300'
                         }`}
                       >
                         {sec.cognizable ? 'Cognizable' : 'Non-Cognizable'}
@@ -639,14 +668,14 @@ export default function TriageDashboard({ showToast }) {
               {/* Evidence Tags */}
               {selectedComplaint.evidenceFiles?.length > 0 && (
                 <div className="space-y-1.5">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
                     Attached Evidence ({selectedComplaint.evidenceFiles.length})
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {selectedComplaint.evidenceFiles.map((fileName, idx) => (
                       <span
                         key={`${fileName}-${idx}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-black px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-neutral-300"
                       >
                         <FileText className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
                         <span>{fileName}</span>
@@ -658,7 +687,7 @@ export default function TriageDashboard({ showToast }) {
 
               {/* Assigned Police Station */}
               <label className="block space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
                   <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Assigned Police Station (Thane)</span>
                 </span>
@@ -666,13 +695,13 @@ export default function TriageDashboard({ showToast }) {
                   type="text"
                   value={stationDraft}
                   onChange={(e) => setStationDraft(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
                 />
               </label>
 
               {/* Editable Officer Note */}
               <label className="block space-y-1.5">
-                <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
                   Officer Note (Included in Citizen Tracker)
                 </span>
                 <textarea
@@ -680,14 +709,14 @@ export default function TriageDashboard({ showToast }) {
                   value={officerNoteDraft}
                   onChange={(e) => setOfficerNoteDraft(e.target.value)}
                   placeholder="Enter verification remarks, IO assignment, or next steps..."
-                  className="w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
                 />
               </label>
             </div>
 
             {/* Drawer Action Footer */}
-            <div className="p-5 border-t border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="p-5 border-t border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[11px] text-slate-500 dark:text-neutral-400">
                 Triggers Amazon SNS SMS + Email notification
               </p>
 
@@ -720,7 +749,7 @@ export default function TriageDashboard({ showToast }) {
                       nextStageIndex: 2,
                     })
                   }
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#059669] hover:bg-emerald-700 dark:bg-[#34D399] dark:text-[#0B1120] dark:hover:bg-emerald-300 disabled:opacity-60 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#059669] hover:bg-emerald-700 dark:bg-[#34D399] dark:text-black dark:hover:bg-emerald-300 disabled:opacity-60 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors"
                 >
                   {isUpdating ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -739,7 +768,7 @@ export default function TriageDashboard({ showToast }) {
                       nextStageIndex: 2,
                     })
                   }
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-[#111827] hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-semibold text-[#059669] dark:text-[#34D399] transition-colors"
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-neutral-950 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-semibold text-[#059669] dark:text-[#34D399] transition-colors"
                 >
                   {isUpdating ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -757,7 +786,7 @@ export default function TriageDashboard({ showToast }) {
       {/* Compact Alerts Log Modal */}
       {isAlertsOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-black/75 backdrop-blur-[1px] p-4"
           onClick={() => setIsAlertsOpen(false)}
           role="dialog"
           aria-modal="true"
@@ -765,9 +794,9 @@ export default function TriageDashboard({ showToast }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
+            className="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
           >
-            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-[#1E293B]">
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-neutral-800">
               <div className="flex items-center gap-2">
                 <Bell className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
                 <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -778,7 +807,7 @@ export default function TriageDashboard({ showToast }) {
                 type="button"
                 onClick={() => setIsAlertsOpen(false)}
                 aria-label="Close alerts log"
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-900 transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -786,14 +815,14 @@ export default function TriageDashboard({ showToast }) {
 
             <div className="flex-1 overflow-y-auto p-5 space-y-3">
               {alerts.length === 0 ? (
-                <p className="text-center text-sm text-slate-500 dark:text-slate-400 py-8">
+                <p className="text-center text-sm text-slate-500 dark:text-neutral-400 py-8">
                   No SNS alerts dispatched yet.
                 </p>
               ) : (
                 alerts.map((alert) => (
                   <div
                     key={alert.id}
-                    className="rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-3.5 space-y-1.5"
+                    className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black p-3.5 space-y-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -804,14 +833,14 @@ export default function TriageDashboard({ showToast }) {
                           {(alert.channels || ['SMS', 'Email']).join(' / ')}
                         </span>
                       </div>
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="text-[11px] text-slate-500 dark:text-neutral-400">
                         {formatDateTime(alert.timestamp)}
                       </span>
                     </div>
                     <p className="text-xs font-semibold text-[#059669] dark:text-[#34D399]">
                       Status: {alert.status}
                     </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-slate-600 dark:text-neutral-300 leading-relaxed">
                       {alert.message}
                     </p>
                   </div>

@@ -7,19 +7,19 @@ const ToastContext = createContext(null);
 const TYPE_STYLES = {
   success: {
     container:
-      'bg-white dark:bg-[#111827] border-emerald-500/40 dark:border-emerald-400/30 text-[#0F172A] dark:text-[#F1F5F9]',
+      'bg-white dark:bg-neutral-950 border-emerald-500/40 dark:border-emerald-400/30 text-[#0F172A] dark:text-[#F1F5F9]',
     iconWrap: 'bg-emerald-50 dark:bg-emerald-950/60 text-[#059669] dark:text-[#34D399]',
     Icon: CheckCircle2,
   },
   warning: {
     container:
-      'bg-white dark:bg-[#111827] border-orange-500/40 dark:border-orange-400/30 text-[#0F172A] dark:text-[#F1F5F9]',
+      'bg-white dark:bg-neutral-950 border-orange-500/40 dark:border-orange-400/30 text-[#0F172A] dark:text-[#F1F5F9]',
     iconWrap: 'bg-orange-50 dark:bg-orange-950/60 text-[#EA580C] dark:text-[#FB923C]',
     Icon: AlertTriangle,
   },
   info: {
     container:
-      'bg-white dark:bg-[#111827] border-blue-500/40 dark:border-blue-400/30 text-[#0F172A] dark:text-[#F1F5F9]',
+      'bg-white dark:bg-neutral-950 border-blue-500/40 dark:border-blue-400/30 text-[#0F172A] dark:text-[#F1F5F9]',
     iconWrap: 'bg-blue-50 dark:bg-blue-950/60 text-[#1D4ED8] dark:text-blue-400',
     Icon: Info,
   },

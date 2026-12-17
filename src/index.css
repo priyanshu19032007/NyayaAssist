@@ -15,6 +15,11 @@
       "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Oriya",
       "Noto Nastaliq Urdu", sans-serif;
   }
+
+  html.dark body {
+    background-color: #000000;
+    color: #f1f5f9;
+  }
 }
 
 .dark input[type="date"],

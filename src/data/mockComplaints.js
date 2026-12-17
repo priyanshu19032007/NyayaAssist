@@ -7,6 +7,7 @@ export const TRIAGE_STORAGE_KEY = 'nyaya_triage_complaints_v1';
 export const MOCK_COMPLAINTS = [
   {
     trackingId: 'CMP-2026-00123',
+    isDemo: true,
     citizenName: 'Anita Deshmukh',
     phone: '9811456720',
     email: 'anita.deshmukh@example.in',
@@ -40,6 +41,7 @@ export const MOCK_COMPLAINTS = [
   },
   {
     trackingId: 'CMP-2026-00124',
+    isDemo: true,
     citizenName: 'Priya Nair',
     phone: '9820456712',
     email: 'priya.nair@example.in',
@@ -67,6 +69,7 @@ export const MOCK_COMPLAINTS = [
   },
   {
     trackingId: 'CMP-2026-00125',
+    isDemo: true,
     citizenName: 'Kavita Sharma',
     phone: '9876501234',
     email: 'kavita.sharma@example.in',
@@ -100,6 +103,7 @@ export const MOCK_COMPLAINTS = [
   },
   {
     trackingId: 'CMP-2026-00126',
+    isDemo: true,
     citizenName: 'Vikram Singh Rathore',
     phone: '9414087654',
     email: 'vikram.rathore@example.in',
@@ -133,6 +137,7 @@ export const MOCK_COMPLAINTS = [
   },
   {
     trackingId: 'CMP-2026-00127',
+    isDemo: true,
     citizenName: 'Suresh Patel',
     phone: '9898112233',
     email: 'suresh.patel@example.in',
@@ -166,6 +171,7 @@ export const MOCK_COMPLAINTS = [
   },
   {
     trackingId: 'CMP-2026-00128',
+    isDemo: true,
     citizenName: 'Ramesh Iyer',
     phone: '9840123987',
     email: 'ramesh.iyer@example.in',
@@ -199,6 +205,8 @@ export const MOCK_COMPLAINTS = [
   },
 ];
 
+const DEMO_TRACKING_IDS = new Set(MOCK_COMPLAINTS.map((c) => c.trackingId));
+
 export function readTriageComplaints() {
   if (typeof window === 'undefined') {
     return [...MOCK_COMPLAINTS];
@@ -211,7 +219,9 @@ export function readTriageComplaints() {
     }
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
+      return parsed.map((item) =>
+        DEMO_TRACKING_IDS.has(item?.trackingId) ? { ...item, isDemo: true } : item
+      );
     }
     localStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(MOCK_COMPLAINTS));
     return [...MOCK_COMPLAINTS];

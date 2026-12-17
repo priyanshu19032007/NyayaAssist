@@ -124,7 +124,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-slate-200/90 dark:border-[#1E293B] bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md transition-colors duration-300">
+    <header className="no-print sticky top-0 z-40 border-b border-slate-200/90 dark:border-neutral-800 bg-white/95 dark:bg-black/95 backdrop-blur-md transition-colors duration-300">
       <div className="mx-auto max-w-5xl px-3 sm:px-6">
         <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-2.5 py-2">
           {/* Brand Emblem + Title + AWS Powered Pill */}
@@ -140,7 +140,7 @@ export default function Navbar({
                   <span className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                     {t('brandName')}
                   </span>
-                  <span className="hidden md:inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-[#1E293B] px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                  <span className="hidden md:inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-neutral-300">
                     <Cloud className="h-3 w-3 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
                     {t('awsPowered')}
                   </span>
@@ -152,18 +152,18 @@ export default function Navbar({
             </button>
           </div>
 
-          {/* Center View Switcher (File FIR | Track Status) */}
+          {/* Center View Switcher (File FIR | Track Status | Officer Portal) */}
           <nav
             aria-label={t('primaryNavLabel')}
-            className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center rounded-xl bg-slate-100 dark:bg-[#0B1120] p-1 border border-slate-200/80 dark:border-[#1E293B]"
+            className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center rounded-xl bg-slate-100 dark:bg-neutral-950 p-1 border border-slate-200/80 dark:border-neutral-800"
           >
             <button
               type="button"
               onClick={() => onChangeView('file')}
               className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 activeView === 'file'
-                  ? 'bg-white dark:bg-[#111827] text-[#1D4ED8] dark:text-blue-400 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                  ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
+                  : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -174,8 +174,8 @@ export default function Navbar({
               onClick={() => onChangeView('track')}
               className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 activeView === 'track'
-                  ? 'bg-white dark:bg-[#111827] text-[#1D4ED8] dark:text-blue-400 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                  ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
+                  : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -186,8 +186,8 @@ export default function Navbar({
               onClick={() => onChangeView('triage')}
               className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 activeView === 'triage'
-                  ? 'bg-white dark:bg-[#111827] text-[#1D4ED8] dark:text-blue-400 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                  ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
+                  : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
               }`}
             >
               <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -205,7 +205,7 @@ export default function Navbar({
                 aria-expanded={isLangOpen}
                 aria-haspopup="listbox"
                 aria-label={t('langPickerTitle')}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0B1120] px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
               >
                 <Globe
                   className={`h-4 w-4 text-[#1D4ED8] dark:text-blue-400 shrink-0 ${
@@ -225,8 +225,8 @@ export default function Navbar({
               </button>
 
               {isLangOpen && (
-                <div className="absolute end-0 mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] shadow-xl z-50 overflow-hidden animate-step-in">
-                  <div className="p-3 border-b border-slate-100 dark:border-[#1E293B]">
+                <div className="absolute end-0 mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl z-50 overflow-hidden animate-step-in">
+                  <div className="p-3 border-b border-slate-100 dark:border-neutral-800">
                     <div className="flex items-center justify-between mb-2">
                       <div>
                         <p className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400">
@@ -256,7 +256,7 @@ export default function Navbar({
                         value={langSearch}
                         onChange={(e) => setLangSearch(e.target.value)}
                         placeholder={t('langSearchPlaceholder')}
-                        className="w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] ps-8 pe-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                        className="w-full rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-black ps-8 pe-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
                       />
                     </div>
                   </div>
@@ -283,7 +283,7 @@ export default function Navbar({
                               className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-start transition-colors ${
                                 isSelected
                                   ? 'bg-blue-50 dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-300 font-semibold'
-                                  : 'text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                                  : 'text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-neutral-900'
                               }`}
                             >
                               <div className="min-w-0">
@@ -322,7 +322,7 @@ export default function Navbar({
               type="button"
               onClick={onOpenTour}
               aria-label={t('guideBtn')}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0B1120] px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
             >
               <HelpCircle className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
               <span className="hidden md:inline">{t('guideBtn')}</span>
@@ -334,7 +334,7 @@ export default function Navbar({
               onClick={handleThemeToggle}
               aria-label={isDark ? t('themeToggleLight') : t('themeToggleDark')}
               title={isDark ? t('themeToggleLight') : t('themeToggleDark')}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0B1120] text-slate-700 dark:text-slate-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
             >
               {isDark ? (
                 <Sun className="h-4 w-4 text-[#FB923C]" aria-hidden="true" />

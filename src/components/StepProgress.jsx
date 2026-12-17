@@ -20,7 +20,7 @@ export default function StepProgress({
     <section
       aria-label={t('stepProgressAria')}
       data-tour="step-progress"
-      className="no-print mb-6 rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-3 sm:p-4 shadow-sm transition-colors duration-300"
+      className="no-print mb-6 rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-3 sm:p-4 shadow-sm transition-colors duration-300"
     >
       <div className="flex items-center justify-between mb-3 px-1">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -50,8 +50,8 @@ export default function StepProgress({
                     : isCompleted
                     ? 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/60 dark:bg-emerald-950/30 text-[#059669] dark:text-[#34D399] hover:border-emerald-400'
                     : isClickable
-                    ? 'border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] text-slate-700 dark:text-slate-300 hover:border-blue-400'
-                    : 'border-slate-100 dark:border-[#1E293B]/70 bg-slate-50/40 dark:bg-[#0B1120]/50 text-slate-400 dark:text-slate-600 cursor-not-allowed'
+                    ? 'border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black text-slate-700 dark:text-neutral-300 hover:border-blue-400'
+                    : 'border-slate-100 dark:border-neutral-800/70 bg-slate-50/40 dark:bg-black/60 text-slate-400 dark:text-neutral-600 cursor-not-allowed'
                 }`}
               >
                 <span
@@ -59,8 +59,8 @@ export default function StepProgress({
                     isCurrent
                       ? 'bg-[#1D4ED8] text-white'
                       : isCompleted
-                      ? 'bg-[#059669] dark:bg-[#34D399] text-white dark:text-[#0B1120]'
-                      : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                      ? 'bg-[#059669] dark:bg-[#34D399] text-white dark:text-black'
+                      : 'bg-slate-200 dark:bg-neutral-800 text-slate-600 dark:text-neutral-400'
                   }`}
                 >
                   {isCompleted && !isCurrent ? (

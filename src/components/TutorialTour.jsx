@@ -171,7 +171,7 @@ export default function TutorialTour({ isOpen, onClose }) {
       {/* Floating Guide Card (interactive, non-blocking to surrounding viewport) */}
       <div
         style={popoverStyle}
-        className="pointer-events-auto fixed w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-5 shadow-2xl transition-all duration-300"
+        className="pointer-events-auto fixed w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 shadow-2xl transition-all duration-300"
       >
         <div className="flex items-start justify-between gap-3 mb-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 dark:bg-orange-950/60 px-2.5 py-1 text-xs font-semibold text-[#EA580C] dark:text-[#FB923C]">
@@ -199,7 +199,7 @@ export default function TutorialTour({ isOpen, onClose }) {
         </p>
 
         {/* Progress dots */}
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#1E293B]">
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-neutral-800">
           <button
             type="button"
             onClick={handleFinish}
@@ -213,7 +213,7 @@ export default function TutorialTour({ isOpen, onClose }) {
               <button
                 type="button"
                 onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-[#1E293B] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-neutral-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-50 dark:hover:bg-neutral-900 transition-colors"
               >
                 <PrevIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('tourPrevBtn')}

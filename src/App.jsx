@@ -275,7 +275,7 @@ function AppShell() {
   }, [activeView]);
 
   return (
-    <div className="min-h-screen flex flex-col print:block print:min-h-0 bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1120] dark:text-[#F1F5F9] transition-colors duration-300">
+    <div className="min-h-screen flex flex-col print:block print:min-h-0 bg-[#F8FAFC] text-[#0F172A] dark:bg-black dark:text-[#F1F5F9] transition-colors duration-300">
       {/* Slim Top Translation Progress Bar */}
       {isTranslating && (
         <div
@@ -373,7 +373,7 @@ function AppShell() {
         )}
       </main>
 
-      <footer className="no-print border-t border-slate-200/80 dark:border-[#1E293B] bg-white/70 dark:bg-[#111827]/70 py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400 transition-colors duration-300">
+      <footer className="no-print border-t border-slate-200/80 dark:border-neutral-800 bg-white/70 dark:bg-neutral-950/90 py-4 px-4 text-center text-xs text-slate-500 dark:text-neutral-400 transition-colors duration-300">
         <p>
           {t('brandName')} • {t('brandTagline')} • {t('awsPowered')}
         </p>

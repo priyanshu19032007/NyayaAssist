@@ -55,7 +55,7 @@ export default function HomePage({
   return (
     <div className="space-y-8">
       {/* Clean Institutional Citizen Hero */}
-      <section className="rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-6 sm:p-8 shadow-sm transition-colors duration-300">
+      <section className="rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-6 sm:p-8 shadow-sm transition-colors duration-300">
         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
           {t('heroBadge')}
         </p>
@@ -69,7 +69,7 @@ export default function HomePage({
         </p>
 
         {/* Simple Inline Helpline Bar */}
-        <div className="mt-5 pt-4 border-t border-slate-200 dark:border-[#1E293B] text-xs sm:text-sm text-slate-600 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <div className="mt-5 pt-4 border-t border-slate-200 dark:border-neutral-800 text-xs sm:text-sm text-slate-600 dark:text-neutral-400 flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <span>{t('heroEmergencyPrefix')}</span>
           <a
             href="tel:112"
@@ -120,8 +120,8 @@ export default function HomePage({
                   isSelected
                     ? 'border-[#1D4ED8] dark:border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-2 ring-[#1D4ED8]/20 shadow-sm'
                     : isHighlighted
-                    ? 'border-[#EA580C]/45 dark:border-[#FB923C]/40 bg-white dark:bg-[#111827] hover:border-[#EA580C] dark:hover:border-[#FB923C]'
-                    : 'border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] hover:border-[#1D4ED8]/60 dark:hover:border-blue-500/60'
+                    ? 'border-[#EA580C]/45 dark:border-[#FB923C]/40 bg-white dark:bg-neutral-950 hover:border-[#EA580C] dark:hover:border-[#FB923C]'
+                    : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-[#1D4ED8]/60 dark:hover:border-blue-500/60'
                 }`}
               >
                 <div>
@@ -138,7 +138,7 @@ export default function HomePage({
 
                     <div className="flex flex-col items-end gap-1">
                       {isSelected ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#059669] dark:bg-[#34D399] px-2.5 py-0.5 text-[11px] font-bold text-white dark:text-[#0B1120]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#059669] dark:bg-[#34D399] px-2.5 py-0.5 text-[11px] font-bold text-white dark:text-black">
                           <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                           {t('catSelectedBadge')}
                         </span>
@@ -149,7 +149,7 @@ export default function HomePage({
                         </span>
                       ) : null}
 
-                      <span className="rounded-lg bg-slate-100 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E293B] px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      <span className="rounded-lg bg-slate-100 dark:bg-black border border-slate-200/80 dark:border-neutral-800 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-neutral-300">
                         {t(cat.badgeKey)}
                       </span>
                     </div>
@@ -163,7 +163,7 @@ export default function HomePage({
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-[#1E293B]/80 flex items-center justify-between text-xs font-semibold text-[#1D4ED8] dark:text-blue-400">
+                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-neutral-800/80 flex items-center justify-between text-xs font-semibold text-[#1D4ED8] dark:text-blue-400">
                   <span>{t('nextBtn')}</span>
                   <DirectionalArrow
                     className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
