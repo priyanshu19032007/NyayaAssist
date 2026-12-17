@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚖️ NyayaAssist
+# ⚖️NyayaAssist
 ### Smart FIR Drafting & Legal Guidance for Indian Citizens
 
 *Draft police-ready FIR applications under **BNS & BNSS 2023** in under 2 minutes — in **22 official Indian languages and English**.*
