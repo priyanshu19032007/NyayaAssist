@@ -8,6 +8,7 @@ import {
   HelpCircle,
   Moon,
   Search,
+  Shield,
   Sun,
   X,
 } from 'lucide-react';
@@ -159,7 +160,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => onChangeView('file')}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 activeView === 'file'
                   ? 'bg-white dark:bg-[#111827] text-[#1D4ED8] dark:text-blue-400 shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -171,7 +172,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => onChangeView('track')}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 activeView === 'track'
                   ? 'bg-white dark:bg-[#111827] text-[#1D4ED8] dark:text-blue-400 shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -179,6 +180,18 @@ export default function Navbar({
             >
               <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t('navTrackStatus')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeView('triage')}
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                activeView === 'triage'
+                  ? 'bg-white dark:bg-[#111827] text-[#1D4ED8] dark:text-blue-400 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+              }`}
+            >
+              <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Officer Portal</span>
             </button>
           </nav>
 

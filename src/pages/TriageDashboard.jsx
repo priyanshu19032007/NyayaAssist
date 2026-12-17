@@ -1,0 +1,826 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Bell,
+  Building2,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  FileText,
+  Loader2,
+  Mail,
+  Phone,
+  Search,
+  Send,
+  Shield,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import {
+  fetchAlertLogs,
+  fetchComplaints,
+  updateComplaintStatus,
+} from '../services/triageApi';
+
+const CATEGORY_LABELS = {
+  theft: 'Theft / Snatching',
+  fraud: 'Cyber / UPI Fraud',
+  harassment: 'Women Safety / Harassment',
+  traffic: 'Road Accident',
+  assault: 'Assault / Trespass',
+  other: 'Property / Other',
+};
+
+const URGENCY_BADGE_CLASSES = {
+  High: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-900/70',
+  Medium:
+    'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/70',
+  Low: 'bg-emerald-50 text-[#059669] border-emerald-200 dark:bg-emerald-950/50 dark:text-[#34D399] dark:border-emerald-900/70',
+};
+
+const STATUS_BADGE_CLASSES = {
+  Submitted:
+    'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+  'Verified by Thane':
+    'bg-blue-50 text-[#1D4ED8] border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-900/70',
+  'Under Investigation':
+    'bg-emerald-50 text-[#059669] border-emerald-200 dark:bg-emerald-950/50 dark:text-[#34D399] dark:border-emerald-900/70',
+};
+
+function formatDateTime(iso) {
+  if (!iso) return '-';
+  try {
+    return new Date(iso).toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return iso;
+  }
+}
+
+export default function TriageDashboard({ showToast }) {
+  const [complaints, setComplaints] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [urgencyFilter, setUrgencyFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
+
+  const [selectedComplaint, setSelectedComplaint] = useState(null);
+  const [officerNoteDraft, setOfficerNoteDraft] = useState('');
+  const [stationDraft, setStationDraft] = useState('');
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isAlertsOpen, setIsAlertsOpen] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const [list, logs] = await Promise.all([
+        fetchComplaints(),
+        fetchAlertLogs(),
+      ]);
+      setComplaints(list);
+      setAlerts(logs);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        if (isAlertsOpen) setIsAlertsOpen(false);
+        else if (selectedComplaint) setSelectedComplaint(null);
+      }
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isAlertsOpen, selectedComplaint]);
+
+  const openDrawer = (item) => {
+    setSelectedComplaint(item);
+    setOfficerNoteDraft(item.latestNote || '');
+    setStationDraft(item.policeStation || '');
+  };
+
+  const kpis = useMemo(() => {
+    const total = complaints.length;
+    const highUrgency = complaints.filter((c) => c.urgency === 'High').length;
+    const pendingVerification = complaints.filter(
+      (c) => c.status === 'Submitted'
+    ).length;
+    const underInvestigation = complaints.filter(
+      (c) => c.status === 'Under Investigation'
+    ).length;
+    return { total, highUrgency, pendingVerification, underInvestigation };
+  }, [complaints]);
+
+  const filteredComplaints = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return complaints.filter((item) => {
+      if (urgencyFilter !== 'All' && item.urgency !== urgencyFilter) {
+        return false;
+      }
+      if (categoryFilter !== 'All' && item.category !== categoryFilter) {
+        return false;
+      }
+      if (statusFilter !== 'All' && item.status !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+
+      const bnsMatch = (item.bnsSections || []).some(
+        (sec) =>
+          String(sec.bns || '').toLowerCase().includes(q) ||
+          String(sec.ipc || '').toLowerCase().includes(q) ||
+          String(sec.title || '').toLowerCase().includes(q)
+      );
+
+      return (
+        String(item.trackingId || '').toLowerCase().includes(q) ||
+        String(item.citizenName || '').toLowerCase().includes(q) ||
+        String(item.policeStation || '').toLowerCase().includes(q) ||
+        bnsMatch
+      );
+    });
+  }, [complaints, searchQuery, urgencyFilter, categoryFilter, statusFilter]);
+
+  const handleAdvanceStatus = async ({
+    nextStatus,
+    nextStageIndex,
+  }) => {
+    if (!selectedComplaint) return;
+    setIsUpdating(true);
+    try {
+      const res = await updateComplaintStatus(selectedComplaint.trackingId, {
+        status: nextStatus,
+        currentStageIndex: nextStageIndex,
+        policeStation: stationDraft.trim() || selectedComplaint.policeStation,
+        officerNote: officerNoteDraft.trim() || selectedComplaint.latestNote,
+        notifyChannel: ['sms', 'email'],
+      });
+
+      const [refreshedList, refreshedAlerts] = await Promise.all([
+        fetchComplaints(),
+        fetchAlertLogs(),
+      ]);
+      setComplaints(refreshedList);
+      setAlerts(refreshedAlerts);
+
+      const updatedMatch =
+        refreshedList.find(
+          (c) => c.trackingId === selectedComplaint.trackingId
+        ) || res.complaint;
+      if (updatedMatch) {
+        setSelectedComplaint(updatedMatch);
+        setOfficerNoteDraft(updatedMatch.latestNote || '');
+        setStationDraft(updatedMatch.policeStation || '');
+      }
+
+      if (showToast) {
+        showToast(
+          `Status updated to ${nextStatus} — Amazon SNS alert triggered!`,
+          'success',
+          3800
+        );
+      }
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400 mb-1">
+            <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Police Station Officer Portal</span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            Thane Triage Queue &amp; Alerts
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+            Priority-sorted citizen FIR complaints with instant verification and Amazon SNS citizen notifications.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsAlertsOpen(true)}
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] hover:border-[#EA580C] dark:hover:border-[#FB923C] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] shadow-sm transition-colors"
+        >
+          <Bell className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
+          <span>Alerts Log</span>
+          <span className="rounded-full bg-orange-100 dark:bg-orange-950/70 px-2 py-0.5 text-[11px] font-bold text-[#EA580C] dark:text-[#FB923C]">
+            {alerts.length}
+          </span>
+        </button>
+      </div>
+
+      {/* Top KPI Strip (4 compact cards) */}
+      <section
+        aria-label="Complaint triage summary"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+      >
+        <div className="rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 shadow-sm">
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            Total Complaints
+          </p>
+          <p className="text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-1">
+            {kpis.total}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-rose-200/80 dark:border-rose-900/50 bg-white dark:bg-[#111827] p-4 shadow-sm">
+          <p className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>High Urgency</span>
+          </p>
+          <p className="text-2xl font-bold text-rose-700 dark:text-rose-300 mt-1">
+            {kpis.highUrgency}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-amber-200/80 dark:border-amber-900/50 bg-white dark:bg-[#111827] p-4 shadow-sm">
+          <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Pending Verification</span>
+          </p>
+          <p className="text-2xl font-bold text-[#EA580C] dark:text-[#FB923C] mt-1">
+            {kpis.pendingVerification}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-white dark:bg-[#111827] p-4 shadow-sm">
+          <p className="text-xs font-semibold text-[#059669] dark:text-[#34D399] flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Under Investigation</span>
+          </p>
+          <p className="text-2xl font-bold text-[#059669] dark:text-[#34D399] mt-1">
+            {kpis.underInvestigation}
+          </p>
+        </div>
+      </section>
+
+      {/* Controls Bar */}
+      <section className="rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 shadow-sm space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="relative lg:col-span-2">
+            <Search
+              className="h-4 w-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search Tracking ID, citizen, or BNS section..."
+              aria-label="Search complaints"
+              className="w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] ps-10 pe-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+            />
+          </div>
+
+          <select
+            value={urgencyFilter}
+            onChange={(e) => setUrgencyFilter(e.target.value)}
+            aria-label="Filter by urgency"
+            className="rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+          >
+            <option value="All">Urgency: All</option>
+            <option value="High">High Urgency</option>
+            <option value="Medium">Medium Urgency</option>
+            <option value="Low">Low Urgency</option>
+          </select>
+
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter by category"
+            className="rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+          >
+            <option value="All">Category: All</option>
+            {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
+            className="rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+          >
+            <option value="All">Status: All</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Verified by Thane">Verified by Thane</option>
+            <option value="Under Investigation">Under Investigation</option>
+          </select>
+        </div>
+      </section>
+
+      {/* Auto-Sorted Queue Table (Desktop) + Cards (Mobile) */}
+      <section className="rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] shadow-sm overflow-hidden">
+        {isLoading ? (
+          <div className="p-10 flex items-center justify-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <span>Loading triage queue...</span>
+          </div>
+        ) : filteredComplaints.length === 0 ? (
+          <div className="p-10 text-center space-y-2">
+            <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+              No matching complaints found
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Try clearing your search query or adjusting the filters above.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-start text-sm border-collapse">
+                <thead className="bg-slate-50 dark:bg-[#0B1120] border-b border-slate-200 dark:border-[#1E293B] text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <tr>
+                    <th className="px-4 py-3 text-start font-semibold">Urgency</th>
+                    <th className="px-4 py-3 text-start font-semibold">Tracking ID</th>
+                    <th className="px-4 py-3 text-start font-semibold">Citizen</th>
+                    <th className="px-4 py-3 text-start font-semibold">Category</th>
+                    <th className="px-4 py-3 text-start font-semibold">BNS Sections</th>
+                    <th className="px-4 py-3 text-start font-semibold">Status</th>
+                    <th className="px-4 py-3 text-end font-semibold">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-[#1E293B]">
+                  {filteredComplaints.map((item) => (
+                    <tr
+                      key={item.trackingId}
+                      onClick={() => openDrawer(item)}
+                      className="cursor-pointer hover:bg-slate-50/90 dark:hover:bg-[#0B1120]/60 transition-colors"
+                    >
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                            URGENCY_BADGE_CLASSES[item.urgency] ||
+                            URGENCY_BADGE_CLASSES.Medium
+                          }`}
+                        >
+                          {item.urgency}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap font-mono text-xs font-bold text-[#1D4ED8] dark:text-blue-400">
+                        {item.trackingId}
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                          {item.citizenName}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {item.phone} • {(item.language || 'en').toUpperCase()}
+                        </p>
+                      </td>
+
+                      <td className="px-4 py-3.5 text-xs font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        {CATEGORY_LABELS[item.category] || item.category}
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-wrap gap-1">
+                          {(item.bnsSections || []).map((sec, idx) => (
+                            <span
+                              key={`${sec.bns}-${idx}`}
+                              className="rounded-md bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-300"
+                            >
+                              BNS {sec.bns}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                            STATUS_BADGE_CLASSES[item.status] ||
+                            STATUS_BADGE_CLASSES.Submitted
+                          }`}
+                        >
+                          {item.status}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5 text-end whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openDrawer(item);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0B1120] hover:border-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 transition-colors"
+                        >
+                          <span>Inspect</span>
+                          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card List */}
+            <div className="divide-y divide-slate-100 dark:divide-[#1E293B] md:hidden">
+              {filteredComplaints.map((item) => (
+                <div
+                  key={item.trackingId}
+                  onClick={() => openDrawer(item)}
+                  className="p-4 space-y-2.5 hover:bg-slate-50/70 dark:hover:bg-[#0B1120]/60 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-[#1D4ED8] dark:text-blue-400">
+                      {item.trackingId}
+                    </span>
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                        URGENCY_BADGE_CLASSES[item.urgency] ||
+                        URGENCY_BADGE_CLASSES.Medium
+                      }`}
+                    >
+                      {item.urgency}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {item.citizenName}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {CATEGORY_LABELS[item.category] || item.category}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                        STATUS_BADGE_CLASSES[item.status] ||
+                        STATUS_BADGE_CLASSES.Submitted
+                      }`}
+                    >
+                      {item.status}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className="flex flex-wrap gap-1">
+                      {(item.bnsSections || []).map((sec, idx) => (
+                        <span
+                          key={`${sec.bns}-${idx}`}
+                          className="rounded-md bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-300"
+                        >
+                          BNS {sec.bns}
+                        </span>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDrawer(item);
+                      }}
+                      className="shrink-0 rounded-lg border border-slate-200 dark:border-[#1E293B] px-3 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400"
+                    >
+                      Inspect
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Slide-Over Inspection Drawer */}
+      {selectedComplaint && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-[1px]"
+          onClick={() => setSelectedComplaint(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Inspect complaint ${selectedComplaint.trackingId}`}
+        >
+          <aside
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg h-full bg-white dark:bg-[#111827] border-s border-slate-200 dark:border-[#1E293B] shadow-2xl flex flex-col overflow-hidden"
+          >
+            {/* Drawer Header */}
+            <div className="flex items-start justify-between gap-3 p-5 border-b border-slate-200 dark:border-[#1E293B]">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-sm font-bold text-[#1D4ED8] dark:text-blue-400">
+                    {selectedComplaint.trackingId}
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                      URGENCY_BADGE_CLASSES[selectedComplaint.urgency] ||
+                      URGENCY_BADGE_CLASSES.Medium
+                    }`}
+                  >
+                    {selectedComplaint.urgency}
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                      STATUS_BADGE_CLASSES[selectedComplaint.status] ||
+                      STATUS_BADGE_CLASSES.Submitted
+                    }`}
+                  >
+                    {selectedComplaint.status}
+                  </span>
+                </div>
+                <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-1">
+                  {selectedComplaint.citizenName}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedComplaint(null)}
+                aria-label="Close inspection drawer"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Drawer Scroll Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-sm">
+              {/* Citizen Contact & Timestamps */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-3.5 text-xs">
+                <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
+                  <Phone className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0" aria-hidden="true" />
+                  <span>{selectedComplaint.phone}</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 truncate">
+                  <Mail className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{selectedComplaint.email}</span>
+                </div>
+                <div className="text-slate-500 dark:text-slate-400">
+                  Category:{' '}
+                  <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
+                    {CATEGORY_LABELS[selectedComplaint.category] ||
+                      selectedComplaint.category}
+                  </strong>
+                </div>
+                <div className="text-slate-500 dark:text-slate-400">
+                  Updated:{' '}
+                  <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
+                    {formatDateTime(selectedComplaint.updatedAt)}
+                  </strong>
+                </div>
+              </div>
+
+              {/* Incident Narrative */}
+              <div className="space-y-1.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Citizen Statement
+                </h3>
+                <p className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/60 dark:bg-[#0B1120] p-3.5 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9]">
+                  {selectedComplaint.narrative}
+                </p>
+              </div>
+
+              {/* BNS / IPC Sections */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Mapped BNS 2023 &amp; IPC Sections
+                </h3>
+                <div className="space-y-2">
+                  {(selectedComplaint.bnsSections || []).map((sec, idx) => (
+                    <div
+                      key={`${sec.bns}-${idx}`}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/60 dark:bg-[#0B1120] px-3.5 py-2.5 text-xs"
+                    >
+                      <div>
+                        <span className="font-bold text-[#1D4ED8] dark:text-blue-400 me-2">
+                          BNS {sec.bns}
+                        </span>
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                          {sec.title}
+                        </span>
+                        <span className="text-slate-500 dark:text-slate-400 ms-2">
+                          ({sec.ipc})
+                        </span>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          sec.cognizable
+                            ? 'bg-emerald-100 text-[#059669] dark:bg-emerald-950/60 dark:text-[#34D399]'
+                            : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        }`}
+                      >
+                        {sec.cognizable ? 'Cognizable' : 'Non-Cognizable'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Evidence Tags */}
+              {selectedComplaint.evidenceFiles?.length > 0 && (
+                <div className="space-y-1.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Attached Evidence ({selectedComplaint.evidenceFiles.length})
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedComplaint.evidenceFiles.map((fileName, idx) => (
+                      <span
+                        key={`${fileName}-${idx}`}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
+                        <span>{fileName}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Assigned Police Station */}
+              <label className="block space-y-1.5">
+                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Assigned Police Station (Thane)</span>
+                </span>
+                <input
+                  type="text"
+                  value={stationDraft}
+                  onChange={(e) => setStationDraft(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                />
+              </label>
+
+              {/* Editable Officer Note */}
+              <label className="block space-y-1.5">
+                <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Officer Note (Included in Citizen Tracker)
+                </span>
+                <textarea
+                  rows={3}
+                  value={officerNoteDraft}
+                  onChange={(e) => setOfficerNoteDraft(e.target.value)}
+                  placeholder="Enter verification remarks, IO assignment, or next steps..."
+                  className="w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                />
+              </label>
+            </div>
+
+            {/* Drawer Action Footer */}
+            <div className="p-5 border-t border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Triggers Amazon SNS SMS + Email notification
+              </p>
+
+              {selectedComplaint.currentStageIndex === 0 ? (
+                <button
+                  type="button"
+                  disabled={isUpdating}
+                  onClick={() =>
+                    handleAdvanceStatus({
+                      nextStatus: 'Verified by Thane',
+                      nextStageIndex: 1,
+                    })
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-60 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+                >
+                  {isUpdating ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span>Verify Complaint</span>
+                </button>
+              ) : selectedComplaint.currentStageIndex === 1 ? (
+                <button
+                  type="button"
+                  disabled={isUpdating}
+                  onClick={() =>
+                    handleAdvanceStatus({
+                      nextStatus: 'Under Investigation',
+                      nextStageIndex: 2,
+                    })
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#059669] hover:bg-emerald-700 dark:bg-[#34D399] dark:text-[#0B1120] dark:hover:bg-emerald-300 disabled:opacity-60 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors"
+                >
+                  {isUpdating ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span>Start Investigation</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isUpdating}
+                  onClick={() =>
+                    handleAdvanceStatus({
+                      nextStatus: 'Under Investigation',
+                      nextStageIndex: 2,
+                    })
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-[#111827] hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-semibold text-[#059669] dark:text-[#34D399] transition-colors"
+                >
+                  {isUpdating ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>Update Note &amp; Alert</span>
+                </button>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Compact Alerts Log Modal */}
+      {isAlertsOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4"
+          onClick={() => setIsAlertsOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Amazon SNS Alerts Log"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
+          >
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-[#1E293B]">
+              <div className="flex items-center gap-2">
+                <Bell className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
+                <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  Amazon SNS Dispatch Log
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAlertsOpen(false)}
+                aria-label="Close alerts log"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {alerts.length === 0 ? (
+                <p className="text-center text-sm text-slate-500 dark:text-slate-400 py-8">
+                  No SNS alerts dispatched yet.
+                </p>
+              ) : (
+                alerts.map((alert) => (
+                  <div
+                    key={alert.id}
+                    className="rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-3.5 space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-[#1D4ED8] dark:text-blue-400">
+                          {alert.trackingId}
+                        </span>
+                        <span className="rounded bg-orange-100 dark:bg-orange-950/60 px-2 py-0.5 text-[10px] font-bold text-[#EA580C] dark:text-[#FB923C]">
+                          {(alert.channels || ['SMS', 'Email']).join(' / ')}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {formatDateTime(alert.timestamp)}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-[#059669] dark:text-[#34D399]">
+                      Status: {alert.status}
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {alert.message}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

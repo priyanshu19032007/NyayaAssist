@@ -10,6 +10,7 @@ import DetailsPage from './pages/DetailsPage';
 import DraftPage from './pages/DraftPage';
 import AwsAnalyzerPage from './pages/AwsAnalyzerPage';
 import TrackPage from './pages/TrackPage';
+import TriageDashboard from './pages/TriageDashboard';
 import {
   analyzeComplaint,
   finalizeComplaint,
@@ -71,7 +72,7 @@ function AppShell() {
   } = useLanguage();
   const { showToast } = useToast();
 
-  const [activeView, setActiveView] = useState('file'); // 'file' | 'track'
+  const [activeView, setActiveView] = useState('file'); // 'file' | 'track' | 'triage'
   const [currentStep, setCurrentStep] = useState(1);
   const [highestStepReached, setHighestStepReached] = useState(1);
   const [firFormData, setFirFormData] = useState(INITIAL_FIR_FORM_DATA);
@@ -268,7 +269,7 @@ function AppShell() {
   }, [firFormData.evidenceFiles]);
 
   useEffect(() => {
-    if (activeView === 'track') {
+    if (activeView === 'track' || activeView === 'triage') {
       scrollPageToTop();
     }
   }, [activeView]);
@@ -355,6 +356,10 @@ function AppShell() {
               )}
             </div>
           </>
+        ) : activeView === 'triage' ? (
+          <div key="view-triage" className="animate-step-in">
+            <TriageDashboard showToast={showToast} />
+          </div>
         ) : (
           <div key="view-track" className="animate-step-in">
             <TrackPage

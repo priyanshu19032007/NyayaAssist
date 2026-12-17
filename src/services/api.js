@@ -436,6 +436,40 @@ export async function trackComplaint(trackingId) {
       offlineMode: false,
     };
   } catch {
+    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+      try {
+        const rawTriage = localStorage.getItem('nyaya_triage_complaints_v1');
+        if (rawTriage) {
+          const parsedTriage = JSON.parse(rawTriage);
+          if (Array.isArray(parsedTriage)) {
+            const triageMatch = parsedTriage.find(
+              (item) =>
+                String(item?.trackingId || '').trim().toUpperCase() === normalizedId
+            );
+            if (triageMatch) {
+              return {
+                found: true,
+                trackingId: triageMatch.trackingId,
+                status: triageMatch.status,
+                currentStageIndex: triageMatch.currentStageIndex,
+                complainantName: triageMatch.citizenName,
+                category: triageMatch.category,
+                policeStation: triageMatch.policeStation,
+                officerNote: triageMatch.latestNote,
+                lastUpdated: triageMatch.updatedAt,
+                submittedAt: triageMatch.createdAt,
+                bnsSections: (triageMatch.bnsSections || []).map((s) => s.bns || s),
+                narrativeSummary: (triageMatch.narrative || '').slice(0, 220),
+                offlineMode: true,
+              };
+            }
+          }
+        }
+      } catch {
+        // Ignore triage storage parse errors
+      }
+    }
+
     const stored = readStoredComplaints();
     const localMatch = stored[normalizedId] || DEMO_RECORDS[normalizedId];
 
