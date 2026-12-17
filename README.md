@@ -69,46 +69,16 @@ Filing a First Information Report (FIR) in India is intimidating for everyday ci
 ## 🏗️ System Architecture
 
 ```mermaid
-flowchart TB
-    subgraph Citizen["Citizen Frontend (React + Vite + Tailwind)"]
-        UI["4-Step Citizen UI + 22 Indian Languages"]
-        Voice["Voice Recorder & Evidence Upload"]
-        LocalBNS["Local BNS 2023 Engine & Offline Fallback"]
-        Print["A4 Print/PDF + Audio Playback + WhatsApp Share"]
-        TrackUI["Live Status Tracker Stepper"]
-    end
-
-    subgraph Backend["Backend API Layer (FastAPI)"]
-        API["FastAPI Orchestrator\n/analyze • /followup • /finalize • /track"]
-    end
-
-    subgraph AWS["AWS Cloud & AI Pipeline"]
-        S3["Amazon S3\nAudio & Evidence Storage"]
-        Transcribe["Amazon Transcribe\nMultilingual Speech-to-Text"]
-        Textract["Amazon Textract\nBill / IMEI / Serial OCR"]
-        Bedrock["Amazon Bedrock\nCompleteness Check, BNS Mapping & FIR Drafting"]
-        Polly["Amazon Polly\nAudio FIR Readout"]
-        DDB["Amazon DynamoDB\nComplaint Records & Tracking ID"]
-        SNS["Amazon SNS\nSMS / Email Status Alerts"]
-        PartyRock["AWS PartyRock\nPublic Deep BNS Verifier"]
-    end
-
-    subgraph Police["Police Station Triage"]
-        Dash["Station Triage Dashboard\nUrgency Sorting & Status Updates"]
-    end
-
-    UI --> Voice --> API
-    UI -.->|Backend Offline Fallback| LocalBNS
-    API --> S3
-    S3 --> Transcribe & Textract
-    Transcribe & Textract --> Bedrock
-    Bedrock -->|Max 2 Follow-Up Rounds / Draft| Print
-    Print -->|Confirm & Finalize| API
-    API --> Polly --> Print
-    API --> DDB --> SNS
-    DDB --> Dash --> DDB
-    DDB --> TrackUI
-    UI -->|Step 4 Cross-Verification| PartyRock
+flowchart TD
+    A["Citizen Frontend<br/>React + Vite + 22 Indian Languages"] --> B["FastAPI Backend<br/>/analyze • /followup • /finalize • /track"]
+    A -.->|Offline Fallback| C["Local BNS 2023 Engine<br/>A4 PDF + Audio + Mock Tracker"]
+    B --> D["Amazon S3<br/>Audio & Evidence Storage"]
+    D --> E["Amazon Transcribe & Textract<br/>Voice-to-Text + Bill OCR"]
+    E --> F["Amazon Bedrock<br/>2-Round Q&A + BNS Mapping + FIR Draft"]
+    F --> G["Amazon Polly<br/>Audio FIR Playback"]
+    F --> H["Amazon DynamoDB & SNS<br/>Tracking ID + SMS/Email Alerts"]
+    H --> I["Police Triage Dashboard<br/>Verify & Investigate"]
+    A --> J["AWS PartyRock<br/>Public Deep BNS Verifier"]
 ```
 
 ---
@@ -116,11 +86,12 @@ flowchart TB
 ## 🧭 Citizen Workflow
 
 ```mermaid
-graph LR
-    S1["1. Select Incident\n6 Visual Categories"] --> S2["2. Describe & Attach\nVoice, Photo, Live BNS\n& Max 2-Round Q&A"]
-    S2 --> S3["3. Official A4 FIR\nEdit, Listen, Save PDF,\nFinalize & Get ID"]
-    S3 --> S4["4. AWS PartyRock\nDeep BNS Verify &\nBNSS 2023 Rights"]
-    S3 --> TR["Track Status\nLive 3-Stage Stepper\n+ WhatsApp Share"]
+flowchart TD
+    S1["1. Select Incident Category"] --> S2["2. Describe via Voice / Text + Upload Evidence"]
+    S2 --> S3["3. Live BNS 2023 Mapping & Max 2-Round AI Q&A"]
+    S3 --> S4["4. Official A4 FIR Draft, Audio & PDF Export"]
+    S4 --> S5["5. Confirm & Get Tracking ID + WhatsApp Share"]
+    S5 --> S6["6. AWS PartyRock Deep Verify & Live Status Tracker"]
 ```
 
 ---
