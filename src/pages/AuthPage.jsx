@@ -31,9 +31,10 @@ export default function AuthPage({
   const { t } = useLanguage();
   const { showToast } = useToast();
 
-  // Unified Login State (2 fields only)
+  // Unified Login State
   const [loginId, setLoginId] = useState('');
   const [dobPassword, setDobPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState('');
@@ -78,6 +79,7 @@ export default function AuthPage({
       const data = await loginUnified({
         loginId: loginId.trim(),
         password: dobPassword.trim(),
+        rememberMe,
       });
       showToast(t('authWelcomeToast', { name: data.user?.fullName || '' }), 'success', 2800);
       onAuthSuccess(data.user);
@@ -348,6 +350,18 @@ export default function AuthPage({
               </div>
             </label>
 
+            <label className="inline-flex items-center gap-2.5 cursor-pointer select-none py-0.5">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 dark:border-neutral-700 bg-white dark:bg-black text-[#1D4ED8] accent-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-0"
+              />
+              <span className="text-xs sm:text-sm font-medium text-slate-700 dark:text-neutral-300">
+                {t('authRememberMeLabel')}
+              </span>
+            </label>
+
             <button
               type="submit"
               disabled={isLoggingIn}
@@ -538,6 +552,18 @@ export default function AuthPage({
                 {t('authAadhaarPrivacyNote')}
               </p>
             </div>
+
+            <label className="inline-flex items-center gap-2.5 cursor-pointer select-none py-0.5">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 dark:border-neutral-700 bg-white dark:bg-black text-[#1D4ED8] accent-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-0"
+              />
+              <span className="text-xs sm:text-sm font-medium text-slate-700 dark:text-neutral-300">
+                {t('authRememberMeLabel')}
+              </span>
+            </label>
 
             <button
               type="submit"

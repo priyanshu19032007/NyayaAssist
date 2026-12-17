@@ -30,6 +30,7 @@ const en = {
   authLoginIdPlaceholder: 'e.g. 9876543210 or NYA-1001',
   authPasswordDobLabel: 'Password (DOB: DD/MM/YYYY or DDMMYYYY)',
   authPasswordDobPlaceholder: 'e.g. 15/08/1998 or 15081998',
+  authRememberMeLabel: 'Remember me',
   authLoggingInBtn: 'Signing in...',
   authLoginSubmitBtn: 'Sign In',
   authFirstTimeHint: 'First time here?',

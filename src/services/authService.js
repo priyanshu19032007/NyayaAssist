@@ -5,33 +5,54 @@ const API_BASE =
 const TOKEN_STORAGE_KEY = 'nyaya_auth_token_v1';
 const USER_STORAGE_KEY = 'nyaya_auth_user_v1';
 
-export function getAuthToken() {
+function readFromStorage(key) {
   if (typeof window === 'undefined') return '';
   try {
-    return localStorage.getItem(TOKEN_STORAGE_KEY) || '';
+    return localStorage.getItem(key) || sessionStorage.getItem(key) || '';
   } catch {
     return '';
   }
 }
 
+export function getAuthToken() {
+  return readFromStorage(TOKEN_STORAGE_KEY);
+}
+
 export function getStoredUser() {
-  if (typeof window === 'undefined') return null;
+  const raw = readFromStorage(USER_STORAGE_KEY);
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(USER_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    return JSON.parse(raw);
   } catch {
     return null;
   }
 }
 
-export function setAuthSession({ accessToken, user }) {
+function isTokenInLocalStorage() {
+  if (typeof window === 'undefined') return true;
+  try {
+    if (localStorage.getItem(TOKEN_STORAGE_KEY)) return true;
+    if (sessionStorage.getItem(TOKEN_STORAGE_KEY)) return false;
+  } catch {
+    // Default to localStorage semantics
+  }
+  return true;
+}
+
+export function setAuthSession({ accessToken, user, rememberMe = true }) {
   if (typeof window === 'undefined') return;
   try {
+    const targetStorage = rememberMe ? localStorage : sessionStorage;
+    const otherStorage = rememberMe ? sessionStorage : localStorage;
+
+    otherStorage.removeItem(TOKEN_STORAGE_KEY);
+    otherStorage.removeItem(USER_STORAGE_KEY);
+
     if (accessToken) {
-      localStorage.setItem(TOKEN_STORAGE_KEY, accessToken);
+      targetStorage.setItem(TOKEN_STORAGE_KEY, accessToken);
     }
     if (user) {
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+      targetStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
     }
   } catch {
     // Ignore storage errors cleanly
@@ -43,6 +64,8 @@ export function clearAuthSession() {
   try {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(USER_STORAGE_KEY);
   } catch {
     // Ignore storage errors cleanly
   }
@@ -122,18 +145,26 @@ export async function registerVerifiedCitizen({
   return data;
 }
 
-export async function loginUnified({ loginId, password }) {
+export async function loginUnified({ loginId, password, rememberMe = true }) {
   const response = await fetch(`${API_BASE}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ loginId, password }),
+    body: JSON.stringify({
+      loginId,
+      password,
+      remember_me: Boolean(rememberMe),
+    }),
   });
   if (!response.ok) {
     throw await parseErrorMessage(response, 'Invalid Login ID or DOB.');
   }
   const data = await response.json();
   if (data?.accessToken && data?.user) {
-    setAuthSession({ accessToken: data.accessToken, user: data.user });
+    setAuthSession({
+      accessToken: data.accessToken,
+      user: data.user,
+      rememberMe: Boolean(rememberMe),
+    });
   }
   return data;
 }
@@ -142,6 +173,7 @@ export async function fetchCurrentUser() {
   const token = getAuthToken();
   if (!token) return null;
 
+  const rememberMe = isTokenInLocalStorage();
   const response = await fetch(`${API_BASE}/api/auth/me`, {
     method: 'GET',
     headers: getAuthHeaders(),
@@ -154,7 +186,7 @@ export async function fetchCurrentUser() {
     throw await parseErrorMessage(response, 'Failed to verify active session.');
   }
   const user = await response.json();
-  setAuthSession({ accessToken: token, user });
+  setAuthSession({ accessToken: token, user, rememberMe });
   return user;
 }
 

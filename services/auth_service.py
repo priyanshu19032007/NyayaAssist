@@ -38,7 +38,8 @@ except ImportError:
 OTP_EXPIRY_SECONDS = 300
 OTP_MAX_ATTEMPTS = 3
 OTP_RESEND_COOLDOWN_SECONDS = 15
-JWT_EXPIRY_HOURS = 24
+JWT_EXPIRY_DAYS_DEFAULT = 1
+JWT_EXPIRY_DAYS_REMEMBER = 30
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -185,7 +186,7 @@ def create_access_token(claims: dict, expires_delta: timedelta | None = None) ->
     payload = {
         **claims,
         "iat": now,
-        "exp": now + (expires_delta or timedelta(hours=JWT_EXPIRY_HOURS)),
+        "exp": now + (expires_delta or timedelta(days=JWT_EXPIRY_DAYS_DEFAULT)),
     }
     return jwt.encode(payload, get_jwt_secret(), algorithm="HS256")
 
@@ -275,12 +276,16 @@ def assert_otp_verified(mobile: str, otp_token: str | None = None):
     return True
 
 
-def authenticate_unified_login(login_id: str, dob_password: str):
+def authenticate_unified_login(login_id: str, dob_password: str, remember_me: bool = False):
     cleaned_id = str(login_id or "").strip()
     raw_pw = str(dob_password or "").strip()
 
     if not cleaned_id or not raw_pw:
         raise HTTPException(status_code=401, detail="Login ID and Password (DOB) are required.")
+
+    token_ttl = timedelta(
+        days=JWT_EXPIRY_DAYS_REMEMBER if remember_me else JWT_EXPIRY_DAYS_DEFAULT
+    )
 
     # Hidden Admin check strictly against backend .env credentials
     if ADMIN_LOGIN_ID and ADMIN_PASSWORD:
@@ -292,7 +297,8 @@ def authenticate_unified_login(login_id: str, dob_password: str):
                     "userCode": ADMIN_LOGIN_ID,
                     "mobile": "",
                     "name": ADMIN_NAME,
-                }
+                },
+                expires_delta=token_ttl,
             )
             return {
                 "accessToken": token,
@@ -332,7 +338,8 @@ def authenticate_unified_login(login_id: str, dob_password: str):
             "userCode": user["user_code"],
             "mobile": user["mobile"],
             "name": user["verified_name"],
-        }
+        },
+        expires_delta=token_ttl,
     )
 
     return {

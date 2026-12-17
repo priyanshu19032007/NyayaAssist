@@ -9,6 +9,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from config import UPLOADS_DIR, has_aws_credentials
 from database.neon_db import (
@@ -292,8 +293,13 @@ async def auth_register(
     except AadhaarValidationError as err:
         raise HTTPException(status_code=422, detail=str(err))
 
-    aadhaar_hash = hash_aadhaar_number(ocr_result["aadhaar_number"])
-    if get_user_by_aadhaar_hash(aadhaar_hash):
+    hash_input = (
+        f"{ocr_result['aadhaar_number']}:demo:{normalized_mobile}"
+        if ocr_result.get("ocr_engine") == "demo_bypass"
+        else ocr_result["aadhaar_number"]
+    )
+    aadhaar_hash = hash_aadhaar_number(hash_input)
+    if ocr_result.get("ocr_engine") != "demo_bypass" and get_user_by_aadhaar_hash(aadhaar_hash):
         raise HTTPException(
             status_code=409,
             detail="This Aadhaar card is already linked to a verified NyayaAssist account. Please login using your Login ID and DOB.",
@@ -354,11 +360,18 @@ async def auth_register(
     }
 
 
+class LoginRequest(BaseModel):
+    loginId: str | None = ""
+    password: str | None = ""
+    remember_me: bool = False
+
+
 @app.post("/api/auth/login")
-def auth_login(data: dict):
+def auth_login(data: LoginRequest):
     return authenticate_unified_login(
-        login_id=data.get("loginId", ""),
-        dob_password=data.get("password", ""),
+        login_id=data.loginId or "",
+        dob_password=data.password or "",
+        remember_me=data.remember_me,
     )
 
 

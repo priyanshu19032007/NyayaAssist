@@ -11,7 +11,7 @@ import en from './en.js';
 import { DEFAULT_LANGUAGE_CODE, LANGUAGES, getLanguageByCode } from './languages.js';
 
 const LANG_STORAGE_KEY = 'nyaya_lang';
-const I18N_CACHE_PREFIX = 'nyaya_i18n_v6_';
+const I18N_CACHE_PREFIX = 'nyaya_i18n_v7_';
 const DYN_CACHE_PREFIX = 'nyaya_dyn_i18n_';
 const API_BASE =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
