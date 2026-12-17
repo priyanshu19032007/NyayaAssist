@@ -2,7 +2,7 @@
 
 # ${\color{#2F81F7}\textbf{NyayaAssist}}$
 
-### ${\color{#0D9488}\textbf{Smart FIR Drafting \& Legal Guidance for Indian Citizens}}$
+### ${\color{#0D9488}\textbf{Smart FIR Drafting and Legal Guidance for Indian Citizens}}$
 
 *Draft police-ready FIR applications under **BNS & BNSS 2023** in under 2 minutes — in **22 official Indian languages and English**.*
 
@@ -97,9 +97,9 @@ flowchart TD
 ---
 
 <a id="feasibility-viability--scalability"></a>
-## ${\color{#2F81F7}\textbf{5. Feasibility, Viability \& Scalability}}$
+## ${\color{#2F81F7}\textbf{5. Feasibility, Viability, and Scalability}}$
 
-### ${\color{#0D9488}\textbf{A. Feasibility - Practical to Build \& Deploy Today}}$
+### ${\color{#0D9488}\textbf{A. Feasibility - Practical to Build and Deploy Today}}$
 
 <details open>
 <summary>Toggle Feasibility Details</summary>
@@ -120,7 +120,7 @@ flowchart TD
 
 <br />
 
-- Directly solves a live nationwide need created by India's transition from IPC/CrPC to ${\color{#E11D48}\underline{\textbf{BNS \& BNSS 2023}}}$, supporting electronic complaints under ${\color{#8B5CF6}\underline{\textbf{Section 173 BNSS}}}$.
+- Directly solves a live nationwide need created by India's transition from IPC/CrPC to ${\color{#E11D48}\underline{\textbf{BNS and BNSS 2023}}}$, supporting electronic complaints under ${\color{#8B5CF6}\underline{\textbf{Section 173 BNSS}}}$.
 - Relies on ${\color{#EA580C}\underline{\textbf{pay-as-you-go serverless AWS services}}}$ (S3, DynamoDB, Bedrock, Polly, SNS) combined with `localStorage` translation caching to keep per-case operating cost minimal.
 - Ready to run as a public citizen portal, plug into state police ${\color{#16A34A}\underline{\textbf{CCTNS / e-FIR portals}}}$, or deploy at ${\color{#8B5CF6}\underline{\textbf{Common Service Centres (CSCs)}}}$, NGOs, and district legal aid desks.
 - Plain language guidance and voice intake let citizens prepare structured police applications independently, eliminating dependence on ${\color{#E11D48}\underline{\textbf{paid middlemen}}}$.
