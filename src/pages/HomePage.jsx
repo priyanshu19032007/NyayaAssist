@@ -53,23 +53,23 @@ export default function HomePage({
   const DirectionalArrow = currentLanguage.rtl ? ArrowLeft : ArrowRight;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-8">
       {/* Clean Institutional Citizen Hero */}
-      <section className="rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-6 sm:p-8 shadow-sm transition-colors duration-300">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+      <section className="rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-3.5 sm:p-8 shadow-sm transition-colors duration-300">
+        <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1 sm:mb-2">
           {t('heroBadge')}
         </p>
 
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-normal text-[#0F172A] dark:text-[#F1F5F9] leading-tight mb-3">
+        <h1 className="text-xl sm:text-4xl lg:text-5xl font-bold tracking-normal text-[#0F172A] dark:text-[#F1F5F9] leading-tight mb-1.5 sm:mb-3">
           {t('homeHeroTitle')}
         </h1>
 
-        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
+        <p className="text-xs sm:text-base text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
           {t('homeHeroSubtitle')}
         </p>
 
         {/* Simple Inline Helpline Bar */}
-        <div className="mt-5 pt-4 border-t border-slate-200 dark:border-neutral-800 text-xs sm:text-sm text-slate-600 dark:text-neutral-400 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <div className="mt-3 pt-2.5 sm:mt-5 sm:pt-4 border-t border-slate-200 dark:border-neutral-800 text-xs sm:text-sm text-slate-600 dark:text-neutral-400 flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <span>{t('heroEmergencyPrefix')}</span>
           <a
             href="tel:112"
@@ -94,16 +94,16 @@ export default function HomePage({
         data-tour="category-grid"
         className={`reveal-item ${isRevealed ? 'is-revealed' : ''}`}
       >
-        <div className="mb-4 px-1">
-          <h2 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+        <div className="mb-2.5 sm:mb-4 px-0.5 sm:px-1">
+          <h2 className="text-base sm:text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             {t('catSectionTitle')}
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
             {t('catSectionSubtitle')}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5">
           {INCIDENT_CATEGORIES.map((cat) => {
             const meta = CATEGORY_META[cat.id] || CATEGORY_META.other;
             const IconComponent = meta.Icon;
@@ -116,7 +116,7 @@ export default function HomePage({
                 type="button"
                 onClick={() => onSelectCategory(cat.id)}
                 aria-pressed={isSelected}
-                className={`group relative flex flex-col justify-between text-start rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
+                className={`group relative flex flex-col justify-between text-start rounded-xl sm:rounded-2xl border p-3.5 sm:p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
                   isSelected
                     ? 'border-[#1D4ED8] dark:border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-2 ring-[#1D4ED8]/20 shadow-sm'
                     : isHighlighted
@@ -125,15 +125,15 @@ export default function HomePage({
                 }`}
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2 mb-3.5">
+                  <div className="flex items-start justify-between gap-2 mb-2.5 sm:mb-3.5">
                     <span
-                      className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors duration-200 ${
+                      className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl sm:rounded-2xl transition-colors duration-200 ${
                         isSelected
                           ? 'bg-[#1D4ED8] text-white'
                           : `${meta.accentLight}`
                       }`}
                     >
-                      <IconComponent className="h-6 w-6" aria-hidden="true" />
+                      <IconComponent className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                     </span>
 
                     <div className="flex flex-col items-end gap-1">
@@ -163,7 +163,7 @@ export default function HomePage({
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-neutral-800/80 flex items-center justify-between text-xs font-semibold text-[#1D4ED8] dark:text-blue-400">
+                <div className="mt-3 pt-2.5 sm:mt-4 sm:pt-3 border-t border-slate-100 dark:border-neutral-800/80 flex items-center justify-between text-xs font-semibold text-[#1D4ED8] dark:text-blue-400">
                   <span>{t('nextBtn')}</span>
                   <DirectionalArrow
                     className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1"

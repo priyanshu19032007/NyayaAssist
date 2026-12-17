@@ -160,19 +160,19 @@ export default function Navbar({
 
   return (
     <header className="no-print border-b border-slate-200/90 dark:border-neutral-800 bg-white/95 dark:bg-black/95 backdrop-blur-md transition-colors duration-300">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex min-h-[64px] flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 py-2.5">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+        <div className="flex min-h-[52px] sm:min-h-[64px] flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2.5 py-1.5 sm:py-2.5">
           {/* Brand Emblem + Title */}
-          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => onChangeView(currentUser ? (isAdmin && activeView === 'triage' ? 'triage' : 'file') : 'login')}
-              className="flex items-center gap-2.5 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded-xl pe-1"
+              className="flex items-center gap-2 sm:gap-2.5 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded-xl pe-0.5 sm:pe-1"
             >
               <CivicEmblem />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                  <span className="text-sm sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                     {t('brandName')}
                   </span>
                   <span className="hidden xl:inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-neutral-300">
@@ -191,31 +191,31 @@ export default function Navbar({
           {currentUser && (
             <nav
               aria-label={t('primaryNavLabel')}
-              className="order-3 lg:order-2 w-full lg:w-auto flex items-center overflow-x-auto rounded-xl bg-slate-100 dark:bg-neutral-950 p-1 border border-slate-200/80 dark:border-neutral-800 gap-1"
+              className="order-3 lg:order-2 w-full lg:w-auto flex items-center overflow-x-auto rounded-xl bg-slate-100 dark:bg-neutral-950 p-0.5 sm:p-1 border border-slate-200/80 dark:border-neutral-800 gap-0.5 sm:gap-1"
             >
               <button
                 type="button"
                 onClick={() => onChangeView('file')}
-                className={`min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                className={`min-h-[34px] sm:min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-sm font-semibold transition-all duration-200 ${
                   activeView === 'file'
                     ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
                     : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
-                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
                 <span>{isAdmin ? t('navUserMode') : t('navFileFir')}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onChangeView('track')}
-                className={`min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                className={`min-h-[34px] sm:min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-sm font-semibold transition-all duration-200 ${
                   activeView === 'track'
                     ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
                     : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
-                <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
                 <span>{t('navTrackStatus')}</span>
               </button>
 
@@ -223,13 +223,13 @@ export default function Navbar({
                 <button
                   type="button"
                   onClick={() => onChangeView('triage')}
-                  className={`min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                  className={`min-h-[34px] sm:min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-sm font-semibold transition-all duration-200 ${
                     activeView === 'triage'
                       ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
                       : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
-                  <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <Shield className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
                   <span>{t('navAdminPortal')}</span>
                 </button>
               )}
@@ -237,7 +237,7 @@ export default function Navbar({
           )}
 
           {/* Right Controls: Notifications, Language, Guide, Theme, Logout */}
-          <div className="order-2 lg:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="order-2 lg:order-3 flex items-center gap-1 sm:gap-2 shrink-0">
             {currentUser && (
               <div className="relative" ref={notifRef}>
                 <button
@@ -245,7 +245,7 @@ export default function Navbar({
                   onClick={() => setIsNotifOpen((prev) => !prev)}
                   aria-label={t('notifTitle')}
                   aria-expanded={isNotifOpen}
-                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
+                  className="relative inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
                 >
                   <Bell className="h-4 w-4 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
                   {unreadCount > 0 && (
@@ -256,16 +256,16 @@ export default function Navbar({
                 </button>
 
                 {isNotifOpen && (
-                  <div className="absolute end-0 mt-2 w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl z-50 overflow-hidden animate-step-in">
+                  <div className="fixed left-3 right-3 top-14 sm:inset-auto sm:absolute sm:end-0 sm:top-full sm:mt-2 sm:w-80 max-w-[calc(100vw-24px)] rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl z-50 overflow-hidden animate-step-in">
                     <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-100 dark:border-neutral-800">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400 truncate">
                         {t('notifTitle')} ({unreadCount})
                       </span>
                       {unreadCount > 0 && onMarkAllNotificationsRead && (
                         <button
                           type="button"
                           onClick={onMarkAllNotificationsRead}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] dark:text-[#34D399] hover:underline"
+                          className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] dark:text-[#34D399] hover:underline"
                         >
                           <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{t('notifMarkAllRead')}</span>
@@ -343,19 +343,19 @@ export default function Navbar({
                 aria-expanded={isLangOpen}
                 aria-haspopup="listbox"
                 aria-label={t('langPickerTitle')}
-                className="inline-flex min-h-[40px] h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
+                className="inline-flex min-h-[36px] h-9 sm:min-h-[40px] sm:h-10 items-center gap-1 sm:gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2 sm:px-3 text-[11px] sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
               >
                 <Globe
-                  className={`h-4 w-4 text-[#1D4ED8] dark:text-blue-400 shrink-0 ${
+                  className={`h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#1D4ED8] dark:text-blue-400 shrink-0 ${
                     isTranslating ? 'animate-spin' : ''
                   }`}
                   aria-hidden="true"
                 />
-                <span className="max-w-[78px] sm:max-w-[112px] truncate">
+                <span className="max-w-[58px] sm:max-w-[112px] truncate">
                   {currentLanguage.nativeName}
                 </span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${
+                  className={`h-3 w-3 sm:h-3.5 sm:w-3.5 text-slate-400 transition-transform duration-200 ${
                     isLangOpen ? 'rotate-180' : ''
                   }`}
                   aria-hidden="true"
@@ -363,7 +363,7 @@ export default function Navbar({
               </button>
 
               {isLangOpen && (
-                <div className="absolute end-0 mt-2 w-[calc(100vw-2rem)] max-w-xs sm:w-80 rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl z-50 overflow-hidden animate-step-in">
+                <div className="fixed left-3 right-3 top-14 sm:inset-auto sm:absolute sm:end-0 sm:top-full sm:mt-2 sm:w-80 max-w-[calc(100vw-24px)] rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl z-50 overflow-hidden animate-step-in">
                   <div className="p-3 border-b border-slate-100 dark:border-neutral-800">
                     <div className="flex items-center justify-between mb-2">
                       <div>
@@ -460,7 +460,7 @@ export default function Navbar({
                 type="button"
                 onClick={onOpenTour}
                 aria-label={t('guideBtn')}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
+                className="inline-flex h-9 w-9 sm:w-auto sm:h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2 sm:px-3 text-xs sm:text-sm font-medium text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
               >
                 <HelpCircle className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
                 <span className="hidden xl:inline">{t('guideBtn')}</span>
@@ -473,7 +473,7 @@ export default function Navbar({
               onClick={handleThemeToggle}
               aria-label={isDark ? t('themeToggleLight') : t('themeToggleDark')}
               title={isDark ? t('themeToggleLight') : t('themeToggleDark')}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
+              className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
             >
               {isDark ? (
                 <Sun className="h-4 w-4 text-[#FB923C]" aria-hidden="true" />
@@ -495,7 +495,7 @@ export default function Navbar({
                   type="button"
                   onClick={onLogout}
                   aria-label={t('logoutBtn')}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-rose-400 hover:text-rose-600 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-slate-700 dark:text-neutral-200 transition-colors"
+                  className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-rose-400 hover:text-rose-600 px-2 sm:px-3 text-xs sm:text-sm font-semibold text-slate-700 dark:text-neutral-200 transition-colors"
                 >
                   <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline">{t('logoutBtn')}</span>

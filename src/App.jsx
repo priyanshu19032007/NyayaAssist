@@ -594,7 +594,7 @@ function AppShell() {
 
         {showTopBackBar && (
           <div className="border-b border-slate-200/80 dark:border-neutral-800 bg-white/90 dark:bg-black/90 backdrop-blur-md">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-3">
+            <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 h-10 sm:h-11 flex items-center justify-between gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={handleTopBack}
@@ -613,7 +613,7 @@ function AppShell() {
       </div>
 
       <main
-        className={`flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lang-transition-wrapper ${
+        className={`flex-1 mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8 py-3 sm:py-8 lang-transition-wrapper ${
           isTransitioning ? 'is-switching' : ''
         }`}
       >

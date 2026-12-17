@@ -649,6 +649,43 @@ def update_complaint_status(tracking_id, new_status, patch=None):
     return updated is not None
 
 
+def delete_complaint_record(tracking_id):
+    normalized_id = str(tracking_id or "").strip().upper()
+    if not normalized_id:
+        return False
+
+    if get_storage_backend() == "postgres":
+        try:
+            with get_neon_connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        'DELETE FROM complaints WHERE UPPER("trackingId") = %s;',
+                        (normalized_id,),
+                    )
+                    deleted_rows = cursor.rowcount
+                    if deleted_rows > 0:
+                        cursor.execute(
+                            "DELETE FROM notifications WHERE UPPER(complaint_id) = %s;",
+                            (normalized_id,),
+                        )
+                    return deleted_rows > 0
+        except Exception:
+            pass
+
+    with _get_sqlite_connection() as conn:
+        cur = conn.execute(
+            "DELETE FROM complaints WHERE UPPER(trackingId) = ?;",
+            (normalized_id,),
+        )
+        if cur.rowcount > 0:
+            conn.execute(
+                "DELETE FROM notifications WHERE UPPER(complaint_id) = ?;",
+                (normalized_id,),
+            )
+        conn.commit()
+        return cur.rowcount > 0
+
+
 def save_alert_log(alert_entry):
     alert_id = alert_entry.get("id") or f"SNS-{int(datetime.now(timezone.utc).timestamp() * 1000)}"
     payload = {**alert_entry, "id": alert_id}

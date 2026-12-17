@@ -14,9 +14,11 @@ import {
   Search,
   Shield,
   ShieldCheck,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
+  deleteComplaintRecord,
   fetchAlertLogs,
   fetchComplaints,
   updateComplaintStatus,
@@ -88,6 +90,7 @@ export default function TriageDashboard({ showToast, registerBackHandler }) {
   const [officerNoteDraft, setOfficerNoteDraft] = useState('');
   const [stationDraft, setStationDraft] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
+  const [deletingId, setDeletingId] = useState('');
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -187,6 +190,36 @@ export default function TriageDashboard({ showToast, registerBackHandler }) {
       );
     });
   }, [complaints, searchQuery, urgencyFilter, categoryFilter, statusFilter]);
+
+  const handleDeleteComplaint = async (e, item) => {
+    e.stopPropagation();
+    const id = item?.trackingId;
+    if (!id) return;
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`Delete complaint ${id}? This action cannot be undone.`)
+    ) {
+      return;
+    }
+
+    setDeletingId(id);
+    try {
+      await deleteComplaintRecord(id);
+      setComplaints((prev) => prev.filter((c) => c.trackingId !== id));
+      if (selectedComplaint?.trackingId === id) {
+        setSelectedComplaint(null);
+      }
+      if (showToast) {
+        showToast(`Complaint ${id} deleted.`, 'info', 3000);
+      }
+    } catch (err) {
+      if (showToast) {
+        showToast(err?.message || 'Unable to delete complaint.', 'warning', 3200);
+      }
+    } finally {
+      setDeletingId('');
+    }
+  };
 
   const handleAdvanceStatus = async ({ nextStatus, nextStageIndex }) => {
     if (!selectedComplaint) return;
@@ -492,17 +525,33 @@ export default function TriageDashboard({ showToast, registerBackHandler }) {
                       </td>
 
                       <td className="px-4 py-3.5 text-end whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openDrawer(item);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-black hover:border-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 transition-colors"
-                        >
-                          <span>Inspect</span>
-                          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDrawer(item);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-black hover:border-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 transition-colors"
+                          >
+                            <span>Inspect</span>
+                            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingId === item.trackingId}
+                            onClick={(e) => handleDeleteComplaint(e, item)}
+                            aria-label={`Delete complaint ${item.trackingId}`}
+                            title="Delete complaint"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-black text-slate-400 hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600 dark:text-neutral-400 dark:hover:border-rose-800 dark:hover:bg-rose-950/60 dark:hover:text-rose-400 disabled:opacity-50 transition-colors"
+                          >
+                            {deletingId === item.trackingId ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -567,17 +616,33 @@ export default function TriageDashboard({ showToast, registerBackHandler }) {
                     ))}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openDrawer(item);
-                    }}
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-[#1D4ED8] px-3 py-2.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 transition-colors"
-                  >
-                    <span>Inspect</span>
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDrawer(item);
+                      }}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-[#1D4ED8] px-3 py-2 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 transition-colors"
+                    >
+                      <span>Inspect</span>
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingId === item.trackingId}
+                      onClick={(e) => handleDeleteComplaint(e, item)}
+                      aria-label={`Delete complaint ${item.trackingId}`}
+                      title="Delete complaint"
+                      className="shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-slate-400 hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600 dark:text-neutral-400 dark:hover:border-rose-800 dark:hover:bg-rose-950/60 dark:hover:text-rose-400 disabled:opacity-50 transition-colors"
+                    >
+                      {deletingId === item.trackingId ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

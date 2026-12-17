@@ -705,9 +705,9 @@ export default function DetailsPage({
   }
 
   return (
-    <form onSubmit={handleTriggerAnalyze} className="space-y-4">
+    <form onSubmit={handleTriggerAnalyze} className="space-y-3 sm:space-y-4">
       {/* Slim Top Strip: Category Pill + Change Link */}
-      <div className="flex items-center gap-2 flex-wrap px-1">
+      <div className="flex items-center gap-2 flex-wrap px-0.5 sm:px-1">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-900/70 px-3 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-300">
           <span className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8] dark:bg-blue-400" aria-hidden="true" />
           <span>{t(categoryMeta.titleKey)}</span>
@@ -722,23 +722,23 @@ export default function DetailsPage({
       </div>
 
       {/* Main Clean Citizen Form */}
-      <section className="rounded-3xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-5 sm:p-8 shadow-sm space-y-7 transition-colors duration-300">
+      <section className="rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-3.5 sm:p-8 shadow-sm space-y-4 sm:space-y-7 transition-colors duration-300">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+          <h2 className="text-lg sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             {t('step2Heading')}
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5 sm:mt-1">
             {t('step2Subheading')}
           </p>
         </div>
 
         {/* Section 1: YOUR DETAILS */}
-        <div className="pt-5 border-t border-slate-200 dark:border-slate-800/80 space-y-4">
+        <div className="pt-3.5 sm:pt-5 border-t border-slate-200 dark:border-slate-800/80 space-y-3 sm:space-y-4">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t('step2SectionYourDetails')}
           </h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
             <label className="block">
               <span className={LABEL_CLASS}>
                 {t('reporterNameLabel')}
@@ -827,12 +827,12 @@ export default function DetailsPage({
         </div>
 
         {/* Section 2: INCIDENT DETAILS */}
-        <div className="pt-6 border-t border-slate-200 dark:border-slate-800/80 space-y-4">
+        <div className="pt-4 sm:pt-6 border-t border-slate-200 dark:border-slate-800/80 space-y-3 sm:space-y-4">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t('step2SectionIncidentDetails')}
           </h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
             <label className="block">
               <span className={LABEL_CLASS}>{t('incidentDateLabel')}</span>
               <input
@@ -934,7 +934,7 @@ export default function DetailsPage({
         </div>
 
         {/* Section 3: COMPLAINT & EVIDENCE */}
-        <div className="pt-6 border-t border-slate-200 dark:border-slate-800/80 space-y-5">
+        <div className="pt-4 sm:pt-6 border-t border-slate-200 dark:border-slate-800/80 space-y-3 sm:space-y-5">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t('step2SectionComplaintEvidence')}
           </h3>

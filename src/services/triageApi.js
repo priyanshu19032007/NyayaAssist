@@ -227,6 +227,40 @@ export async function updateComplaintStatus(trackingId, payload) {
   }
 }
 
+export async function deleteComplaintRecord(trackingId) {
+  try {
+    return await fetchJsonWithTimeout(
+      `${API_BASE}/api/complaints/${encodeURIComponent(trackingId)}`,
+      { method: 'DELETE' }
+    );
+  } catch (err) {
+    if (err?.isAuthError) {
+      throw err;
+    }
+    const target = String(trackingId || '').toUpperCase();
+    const current = readTriageComplaints();
+    const nextList = current.filter(
+      (item) => String(item.trackingId || '').toUpperCase() !== target
+    );
+    writeTriageComplaints(nextList);
+
+    try {
+      const rawTracked = localStorage.getItem('nyaya_tracked_complaints');
+      if (rawTracked) {
+        const trackedMap = JSON.parse(rawTracked);
+        if (trackedMap && trackedMap[trackingId]) {
+          delete trackedMap[trackingId];
+          localStorage.setItem('nyaya_tracked_complaints', JSON.stringify(trackedMap));
+        }
+      }
+    } catch {
+      // Ignore cache sync cleanup error
+    }
+
+    return { ok: true, deletedTrackingId: trackingId, offlineMode: true };
+  }
+}
+
 /**
  * Fetch dispatched Amazon SNS alert logs.
  */

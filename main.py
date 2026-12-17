@@ -17,6 +17,7 @@ from database.neon_db import (
     create_complaints_table,
     create_notification,
     create_user_record,
+    delete_complaint_record,
     get_alert_logs,
     get_complaint,
     get_notification_by_id,
@@ -836,6 +837,18 @@ def patch_complaint_status(
         "complaint": updated,
         "alert": alert_entry,
     }
+
+
+@app.delete("/api/complaints/{tracking_id}")
+@app.delete("/api/admin/complaints/{tracking_id}")
+def delete_complaint_route(
+    tracking_id: str,
+    _admin: dict = Depends(require_admin),
+):
+    deleted = delete_complaint_record(tracking_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    return {"ok": True, "deletedTrackingId": tracking_id}
 
 
 @app.get("/api/alerts/logs")
