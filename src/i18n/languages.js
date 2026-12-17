@@ -4,6 +4,13 @@
  */
 export const DEFAULT_LANGUAGE_CODE = 'en';
 
+export const MULTILINGUAL_CAPABILITY = {
+  defaultUiLanguage: 'en',
+  supportsAutoDetectInput: true,
+  supportsHinglish: true,
+  scheduledIndianLanguagesCount: 22,
+};
+
 export const LANGUAGES = [
   {
     code: 'en',

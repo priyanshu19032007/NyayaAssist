@@ -40,6 +40,10 @@ export const BNS_SECTIONS = [
       'pickpocket',
       'gayab',
       'missing',
+      'चोरी',
+      'चोर',
+      'मोबाइल',
+      'बाइक',
     ],
     legalSummary:
       'Dishonestly taking movable property (such as a phone, bag, cash, or vehicle) without the owner’s consent. Police must register a cognizable FIR.',
@@ -66,7 +70,10 @@ export const BNS_SECTIONS = [
       'bike rider',
       'pulled away',
       'grabbed',
-      'lutera',
+      'lootera',
+      'झपट्टा',
+      'छीन',
+      'चेन',
     ],
     legalSummary:
       'Suddenly or forcefully grabbing a phone, gold chain, bag, or valuables from a person in a public place. New dedicated BNS offence.',
@@ -176,6 +183,9 @@ export const BNS_SECTIONS = [
       'bank fraud',
       'account hacked',
       'qr code',
+      'ठगी',
+      'धोखा',
+      'धोखाधड़ी',
     ],
     legalSummary:
       'Deceiving a person through fake promises, digital/UPI links, OTP tricks, or impersonation to steal money or valuable property.',
@@ -253,6 +263,7 @@ export const BNS_SECTIONS = [
       'goonda',
       'bully',
       'blackmail threat',
+      'धमकी',
     ],
     legalSummary:
       'Threatening a person with physical injury, property damage, or harm to their family or reputation to cause fear or force action.',
@@ -281,6 +292,8 @@ export const BNS_SECTIONS = [
       'bruise',
       'pain',
       'pushed',
+      'मारपीट',
+      'हमला',
     ],
     legalSummary:
       'Intentionally slapping, punching, hitting, or causing physical pain or minor bodily injury to another person.',
@@ -437,6 +450,8 @@ export const BNS_SECTIONS = [
       'bus harassment',
       'metro touch',
       'indecent assault',
+      'छेड़छाड़',
+      'छेड़खानी',
     ],
     legalSummary:
       'Using criminal force or unwelcome physical contact against a woman with intent to outrage her modesty or dignity.',
@@ -581,7 +596,7 @@ export function detectBnsSections(narrativeText = '', selectedCategory = '') {
   const normalized = String(narrativeText || '').toLowerCase();
   const cleanTokens = new Set(
     normalized
-      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
       .split(/\s+/)
       .filter(Boolean)
   );

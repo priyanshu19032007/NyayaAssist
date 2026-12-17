@@ -1,0 +1,1 @@
+"""NyayaAssist database package."""

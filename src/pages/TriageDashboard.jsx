@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   Bell,
   Building2,
-  CheckCircle2,
   ChevronRight,
   Clock,
   FileText,
@@ -12,7 +11,6 @@ import {
   Mail,
   Phone,
   Search,
-  Send,
   Shield,
   ShieldCheck,
   X,
@@ -42,10 +40,18 @@ const URGENCY_BADGE_CLASSES = {
 const STATUS_BADGE_CLASSES = {
   Submitted:
     'bg-slate-100 text-slate-700 border-slate-200 dark:bg-neutral-900 dark:text-neutral-300 dark:border-neutral-700',
+  'Under Review':
+    'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900/70',
+  Verified:
+    'bg-blue-50 text-[#1D4ED8] border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-900/70',
   'Verified by Thane':
     'bg-blue-50 text-[#1D4ED8] border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-900/70',
+  'Action Taken':
+    'bg-emerald-50 text-[#059669] border-emerald-200 dark:bg-emerald-950/50 dark:text-[#34D399] dark:border-emerald-900/70',
   'Under Investigation':
     'bg-emerald-50 text-[#059669] border-emerald-200 dark:bg-emerald-950/50 dark:text-[#34D399] dark:border-emerald-900/70',
+  Rejected:
+    'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-900/70',
 };
 
 const DEMO_PILL_CLASSES =
@@ -65,7 +71,7 @@ function formatDateTime(iso) {
   }
 }
 
-export default function TriageDashboard({ showToast }) {
+export default function TriageDashboard({ showToast, registerBackHandler }) {
   const [complaints, setComplaints] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -98,6 +104,22 @@ export default function TriageDashboard({ showToast }) {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (!registerBackHandler) return undefined;
+    registerBackHandler(() => {
+      if (isAlertsOpen) {
+        setIsAlertsOpen(false);
+        return true;
+      }
+      if (selectedComplaint) {
+        setSelectedComplaint(null);
+        return true;
+      }
+      return false;
+    });
+    return () => registerBackHandler(null);
+  }, [registerBackHandler, isAlertsOpen, selectedComplaint]);
 
   useEffect(() => {
     const handleEscape = (e) => {
@@ -340,8 +362,12 @@ export default function TriageDashboard({ showToast }) {
             >
               <option value="All">Status: All</option>
               <option value="Submitted">Submitted</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Verified">Verified</option>
               <option value="Verified by Thane">Verified by Thane</option>
+              <option value="Action Taken">Action Taken</option>
               <option value="Under Investigation">Under Investigation</option>
+              <option value="Rejected">Rejected</option>
             </select>
           </div>
         </div>
@@ -717,69 +743,39 @@ export default function TriageDashboard({ showToast }) {
             </div>
 
             {/* Drawer Action Footer (Sticky Bottom) */}
-            <div className="sticky bottom-0 shrink-0 p-4 sm:p-5 border-t border-slate-200 dark:border-neutral-800 bg-slate-50/95 dark:bg-black/95 backdrop-blur-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
-              <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                Triggers Amazon SNS SMS + Email notification
-              </p>
+            <div className="sticky bottom-0 shrink-0 p-4 sm:p-5 border-t border-slate-200 dark:border-neutral-800 bg-slate-50/95 dark:bg-black/95 backdrop-blur-sm space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                  Updates status, saves review remarks &amp; notifies citizen
+                </p>
+              </div>
 
-              {selectedComplaint.currentStageIndex === 0 ? (
-                <button
-                  type="button"
-                  disabled={isUpdating}
-                  onClick={() =>
-                    handleAdvanceStatus({
-                      nextStatus: 'Verified by Thane',
-                      nextStageIndex: 1,
-                    })
-                  }
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-60 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
-                >
-                  {isUpdating ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>Verify Complaint</span>
-                </button>
-              ) : selectedComplaint.currentStageIndex === 1 ? (
-                <button
-                  type="button"
-                  disabled={isUpdating}
-                  onClick={() =>
-                    handleAdvanceStatus({
-                      nextStatus: 'Under Investigation',
-                      nextStageIndex: 2,
-                    })
-                  }
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#059669] hover:bg-emerald-700 dark:bg-[#34D399] dark:text-black dark:hover:bg-emerald-300 disabled:opacity-60 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors"
-                >
-                  {isUpdating ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>Start Investigation</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={isUpdating}
-                  onClick={() =>
-                    handleAdvanceStatus({
-                      nextStatus: 'Under Investigation',
-                      nextStageIndex: 2,
-                    })
-                  }
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-neutral-950 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-60 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#059669] dark:text-[#34D399] transition-colors"
-                >
-                  {isUpdating ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>Update Note &amp; Alert</span>
-                </button>
-              )}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  { label: 'Under Review', stage: 1, cls: 'bg-amber-600 hover:bg-amber-700 text-white' },
+                  { label: 'Verified', stage: 1, cls: 'bg-[#1D4ED8] hover:bg-blue-800 text-white' },
+                  { label: 'Action Taken', stage: 2, cls: 'bg-[#059669] hover:bg-emerald-700 text-white' },
+                  { label: 'Rejected', stage: 2, cls: 'bg-rose-600 hover:bg-rose-700 text-white' },
+                ].map((action) => (
+                  <button
+                    key={action.label}
+                    type="button"
+                    disabled={isUpdating}
+                    onClick={() =>
+                      handleAdvanceStatus({
+                        nextStatus: action.label,
+                        nextStageIndex: action.stage,
+                      })
+                    }
+                    className={`inline-flex items-center justify-center gap-1 rounded-xl disabled:opacity-60 px-2.5 py-2 text-xs font-semibold shadow-sm transition-colors ${action.cls}`}
+                  >
+                    {isUpdating ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : null}
+                    <span>{action.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </aside>
         </div>

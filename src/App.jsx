@@ -1,10 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { ToastProvider, useToast } from './components/Toast';
 import Navbar from './components/Navbar';
 import StepProgress from './components/StepProgress';
 import TutorialTour, { TOUR_STORAGE_KEY } from './components/TutorialTour';
+import AuthPage from './pages/AuthPage';
 import HomePage from './pages/HomePage';
 import DetailsPage from './pages/DetailsPage';
 import DraftPage from './pages/DraftPage';
@@ -16,6 +18,14 @@ import {
   finalizeComplaint,
   submitFollowUp,
 } from './services/api';
+import {
+  clearAuthSession,
+  fetchCurrentUser,
+  fetchNotifications,
+  getStoredUser,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+} from './services/authService';
 
 function getTodayIsoDate() {
   try {
@@ -72,14 +82,33 @@ function AppShell() {
   } = useLanguage();
   const { showToast } = useToast();
 
-  const [activeView, setActiveView] = useState('file'); // 'file' | 'track' | 'triage'
+  const [currentUser, setCurrentUser] = useState(() => getStoredUser());
+  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
+
+  const [activeView, setActiveView] = useState(() => {
+    const u = getStoredUser();
+    return u?.role === 'admin' ? 'triage' : 'file';
+  });
   const [currentStep, setCurrentStep] = useState(1);
   const [highestStepReached, setHighestStepReached] = useState(1);
-  const [firFormData, setFirFormData] = useState(INITIAL_FIR_FORM_DATA);
+  const [firFormData, setFirFormData] = useState(() => {
+    const u = getStoredUser();
+    return {
+      ...INITIAL_FIR_FORM_DATA,
+      reporterName: u?.role === 'user' ? u.fullName || '' : '',
+      reporterPhone: u?.role === 'user' ? u.mobile || '' : '',
+    };
+  });
+
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSubmittingFollowUp, setIsSubmittingFollowUp] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [trackPrefillId, setTrackPrefillId] = useState('');
+
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const prevUnreadRef = useRef(0);
+  const detailBackHandlerRef = useRef(null);
 
   const [isTourOpen, setIsTourOpen] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -97,10 +126,148 @@ function AppShell() {
     }));
   }, []);
 
-  const goToStep = useCallback((nextStep) => {
-    const bounded = Math.min(4, Math.max(1, nextStep));
-    setCurrentStep(bounded);
-    setHighestStepReached((prev) => Math.max(prev, bounded));
+  const refreshNotifications = useCallback(
+    async ({ announceNew = false } = {}) => {
+      if (!currentUser) return;
+      const res = await fetchNotifications();
+      const items = res.notifications || [];
+      const count = res.unreadCount || 0;
+      setNotifications(items);
+      setUnreadCount(count);
+
+      if (announceNew && count > prevUnreadRef.current && items.length > 0) {
+        const newest = items.find((n) => !n.is_read) || items[0];
+        if (newest) {
+          showToast(`${newest.title}: ${newest.message}`, 'info', 4500);
+          if (
+            typeof window !== 'undefined' &&
+            'Notification' in window &&
+            window.Notification.permission === 'granted'
+          ) {
+            try {
+              new window.Notification(newest.title, { body: newest.message });
+            } catch {
+              // Ignore browser notification failure
+            }
+          }
+        }
+      }
+      prevUnreadRef.current = count;
+    },
+    [currentUser, showToast]
+  );
+
+  // Verify existing stored JWT on initial load
+  useEffect(() => {
+    let active = true;
+    fetchCurrentUser()
+      .then((verified) => {
+        if (!active) return;
+        if (!verified) {
+          setCurrentUser(null);
+          return;
+        }
+        setCurrentUser(verified);
+        if (verified.role === 'user') {
+          setFirFormData((prev) => ({
+            ...prev,
+            reporterName: prev.reporterName || verified.fullName || '',
+            reporterPhone: prev.reporterPhone || verified.mobile || '',
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Poll notifications every 25s when logged in
+  useEffect(() => {
+    if (!currentUser) {
+      setNotifications([]);
+      setUnreadCount(0);
+      prevUnreadRef.current = 0;
+      return undefined;
+    }
+
+    refreshNotifications({ announceNew: false });
+    const intervalId = setInterval(() => {
+      refreshNotifications({ announceNew: true });
+    }, 25000);
+
+    return () => clearInterval(intervalId);
+  }, [currentUser, refreshNotifications]);
+
+  const navigateWithHistory = useCallback((view, step = 1) => {
+    if (typeof window !== 'undefined' && window.history?.pushState) {
+      window.history.pushState({ view, step }, '');
+    }
+  }, []);
+
+  const goToStep = useCallback(
+    (nextStep) => {
+      const bounded = Math.min(4, Math.max(1, nextStep));
+      setCurrentStep(bounded);
+      setHighestStepReached((prev) => Math.max(prev, bounded));
+      navigateWithHistory('file', bounded);
+      scrollPageToTop();
+    },
+    [navigateWithHistory]
+  );
+
+  const handleChangeView = useCallback(
+    (view) => {
+      if (view === 'triage' && currentUser?.role !== 'admin') {
+        return;
+      }
+      setActiveView(view);
+      navigateWithHistory(view, view === 'file' ? currentStep : 1);
+      scrollPageToTop();
+    },
+    [currentUser?.role, currentStep, navigateWithHistory]
+  );
+
+  const handleAuthSuccess = useCallback(
+    (user) => {
+      setCurrentUser(user);
+      setAuthMode('login');
+      const startView = user?.role === 'admin' ? 'triage' : 'file';
+      setActiveView(startView);
+      setCurrentStep(1);
+      setHighestStepReached(1);
+      if (user?.role === 'user') {
+        setFirFormData({
+          ...INITIAL_FIR_FORM_DATA,
+          incidentDate: getTodayIsoDate(),
+          reporterName: user.fullName || '',
+          reporterPhone: user.mobile || '',
+        });
+      }
+      if (
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        window.Notification.permission === 'default'
+      ) {
+        window.Notification.requestPermission().catch(() => {});
+      }
+      scrollPageToTop();
+    },
+    []
+  );
+
+  const handleLogout = useCallback(() => {
+    clearAuthSession();
+    setCurrentUser(null);
+    setAuthMode('login');
+    setActiveView('file');
+    setCurrentStep(1);
+    setHighestStepReached(1);
+    setTrackPrefillId('');
+    setFirFormData({
+      ...INITIAL_FIR_FORM_DATA,
+      incidentDate: getTodayIsoDate(),
+    });
     scrollPageToTop();
   }, []);
 
@@ -225,6 +392,7 @@ function AppShell() {
           firFormData.narrative;
 
         const result = await finalizeComplaint({
+          sessionId: firFormData.followUpSessionId,
           formData: firFormData,
           firText,
           selectedSections: firFormData.selectedSections,
@@ -234,24 +402,48 @@ function AppShell() {
         updateFormData({ trackingResult: result });
         setTrackPrefillId(result.trackingId);
         showToast(t('toastFirSubmitted', { id: result.trackingId }), 'success', 4500);
+        refreshNotifications({ announceNew: false });
+
+        if (
+          typeof window !== 'undefined' &&
+          'Notification' in window &&
+          window.Notification.permission === 'default'
+        ) {
+          window.Notification.requestPermission().catch(() => {});
+        }
         return result;
+      } catch (err) {
+        if (err?.isValidationError) {
+          showToast(
+            err.rejectionReason || t('toastValidationInvalidComplaint'),
+            'warning',
+            4800
+          );
+        } else if (err?.isAuthError) {
+          showToast(err.message || 'Session expired. Please login again.', 'warning', 4000);
+          handleLogout();
+        }
+        throw err;
       } finally {
         setIsFinalizing(false);
       }
     },
-    [firFormData, lang, showToast, t, updateFormData]
+    [firFormData, lang, showToast, t, updateFormData, refreshNotifications, handleLogout]
   );
 
-  const handleOpenTrackWithId = useCallback((trackingId = '') => {
-    if (trackingId) {
-      setTrackPrefillId(trackingId);
-    }
-    setActiveView('track');
-    scrollPageToTop();
-  }, []);
+  const handleOpenTrackWithId = useCallback(
+    (trackingId = '') => {
+      if (trackingId) {
+        setTrackPrefillId(trackingId);
+      }
+      setActiveView('track');
+      navigateWithHistory('track', 1);
+      scrollPageToTop();
+    },
+    [navigateWithHistory]
+  );
 
   const handleResetComplaint = useCallback(() => {
-    // Clean up any existing object URLs on evidence files
     (firFormData.evidenceFiles || []).forEach((item) => {
       if (item?.previewUrl) {
         URL.revokeObjectURL(item.previewUrl);
@@ -261,12 +453,77 @@ function AppShell() {
     setFirFormData({
       ...INITIAL_FIR_FORM_DATA,
       incidentDate: getTodayIsoDate(),
+      reporterName: currentUser?.role === 'user' ? currentUser.fullName || '' : '',
+      reporterPhone: currentUser?.role === 'user' ? currentUser.mobile || '' : '',
     });
     setCurrentStep(1);
     setHighestStepReached(1);
     setActiveView('file');
     scrollPageToTop();
-  }, [firFormData.evidenceFiles]);
+  }, [firFormData.evidenceFiles, currentUser]);
+
+  const handleTopBack = useCallback(() => {
+    if (!currentUser) {
+      if (authMode === 'register') {
+        setAuthMode('login');
+        scrollPageToTop();
+      }
+      return;
+    }
+
+    if (detailBackHandlerRef.current && detailBackHandlerRef.current()) {
+      return;
+    }
+
+    if (activeView === 'track') {
+      setActiveView('file');
+      scrollPageToTop();
+      return;
+    }
+
+    if (activeView === 'triage') {
+      setActiveView('file');
+      scrollPageToTop();
+      return;
+    }
+
+    if (activeView === 'file') {
+      if (currentStep === 2 && firFormData.needsFollowUp) {
+        updateFormData({ needsFollowUp: false });
+        scrollPageToTop();
+        return;
+      }
+      if (currentStep > 1) {
+        setCurrentStep((prev) => Math.max(1, prev - 1));
+        scrollPageToTop();
+        return;
+      }
+    }
+
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      window.history.back();
+    }
+  }, [currentUser, authMode, activeView, currentStep, firFormData.needsFollowUp, updateFormData]);
+
+  // Browser popstate sync for seamless browser Back support
+  useEffect(() => {
+    const onPopState = (event) => {
+      const state = event.state;
+      if (!state || !currentUser) return;
+      if (state.view === 'triage' && currentUser.role !== 'admin') {
+        setActiveView('file');
+        return;
+      }
+      if (state.view) {
+        setActiveView(state.view);
+      }
+      if (typeof state.step === 'number') {
+        setCurrentStep(Math.min(4, Math.max(1, state.step)));
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [currentUser]);
 
   useEffect(() => {
     if (activeView === 'track' || activeView === 'triage') {
@@ -274,9 +531,24 @@ function AppShell() {
     }
   }, [activeView]);
 
+  const showTopBackBar = Boolean(
+    (!currentUser && authMode === 'register') ||
+      (currentUser &&
+        (activeView !== 'file' || currentStep > 1 || firFormData.needsFollowUp))
+  );
+
+  const BackIcon = currentLanguage.rtl ? ArrowRight : ArrowLeft;
+
+  const topContextLabel = !currentUser
+    ? t('authTabRegister')
+    : activeView === 'triage'
+    ? t('navAdminPortal')
+    : activeView === 'track'
+    ? t('navTrackStatus')
+    : t(`step${currentStep}Title`);
+
   return (
     <div className="min-h-screen flex flex-col overflow-x-hidden print:block print:min-h-0 bg-[#F8FAFC] text-[#0F172A] dark:bg-black dark:text-[#F1F5F9] transition-colors duration-300">
-      {/* Slim Top Translation Progress Bar */}
       {isTranslating && (
         <div
           aria-label={t('translatingBanner', { language: currentLanguage.nativeName })}
@@ -289,24 +561,69 @@ function AppShell() {
         </div>
       )}
 
-      <Navbar
-        activeView={activeView}
-        onChangeView={(view) => {
-          setActiveView(view);
-          scrollPageToTop();
-        }}
-        onOpenTour={() => {
-          setActiveView('file');
-          setIsTourOpen(true);
-        }}
-      />
+      <div className="no-print sticky top-0 z-40">
+        <Navbar
+          currentUser={currentUser}
+          activeView={activeView}
+          onChangeView={(view) => {
+            if (view === 'login') {
+              setAuthMode('login');
+              return;
+            }
+            handleChangeView(view);
+          }}
+          onOpenTour={() => {
+            setActiveView('file');
+            setIsTourOpen(true);
+          }}
+          onLogout={handleLogout}
+          notifications={notifications}
+          unreadCount={unreadCount}
+          onMarkNotificationRead={async (id) => {
+            await markNotificationAsRead(id);
+            refreshNotifications({ announceNew: false });
+          }}
+          onMarkAllNotificationsRead={async () => {
+            await markAllNotificationsAsRead();
+            refreshNotifications({ announceNew: false });
+          }}
+          onOpenNotificationComplaint={(complaintId) => {
+            handleOpenTrackWithId(complaintId);
+          }}
+        />
+
+        {showTopBackBar && (
+          <div className="border-b border-slate-200/80 dark:border-neutral-800 bg-white/90 dark:bg-black/90 backdrop-blur-md">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleTopBack}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-950 hover:border-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-neutral-200 transition-colors"
+              >
+                <BackIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('backBtn')}</span>
+              </button>
+
+              <span className="text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 truncate">
+                {topContextLabel}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
 
       <main
         className={`flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lang-transition-wrapper ${
           isTransitioning ? 'is-switching' : ''
         }`}
       >
-        {activeView === 'file' ? (
+        {!currentUser ? (
+          <AuthPage
+            mode={authMode}
+            onModeChange={(nextMode) => setAuthMode(nextMode)}
+            onAuthSuccess={handleAuthSuccess}
+          />
+        ) : activeView === 'file' ? (
           <>
             <StepProgress
               currentStep={currentStep}
@@ -356,13 +673,19 @@ function AppShell() {
               )}
             </div>
           </>
-        ) : activeView === 'triage' ? (
+        ) : activeView === 'triage' && currentUser.role === 'admin' ? (
           <div key="view-triage" className="animate-step-in">
-            <TriageDashboard showToast={showToast} />
+            <TriageDashboard
+              showToast={showToast}
+              registerBackHandler={(fn) => {
+                detailBackHandlerRef.current = fn;
+              }}
+            />
           </div>
         ) : (
           <div key="view-track" className="animate-step-in">
             <TrackPage
+              currentUser={currentUser}
               initialTrackingId={trackPrefillId}
               onFileNew={() => {
                 setActiveView('file');
@@ -379,7 +702,9 @@ function AppShell() {
         </p>
       </footer>
 
-      <TutorialTour isOpen={isTourOpen} onClose={() => setIsTourOpen(false)} />
+      {currentUser && (
+        <TutorialTour isOpen={isTourOpen} onClose={() => setIsTourOpen(false)} />
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import {
   readTriageComplaints,
   writeTriageComplaints,
 } from '../data/mockComplaints.js';
+import { getAuthHeaders } from './authService.js';
 
 const API_BASE =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
@@ -50,10 +51,19 @@ async function fetchJsonWithTimeout(url, options = {}) {
   try {
     const response = await fetch(url, {
       ...options,
+      headers: {
+        ...getAuthHeaders(),
+        ...(options.headers || {}),
+      },
       signal: controller.signal,
     });
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      const err = new Error(`HTTP ${response.status}`);
+      err.status = response.status;
+      if (response.status === 401 || response.status === 403) {
+        err.isAuthError = true;
+      }
+      throw err;
     }
     return await response.json();
   } finally {
@@ -103,7 +113,7 @@ function appendLocalAlert(alertEntry) {
  */
 export async function fetchComplaints() {
   try {
-    const data = await fetchJsonWithTimeout(`${API_BASE}/api/complaints`, {
+    const data = await fetchJsonWithTimeout(`${API_BASE}/api/admin/complaints`, {
       method: 'GET',
     });
     const list = Array.isArray(data)
@@ -112,27 +122,27 @@ export async function fetchComplaints() {
       ? data.complaints
       : [];
     return sortComplaintsByPriority(list);
-  } catch {
+  } catch (err) {
+    if (err?.isAuthError) {
+      throw err;
+    }
     return sortComplaintsByPriority(readTriageComplaints());
   }
 }
 
-/**
- * Update complaint status & officer note, dispatching SMS/Email via Amazon SNS
- * or saving to localStorage + mock SNS alert log when offline.
- */
 export async function updateComplaintStatus(trackingId, payload) {
   const body = {
     status: payload.status,
     currentStageIndex: payload.currentStageIndex,
     policeStation: payload.policeStation,
     officerNote: payload.officerNote,
+    reviewRemarks: payload.reviewRemarks ?? payload.officerNote,
     notifyChannel: payload.notifyChannel || ['sms', 'email'],
   };
 
   try {
     const data = await fetchJsonWithTimeout(
-      `${API_BASE}/api/complaints/${encodeURIComponent(trackingId)}/status`,
+      `${API_BASE}/api/admin/complaints/${encodeURIComponent(trackingId)}`,
       {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -144,13 +154,18 @@ export async function updateComplaintStatus(trackingId, payload) {
       complaint: data.complaint || data,
       offlineMode: false,
     };
-  } catch {
+  } catch (err) {
+    if (err?.isAuthError) {
+      throw err;
+    }
     const now = new Date().toISOString();
     const current = readTriageComplaints();
     let updatedItem = null;
 
     const nextList = current.map((item) => {
-      if (item.trackingId !== trackingId) return item;
+      if (String(item.trackingId || '').toUpperCase() !== String(trackingId || '').toUpperCase()) {
+        return item;
+      }
       updatedItem = {
         ...item,
         status: body.status,
@@ -163,6 +178,26 @@ export async function updateComplaintStatus(trackingId, payload) {
     });
 
     writeTriageComplaints(nextList);
+
+    try {
+      const rawTracked = localStorage.getItem('nyaya_tracked_complaints');
+      if (rawTracked && updatedItem) {
+        const trackedMap = JSON.parse(rawTracked);
+        if (trackedMap && trackedMap[updatedItem.trackingId]) {
+          trackedMap[updatedItem.trackingId] = {
+            ...trackedMap[updatedItem.trackingId],
+            status: updatedItem.status,
+            currentStageIndex: updatedItem.currentStageIndex,
+            policeStation: updatedItem.policeStation,
+            officerNote: updatedItem.latestNote,
+            lastUpdated: now,
+          };
+          localStorage.setItem('nyaya_tracked_complaints', JSON.stringify(trackedMap));
+        }
+      }
+    } catch {
+      // Ignore secondary cache sync errors cleanly
+    }
 
     const newAlert = {
       id: `SNS-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -203,7 +238,10 @@ export async function fetchAlertLogs() {
       : Array.isArray(data?.logs)
       ? data.logs
       : [];
-  } catch {
+  } catch (err) {
+    if (err?.isAuthError) {
+      throw err;
+    }
     return readLocalAlerts();
   }
 }

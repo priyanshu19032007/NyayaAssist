@@ -1,4 +1,14 @@
 import { detectBnsSections } from '../data/bnsDatabase.js';
+import {
+  readTriageComplaints,
+  writeTriageComplaints,
+} from '../data/mockComplaints.js';
+import {
+  buildLocalDeepVerification,
+  validateComplaintInput,
+  validateMeaningfulAddress,
+} from '../utils/complaintValidation.js';
+import { getAuthHeaders } from './authService.js';
 
 export const API_BASE =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
@@ -52,10 +62,36 @@ async function fetchWithTimeout(url, options = {}) {
   try {
     const response = await fetch(url, {
       ...options,
+      headers: {
+        ...getAuthHeaders(),
+        ...(options.headers || {}),
+      },
       signal: controller.signal,
     });
     if (!response.ok) {
-      throw new Error(`API HTTP ${response.status}`);
+      let errBody = null;
+      try {
+        errBody = await response.json();
+      } catch {
+        errBody = null;
+      }
+      const msg =
+        errBody?.rejection_reason ||
+        (typeof errBody?.detail === 'string'
+          ? errBody.detail
+          : errBody?.detail?.rejection_reason) ||
+        `API HTTP ${response.status}`;
+      const err = new Error(msg);
+      err.status = response.status;
+      if (response.status === 422 || response.status === 400) {
+        err.isValidationError = true;
+        err.rejectionReason = msg;
+      }
+      if (response.status === 401 || response.status === 403) {
+        err.isAuthError = true;
+        err.isForbidden = response.status === 403;
+      }
+      throw err;
     }
     return await response.json();
   } finally {
@@ -182,6 +218,106 @@ function buildContextualQuestions(formData = {}, evidenceFiles = [], audioBlob =
   return questions.slice(0, 2);
 }
 
+function inferOfflineUrgency(category, narrative, sections = []) {
+  const cat = String(category || '').toLowerCase();
+  const text = String(narrative || '').toLowerCase();
+  if (cat === 'harassment' || cat === 'traffic' || cat === 'fraud') return 'High';
+  if (
+    /(snatch|robbery|weapon|knife|gun|fracture|blood|assault|accident|extortion|blackmail|threat)/.test(
+      text
+    )
+  ) {
+    return 'High';
+  }
+  if (
+    sections.some((s) =>
+      ['304', '309', '318(4)', '117', '281', '74', '75', '78', '85'].includes(
+        s?.bnsSection || s?.bns || s
+      )
+    )
+  ) {
+    return 'High';
+  }
+  if (cat === 'theft' || cat === 'assault' || sections.some((s) => s?.cognizable)) {
+    return 'Medium';
+  }
+  return 'Low';
+}
+
+function appendOfflineTriageComplaint(record, formData, selectedSections, narrativeText) {
+  try {
+    const existing = readTriageComplaints();
+    if (existing.some((c) => c.trackingId === record.trackingId)) return;
+
+    const normalizedSections = (selectedSections || []).map((sec) =>
+      typeof sec === 'object'
+        ? {
+            bns: sec.bnsSection || sec.bns || '',
+            ipc: sec.ipcEquivalent || sec.ipc || 'BNS 2023',
+            title: sec.title || '',
+            cognizable: Boolean(sec.cognizable),
+          }
+        : { bns: String(sec), ipc: 'BNS 2023', title: `BNS ${sec}`, cognizable: true }
+    );
+
+    const evidenceNames = (formData?.evidenceFiles || []).map((f) =>
+      typeof f === 'object' ? f.name || 'attachment' : String(f)
+    );
+
+    const triageEntry = {
+      trackingId: record.trackingId,
+      isDemo: false,
+      citizenName: formData?.reporterName?.trim() || record.complainantName || 'Citizen Complainant',
+      phone: formData?.reporterPhone?.trim() || 'Not provided',
+      email: formData?.reporterEmail?.trim() || '',
+      language: formData?.language || 'en',
+      category: record.category || 'other',
+      urgency: inferOfflineUrgency(record.category, narrativeText, normalizedSections),
+      status: record.status || 'Submitted',
+      currentStageIndex: record.currentStageIndex ?? 0,
+      bnsSections: normalizedSections,
+      narrative: narrativeText,
+      evidenceFiles: evidenceNames,
+      policeStation: record.policeStation,
+      latestNote: record.officerNote,
+      createdAt: record.submittedAt,
+      updatedAt: record.lastUpdated,
+    };
+
+    writeTriageComplaints([triageEntry, ...existing]);
+  } catch {
+    // Ignore storage errors cleanly
+  }
+}
+
+function syncMediaUploadsInBackground(audioBlob, evidenceFiles, lang) {
+  if (typeof FormData === 'undefined') return;
+  try {
+    if (audioBlob) {
+      const audioForm = new FormData();
+      audioForm.append('audio', audioBlob, 'voice_statement.webm');
+      audioForm.append('language', lang || 'hi-IN');
+      fetch(`${API_BASE}/api/complaints/transcribe`, {
+        method: 'POST',
+        body: audioForm,
+      }).catch(() => {});
+    }
+
+    (evidenceFiles || []).slice(0, 5).forEach((item) => {
+      if (item?.file) {
+        const fileForm = new FormData();
+        fileForm.append('file', item.file, item.name || 'evidence');
+        fetch(`${API_BASE}/api/complaints/extract`, {
+          method: 'POST',
+          body: fileForm,
+        }).catch(() => {});
+      }
+    });
+  } catch {
+    // Ignore background upload errors cleanly
+  }
+}
+
 /**
  * Step 2 -> Analyze complaint narrative, audio, and attachments.
  * Falls back silently to local BNS analysis + contextual follow-ups when offline.
@@ -206,6 +342,10 @@ export async function analyzeComplaint({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+
+    if (audioBlob || evidenceFiles.length > 0) {
+      syncMediaUploadsInBackground(audioBlob, evidenceFiles, lang);
+    }
 
     return {
       sessionId: data.sessionId || `SES-${Date.now()}`,
@@ -314,20 +454,103 @@ export async function submitFollowUp({
  * Step 3 -> Finalize complaint and generate official Tracking ID.
  * Saves offline submissions in localStorage so Track Status immediately works.
  */
+export async function verifyComplaintSummary({
+  formData,
+  summaryText = '',
+  selectedSections = [],
+  lang = 'en',
+}) {
+  try {
+    const data = await fetchWithTimeout(`${API_BASE}/api/complaints/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        formData,
+        summaryText,
+        selectedSections: selectedSections.map((s) => s.bnsSection || s),
+        selectedSectionObjects: selectedSections,
+        lang,
+      }),
+    });
+
+    return {
+      ...data,
+      offlineMode: false,
+    };
+  } catch {
+    return buildLocalDeepVerification({
+      formData,
+      summaryText,
+      selectedSections,
+    });
+  }
+}
+
 export async function finalizeComplaint({
+  sessionId = null,
   formData,
   firText,
   selectedSections = [],
   lang = 'en',
 }) {
+  const locValidation = validateMeaningfulAddress(
+    formData?.location || '',
+    'Place / Incident Address'
+  );
+  if (!locValidation.isValid) {
+    const err = new Error(locValidation.reason);
+    err.isValidationError = true;
+    err.status = 422;
+    err.rejectionReason = locValidation.reason;
+    throw err;
+  }
+
+  if (formData?.reporterAddress?.trim()) {
+    const resAddrValidation = validateMeaningfulAddress(
+      formData.reporterAddress,
+      'Residential Address'
+    );
+    if (!resAddrValidation.isValid) {
+      const err = new Error(resAddrValidation.reason);
+      err.isValidationError = true;
+      err.status = 422;
+      err.rejectionReason = resAddrValidation.reason;
+      throw err;
+    }
+  }
+
+  const clientValidation = validateComplaintInput(
+    formData?.narrative?.trim() || firText || formData?.refinedNarrative || ''
+  );
+  if (!clientValidation.isValid) {
+    const err = new Error(clientValidation.rejectionReason);
+    err.isValidationError = true;
+    err.status = 422;
+    err.rejectionReason = clientValidation.rejectionReason;
+    throw err;
+  }
+
+  if (formData?.hasEditedFirText && firText) {
+    const editedValidation = validateComplaintInput(firText);
+    if (!editedValidation.isValid) {
+      const err = new Error(editedValidation.rejectionReason);
+      err.isValidationError = true;
+      err.status = 422;
+      err.rejectionReason = editedValidation.rejectionReason;
+      throw err;
+    }
+  }
+
   try {
     const data = await fetchWithTimeout(`${API_BASE}/api/complaints/finalize`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        sessionId: sessionId || formData?.followUpSessionId || null,
         formData,
         firText,
         selectedSections: selectedSections.map((s) => s.bnsSection || s),
+        selectedSectionObjects: selectedSections,
         lang,
       }),
     });
@@ -340,6 +563,12 @@ export async function finalizeComplaint({
       offlineMode: false,
     };
 
+    const resolvedStation =
+      formData?.policeStation?.trim() ||
+      (formData?.location
+        ? `Nearest Station — ${formData.location}`
+        : 'Central Zero-FIR Desk (Pending Routing)');
+
     saveStoredComplaint({
       found: true,
       trackingId: result.trackingId,
@@ -347,7 +576,7 @@ export async function finalizeComplaint({
       currentStageIndex: 0,
       complainantName: formData?.reporterName || 'Citizen Complainant',
       category: formData?.category || 'theft',
-      policeStation: 'Pending Zero-FIR Jurisdiction Routing',
+      policeStation: resolvedStation,
       officerNote:
         'Your complaint draft has been logged. Present this Tracking ID at your nearest police station or await SMS confirmation.',
       lastUpdated: result.timestamp,
@@ -357,7 +586,10 @@ export async function finalizeComplaint({
     });
 
     return result;
-  } catch {
+  } catch (err) {
+    if (err?.isValidationError || err?.isAuthError) {
+      throw err;
+    }
     const randomNum = Math.floor(10000 + Math.random() * 90000);
     const trackingId = `CMP-2026-${randomNum}`;
     const timestamp = new Date().toISOString();
@@ -403,6 +635,12 @@ export async function finalizeComplaint({
     };
 
     saveStoredComplaint(record);
+    appendOfflineTriageComplaint(
+      record,
+      { ...formData, language: lang },
+      selectedSections,
+      formData?.refinedNarrative || formData?.narrative || firText || ''
+    );
 
     return {
       trackingId,
@@ -418,6 +656,17 @@ export async function finalizeComplaint({
  * Track complaint status by Tracking ID.
  * Recognizes localStorage submissions + built-in demo ID CMP-2026-00123.
  */
+export async function fetchMyComplaints() {
+  try {
+    const data = await fetchWithTimeout(`${API_BASE}/api/complaints`, {
+      method: 'GET',
+    });
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function trackComplaint(trackingId) {
   const normalizedId = String(trackingId || '').trim().toUpperCase();
   if (!normalizedId) {
@@ -435,43 +684,27 @@ export async function trackComplaint(trackingId) {
       trackingId: data.trackingId || normalizedId,
       offlineMode: false,
     };
-  } catch {
-    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-      try {
-        const rawTriage = localStorage.getItem('nyaya_triage_complaints_v1');
-        if (rawTriage) {
-          const parsedTriage = JSON.parse(rawTriage);
-          if (Array.isArray(parsedTriage)) {
-            const triageMatch = parsedTriage.find(
-              (item) =>
-                String(item?.trackingId || '').trim().toUpperCase() === normalizedId
-            );
-            if (triageMatch) {
-              return {
-                found: true,
-                trackingId: triageMatch.trackingId,
-                status: triageMatch.status,
-                currentStageIndex: triageMatch.currentStageIndex,
-                complainantName: triageMatch.citizenName,
-                category: triageMatch.category,
-                policeStation: triageMatch.policeStation,
-                officerNote: triageMatch.latestNote,
-                lastUpdated: triageMatch.updatedAt,
-                submittedAt: triageMatch.createdAt,
-                bnsSections: (triageMatch.bnsSections || []).map((s) => s.bns || s),
-                narrativeSummary: (triageMatch.narrative || '').slice(0, 220),
-                offlineMode: true,
-              };
-            }
-          }
-        }
-      } catch {
-        // Ignore triage storage parse errors
-      }
+  } catch (err) {
+    if (err?.isAuthError || err?.isForbidden) {
+      return {
+        found: false,
+        forbidden: true,
+        trackingId: normalizedId,
+        errorMessage:
+          err.message || 'Access denied: you can only view your own complaints.',
+      };
+    }
+
+    if (err?.status === 404) {
+      return {
+        found: false,
+        trackingId: normalizedId,
+        offlineMode: false,
+      };
     }
 
     const stored = readStoredComplaints();
-    const localMatch = stored[normalizedId] || DEMO_RECORDS[normalizedId];
+    const localMatch = stored[normalizedId];
 
     if (localMatch) {
       return {

@@ -1,6 +1,14 @@
 fastapi
 uvicorn[standard]
-boto3
-python-dotenv
 pydantic
 python-multipart
+python-dotenv
+PyJWT
+edge-tts
+httpx
+pypdf
+pillow
+opencv-python-headless
+pytesseract
+SpeechRecognition
+boto3

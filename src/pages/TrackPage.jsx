@@ -14,7 +14,7 @@ import {
 import { INCIDENT_CATEGORIES } from '../data/bnsDatabase';
 import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
 import { useScrollReveal } from '../hooks/useScrollReveal';
-import { getRecentTrackedIds, trackComplaint } from '../services/api';
+import { fetchMyComplaints, trackComplaint } from '../services/api';
 
 const DEMO_TRACKING_ID = 'CMP-2026-00123';
 
@@ -51,7 +51,9 @@ function resolveStageIndex(result) {
   if (
     normalized.includes('investigation') ||
     normalized.includes('registered') ||
-    normalized.includes('assigned')
+    normalized.includes('assigned') ||
+    normalized.includes('action taken') ||
+    normalized.includes('rejected')
   ) {
     return 2;
   }
@@ -61,32 +63,42 @@ function resolveStageIndex(result) {
   return 0;
 }
 
-export default function TrackPage({ initialTrackingId = '', onFileNew }) {
+export default function TrackPage({ currentUser, initialTrackingId = '', onFileNew }) {
   const { t } = useLanguage();
   const { ref: cardRef, isRevealed } = useScrollReveal();
 
   const [query, setQuery] = useState(initialTrackingId || '');
   const [result, setResult] = useState(null);
   const [isSearching, setIsSearching] = useState(false);
-  const [recentIds, setRecentIds] = useState([]);
+  const [myComplaints, setMyComplaints] = useState([]);
 
-  const runLookup = useCallback(async (targetId) => {
-    const cleaned = String(targetId || '').trim().toUpperCase();
-    if (!cleaned) return;
-    setQuery(cleaned);
-    setIsSearching(true);
-    try {
-      const response = await trackComplaint(cleaned);
-      setResult(response);
-      setRecentIds(getRecentTrackedIds());
-    } finally {
-      setIsSearching(false);
-    }
+  const isAdmin = currentUser?.role === 'admin';
+
+  const loadMyList = useCallback(async () => {
+    const items = await fetchMyComplaints();
+    setMyComplaints(items);
   }, []);
+
+  const runLookup = useCallback(
+    async (targetId) => {
+      const cleaned = String(targetId || '').trim().toUpperCase();
+      if (!cleaned) return;
+      setQuery(cleaned);
+      setIsSearching(true);
+      try {
+        const response = await trackComplaint(cleaned);
+        setResult(response);
+        loadMyList();
+      } finally {
+        setIsSearching(false);
+      }
+    },
+    [loadMyList]
+  );
 
   useEffect(() => {
-    setRecentIds(getRecentTrackedIds());
-  }, []);
+    loadMyList();
+  }, [loadMyList]);
 
   useEffect(() => {
     if (initialTrackingId) {
@@ -180,30 +192,35 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
           </button>
         </form>
 
-        {/* Helper Demo Chip & Recent Submissions */}
+        {/* Admin Demo Chip & User Owned Submissions */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <button
-            type="button"
-            onClick={() => runLookup(DEMO_TRACKING_ID)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 dark:border-blue-900/70 bg-blue-50/80 dark:bg-blue-950/40 hover:border-[#1D4ED8] px-3.5 py-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-300 transition-colors"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
-            <span>{t('trackTryDemoChip')}</span>
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => runLookup(DEMO_TRACKING_ID)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 dark:border-blue-900/70 bg-blue-50/80 dark:bg-blue-950/40 hover:border-[#1D4ED8] px-3.5 py-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-300 transition-colors"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
+              <span>{t('trackTryDemoChip')}</span>
+            </button>
+          )}
 
-          {recentIds.length > 0 && (
+          {myComplaints.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-slate-500 dark:text-slate-400 ms-1">
                 {t('trackRecentHeading')}:
               </span>
-              {recentIds.map((item) => (
+              {myComplaints.slice(0, 6).map((item) => (
                 <button
                   key={item.trackingId}
                   type="button"
                   onClick={() => runLookup(item.trackingId)}
-                  className="rounded-full border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-black hover:border-[#059669] px-3 py-1 text-xs font-mono font-semibold text-slate-700 dark:text-neutral-200 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-black hover:border-[#059669] px-3 py-1 text-xs font-mono font-semibold text-slate-700 dark:text-neutral-200 transition-colors"
                 >
-                  {item.trackingId}
+                  <span>{item.trackingId}</span>
+                  <span className="font-sans text-[10px] text-[#059669] dark:text-[#34D399]">
+                    ({item.status})
+                  </span>
                 </button>
               ))}
             </div>
@@ -447,7 +464,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
         </section>
       )}
 
-      {/* Friendly Invalid / Not Found State */}
+      {/* Friendly Invalid / Forbidden / Not Found State */}
       {result && !result.found && (
         <section className="rounded-3xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/70 dark:bg-orange-950/20 p-6 sm:p-8 text-center space-y-4 animate-step-in">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-100 dark:bg-orange-950/70 text-[#EA580C] dark:text-[#FB923C]">
@@ -455,21 +472,25 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
           </div>
           <div className="space-y-1.5 max-w-md mx-auto">
             <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              {t('trackNotFoundTitle')}
+              {result.forbidden ? t('authAccessDeniedError') : t('trackNotFoundTitle')}
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              {t('trackNotFoundFriendly')}
+              {result.forbidden
+                ? result.errorMessage || t('authAccessDeniedError')
+                : t('trackNotFoundFriendly')}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => runLookup(DEMO_TRACKING_ID)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors"
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              <span>{t('trackTryDemoChip')}</span>
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => runLookup(DEMO_TRACKING_ID)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>{t('trackTryDemoChip')}</span>
+              </button>
+            )}
             {onFileNew && (
               <button
                 type="button"

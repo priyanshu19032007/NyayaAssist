@@ -1,15 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bell,
   Check,
+  CheckCheck,
   ChevronDown,
   Cloud,
   FileText,
   Globe,
   HelpCircle,
+  LogOut,
   Moon,
   Search,
   Shield,
   Sun,
+  User,
   X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -43,10 +47,31 @@ function CivicEmblem() {
   );
 }
 
+function formatNotifTime(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+}
+
 export default function Navbar({
+  currentUser,
   activeView,
   onChangeView,
   onOpenTour,
+  onLogout,
+  notifications = [],
+  unreadCount = 0,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  onOpenNotificationComplaint,
 }) {
   const { lang, currentLanguage, languages, setLanguage, t, isTranslating } =
     useLanguage();
@@ -54,9 +79,13 @@ export default function Navbar({
   const { showToast } = useToast();
 
   const [isLangOpen, setIsLangOpen] = useState(false);
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [langSearch, setLangSearch] = useState('');
   const dropdownRef = useRef(null);
+  const notifRef = useRef(null);
   const searchInputRef = useRef(null);
+
+  const isAdmin = currentUser?.role === 'admin';
 
   const filteredLanguages = useMemo(() => {
     const query = langSearch.trim().toLowerCase();
@@ -70,31 +99,37 @@ export default function Navbar({
   }, [languages, langSearch]);
 
   useEffect(() => {
-    if (!isLangOpen) return undefined;
+    if (!isLangOpen && !isNotifOpen) return undefined;
 
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      if (isLangOpen && dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsLangOpen(false);
+      }
+      if (isNotifOpen && notifRef.current && !notifRef.current.contains(event.target)) {
+        setIsNotifOpen(false);
       }
     };
 
     const handleEscape = (event) => {
       if (event.key === 'Escape') {
         setIsLangOpen(false);
+        setIsNotifOpen(false);
       }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleEscape);
-    setTimeout(() => {
-      searchInputRef.current?.focus();
-    }, 30);
+    if (isLangOpen) {
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 30);
+    }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, [isLangOpen]);
+  }, [isLangOpen, isNotifOpen]);
 
   const handleSelectLanguage = async (item) => {
     setIsLangOpen(false);
@@ -124,14 +159,14 @@ export default function Navbar({
   };
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-slate-200/90 dark:border-neutral-800 bg-white/95 dark:bg-black/95 backdrop-blur-md transition-colors duration-300">
+    <header className="no-print border-b border-slate-200/90 dark:border-neutral-800 bg-white/95 dark:bg-black/95 backdrop-blur-md transition-colors duration-300">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex min-h-[64px] flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 py-2.5">
-          {/* Brand Emblem + Title + AWS Powered Pill */}
+          {/* Brand Emblem + Title */}
           <div className="flex items-center gap-2.5 min-w-0 shrink-0">
             <button
               type="button"
-              onClick={() => onChangeView('file')}
+              onClick={() => onChangeView(currentUser ? (isAdmin && activeView === 'triage' ? 'triage' : 'file') : 'login')}
               className="flex items-center gap-2.5 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded-xl pe-1"
             >
               <CivicEmblem />
@@ -152,51 +187,154 @@ export default function Navbar({
             </button>
           </div>
 
-          {/* Center View Switcher (File FIR | Track Status | Officer Portal) */}
-          <nav
-            aria-label={t('primaryNavLabel')}
-            className="order-3 lg:order-2 w-full lg:w-auto flex items-center overflow-x-auto rounded-xl bg-slate-100 dark:bg-neutral-950 p-1 border border-slate-200/80 dark:border-neutral-800 gap-1"
-          >
-            <button
-              type="button"
-              onClick={() => onChangeView('file')}
-              className={`min-h-[40px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
-                activeView === 'file'
-                  ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
-                  : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
-              }`}
+          {/* Authenticated Navigation Switcher (Strictly NO Admin item for normal citizens) */}
+          {currentUser && (
+            <nav
+              aria-label={t('primaryNavLabel')}
+              className="order-3 lg:order-2 w-full lg:w-auto flex items-center overflow-x-auto rounded-xl bg-slate-100 dark:bg-neutral-950 p-1 border border-slate-200/80 dark:border-neutral-800 gap-1"
             >
-              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{t('navFileFir')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeView('track')}
-              className={`min-h-[40px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
-                activeView === 'track'
-                  ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
-                  : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
-              }`}
-            >
-              <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{t('navTrackStatus')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeView('triage')}
-              className={`min-h-[40px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
-                activeView === 'triage'
-                  ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
-                  : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
-              }`}
-            >
-              <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Officer Portal</span>
-            </button>
-          </nav>
+              <button
+                type="button"
+                onClick={() => onChangeView('file')}
+                className={`min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                  activeView === 'file'
+                    ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
+                    : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                }`}
+              >
+                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{isAdmin ? t('navUserMode') : t('navFileFir')}</span>
+              </button>
 
-          {/* Right Controls: Language Picker, Guide, Theme Toggle */}
+              <button
+                type="button"
+                onClick={() => onChangeView('track')}
+                className={`min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                  activeView === 'track'
+                    ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
+                    : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                }`}
+              >
+                <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('navTrackStatus')}</span>
+              </button>
+
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => onChangeView('triage')}
+                  className={`min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                    activeView === 'triage'
+                      ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
+                      : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                  }`}
+                >
+                  <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t('navAdminPortal')}</span>
+                </button>
+              )}
+            </nav>
+          )}
+
+          {/* Right Controls: Notifications, Language, Guide, Theme, Logout */}
           <div className="order-2 lg:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {currentUser && (
+              <div className="relative" ref={notifRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsNotifOpen((prev) => !prev)}
+                  aria-label={t('notifTitle')}
+                  aria-expanded={isNotifOpen}
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
+                >
+                  <Bell className="h-4 w-4 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EA580C] dark:bg-[#FB923C] text-[10px] font-bold text-white dark:text-black flex items-center justify-center shadow">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {isNotifOpen && (
+                  <div className="absolute end-0 mt-2 w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl z-50 overflow-hidden animate-step-in">
+                    <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-100 dark:border-neutral-800">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400">
+                        {t('notifTitle')} ({unreadCount})
+                      </span>
+                      {unreadCount > 0 && onMarkAllNotificationsRead && (
+                        <button
+                          type="button"
+                          onClick={onMarkAllNotificationsRead}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] dark:text-[#34D399] hover:underline"
+                        >
+                          <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t('notifMarkAllRead')}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-neutral-800">
+                      {notifications.length === 0 ? (
+                        <p className="py-8 px-4 text-center text-xs text-slate-500 dark:text-neutral-400">
+                          {t('notifEmpty')}
+                        </p>
+                      ) : (
+                        notifications.map((item) => (
+                          <div
+                            key={item.id}
+                            className={`p-3.5 space-y-1.5 transition-colors ${
+                              item.is_read
+                                ? 'bg-white dark:bg-neutral-950 opacity-80'
+                                : 'bg-blue-50/50 dark:bg-blue-950/20'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!item.is_read && onMarkNotificationRead) {
+                                    onMarkNotificationRead(item.id);
+                                  }
+                                  if (item.complaint_id && onOpenNotificationComplaint) {
+                                    setIsNotifOpen(false);
+                                    onOpenNotificationComplaint(item.complaint_id);
+                                  }
+                                }}
+                                className="text-start flex-1 min-w-0"
+                              >
+                                <p className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                                  {!item.is_read && (
+                                    <span className="h-2 w-2 rounded-full bg-[#EA580C] dark:bg-[#FB923C] shrink-0" />
+                                  )}
+                                  <span className="truncate">{item.title}</span>
+                                </p>
+                                <p className="text-xs text-slate-600 dark:text-neutral-300 mt-0.5 leading-snug">
+                                  {item.message}
+                                </p>
+                                <p className="text-[10px] text-slate-400 mt-1">
+                                  {formatNotifTime(item.created_at)}
+                                </p>
+                              </button>
+
+                              {!item.is_read && onMarkNotificationRead && (
+                                <button
+                                  type="button"
+                                  onClick={() => onMarkNotificationRead(item.id)}
+                                  className="shrink-0 text-[10px] font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline px-1.5 py-0.5 rounded"
+                                >
+                                  {t('notifMarkRead')}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Searchable 22+1 Language Picker */}
             <div className="relative" ref={dropdownRef} data-tour="language-picker">
               <button
@@ -213,7 +351,7 @@ export default function Navbar({
                   }`}
                   aria-hidden="true"
                 />
-                <span className="max-w-[84px] sm:max-w-[116px] truncate">
+                <span className="max-w-[78px] sm:max-w-[112px] truncate">
                   {currentLanguage.nativeName}
                 </span>
                 <ChevronDown
@@ -317,16 +455,17 @@ export default function Navbar({
               )}
             </div>
 
-            {/* Guide Replay Button */}
-            <button
-              type="button"
-              onClick={onOpenTour}
-              aria-label={t('guideBtn')}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
-            >
-              <HelpCircle className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
-              <span className="hidden md:inline">{t('guideBtn')}</span>
-            </button>
+            {currentUser && (
+              <button
+                type="button"
+                onClick={onOpenTour}
+                aria-label={t('guideBtn')}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
+              >
+                <HelpCircle className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
+                <span className="hidden xl:inline">{t('guideBtn')}</span>
+              </button>
+            )}
 
             {/* Dark / Light Mode Toggle */}
             <button
@@ -342,6 +481,27 @@ export default function Navbar({
                 <Moon className="h-4 w-4 text-[#1D4ED8]" aria-hidden="true" />
               )}
             </button>
+
+            {currentUser && (
+              <>
+                <span className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-950 px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-neutral-200 max-w-[140px]">
+                  <User className="h-3.5 w-3.5 text-[#059669] dark:text-[#34D399] shrink-0" aria-hidden="true" />
+                  <span className="truncate font-mono">
+                    {currentUser.userCode || currentUser.fullName}
+                  </span>
+                </span>
+
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  aria-label={t('logoutBtn')}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-rose-400 hover:text-rose-600 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-slate-700 dark:text-neutral-200 transition-colors"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t('logoutBtn')}</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

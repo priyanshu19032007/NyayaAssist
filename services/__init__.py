@@ -1,0 +1,1 @@
+"""NyayaAssist service adapters package."""

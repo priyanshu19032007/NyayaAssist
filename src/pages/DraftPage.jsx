@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -18,10 +19,12 @@ import {
   Search,
   Square,
   Volume2,
+  X,
 } from 'lucide-react';
 import { INCIDENT_CATEGORIES } from '../data/bnsDatabase';
 import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
 import { useToast } from '../components/Toast';
+import { validateComplaintInput } from '../utils/complaintValidation';
 
 function TranslatedBnsRow({ section, t }) {
   const translatedTitle = useDynamicText(section.title);
@@ -71,6 +74,7 @@ export default function DraftPage({
   const [speechState, setSpeechState] = useState('idle'); // 'idle' | 'playing' | 'paused'
   const [speechRate, setSpeechRate] = useState(1);
   const [translatedSectionMap, setTranslatedSectionMap] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const audioRef = useRef(null);
   const trackingCardRef = useRef(null);
 
@@ -390,6 +394,34 @@ export default function DraftPage({
     }
   };
 
+  const handleFinalizeSubmit = async () => {
+    setSubmitError('');
+    const baseText = formData.narrative?.trim() || effectiveFirText;
+    const baseCheck = validateComplaintInput(baseText);
+    if (!baseCheck.isValid) {
+      setSubmitError(baseCheck.rejectionReason);
+      showToast(baseCheck.rejectionReason, 'warning', 4500);
+      return;
+    }
+
+    if (formData.hasEditedFirText) {
+      const editedCheck = validateComplaintInput(effectiveFirText);
+      if (!editedCheck.isValid) {
+        setSubmitError(editedCheck.rejectionReason);
+        showToast(editedCheck.rejectionReason, 'warning', 4500);
+        return;
+      }
+    }
+
+    try {
+      await onFinalize(effectiveFirText);
+    } catch (err) {
+      const message =
+        err?.rejectionReason || err?.message || t('toastValidationInvalidComplaint');
+      setSubmitError(message);
+    }
+  };
+
   const trackingResult = formData.trackingResult;
   const BackIcon = currentLanguage.rtl ? ArrowRight : ArrowLeft;
   const ForwardIcon = currentLanguage.rtl ? ArrowLeft : ArrowRight;
@@ -484,7 +516,7 @@ export default function DraftPage({
           <button
             type="button"
             disabled={isFinalizing}
-            onClick={() => onFinalize(effectiveFirText)}
+            onClick={handleFinalizeSubmit}
             className="w-full lg:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#059669] hover:bg-emerald-700 dark:bg-[#34D399] dark:text-[#0B1120] dark:hover:bg-emerald-300 disabled:opacity-60 px-4 py-2.5 lg:py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors"
           >
             {isFinalizing ? (
@@ -501,6 +533,33 @@ export default function DraftPage({
           </button>
         </div>
       </div>
+
+      {/* Validation Error Banner on Invalid / Fake Complaint */}
+      {submitError && (
+        <div
+          role="alert"
+          className="no-print rounded-2xl border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/40 p-4 flex items-start justify-between gap-3 text-xs sm:text-sm text-rose-800 dark:text-rose-200 animate-step-in"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertTriangle
+              className="h-5 w-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className="font-bold">{t('validationBannerTitle')}</p>
+              <p className="mt-0.5 leading-relaxed">{submitError}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSubmitError('')}
+            aria-label={t('closeBtn')}
+            className="p-1 rounded-lg text-rose-500 hover:text-rose-800 dark:hover:text-rose-200 shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* Listen to FIR Audio Readout Bar */}
       <section className="no-print rounded-2xl border border-blue-200/80 dark:border-[#1E293B] bg-blue-50/50 dark:bg-[#111827] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors duration-300">
@@ -688,12 +747,13 @@ export default function DraftPage({
               <textarea
                 rows={22}
                 value={formData.finalFirText}
-                onChange={(e) =>
+                onChange={(e) => {
+                  if (submitError) setSubmitError('');
                   onUpdateForm({
                     finalFirText: e.target.value,
                     hasEditedFirText: true,
-                  })
-                }
+                  });
+                }}
                 className="w-full rounded-xl border border-slate-300 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] p-4 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9] font-sans focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
               />
             </div>

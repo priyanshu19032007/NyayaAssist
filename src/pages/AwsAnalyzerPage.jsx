@@ -1,18 +1,25 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BrainCircuit,
+  Check,
+  CheckCircle2,
+  ClipboardCheck,
   Cloud,
   Copy,
   Database,
   ExternalLink,
   FileCheck,
   FileScan,
+  Loader2,
   Mic,
   PhoneCall,
+  RefreshCw,
   RotateCcw,
   Scale,
+  ShieldAlert,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -22,9 +29,11 @@ import { INCIDENT_CATEGORIES } from '../data/bnsDatabase';
 import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
 import { useToast } from '../components/Toast';
 import { useScrollReveal } from '../hooks/useScrollReveal';
+import { verifyComplaintSummary } from '../services/api';
 
 const PARTYROCK_URL =
-  import.meta.env.VITE_PARTYROCK_URL || 'https://partyrock.aws';
+  import.meta.env.VITE_PARTYROCK_URL ||
+  'https://partyrock.aws/u/priyanshu19032007/rQdj8EA0G-tY/NyayaAssist%3A-BNS-Legal-Section-Verifier';
 
 const AWS_STACK_ITEMS = [
   { id: 'partyrock', Icon: Sparkles, titleKey: 'awsArchPartyRock', descKey: 'awsArchPartyRockDesc' },
@@ -47,6 +56,63 @@ const HELPLINES = [
   { id: '1091', titleKey: 'helpline1091Title', numKey: 'helpline1091Num', tel: '1091', Icon: ShieldCheck },
 ];
 
+const SEVERITY_BADGE_MAP = {
+  High: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-900/70',
+  Medium:
+    'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900/70',
+  Low: 'bg-emerald-100 text-[#059669] border-emerald-200 dark:bg-emerald-950/60 dark:text-[#34D399] dark:border-emerald-900/70',
+  Invalid:
+    'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800',
+};
+
+function DynamicTextSpan({ text }) {
+  const translated = useDynamicText(text || '');
+  return <>{translated || text}</>;
+}
+
+function VerifiedSectionItem({ section, t }) {
+  const title = useDynamicText(section.title || '');
+  const ipc = useDynamicText(section.ipcEquivalent || section.ipc || '');
+  const summary = useDynamicText(section.legalSummary || section.applicability || '');
+
+  return (
+    <div className="rounded-xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-3.5 space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span className="inline-flex items-center rounded-md bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 text-xs font-bold text-[#1D4ED8] dark:text-blue-300">
+            {t('bnsSecFullPrefix')} {section.bnsSection || section.bns}
+          </span>
+          <span className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            {title || section.title}
+          </span>
+        </div>
+
+        <span
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            section.cognizable
+              ? 'bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-[#34D399]'
+              : 'bg-slate-100 text-slate-700 dark:bg-neutral-900 dark:text-slate-300'
+          }`}
+        >
+          {section.cognizable ? t('bnsDirectFirLabel') : t('bnsNonCognizableShort')}
+        </span>
+      </div>
+
+      {ipc && (
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          {t('bnsIpcLegacyLabel')}: {ipc}
+        </p>
+      )}
+
+      {summary && (
+        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          {summary}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function AwsAnalyzerPage({
   formData,
   onBack,
@@ -58,8 +124,10 @@ export default function AwsAnalyzerPage({
   const { ref: rightsRef, isRevealed: rightsRevealed } = useScrollReveal();
   const { ref: archRef, isRevealed: archRevealed } = useScrollReveal();
 
-  const [isIframeReady, setIsIframeReady] = useState(false);
   const [translatedSectionTitles, setTranslatedSectionTitles] = useState({});
+  const [isCopying, setIsCopying] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(true);
+  const [verificationResult, setVerificationResult] = useState(null);
 
   const rawNarrative = formData.refinedNarrative || formData.narrative || '';
   const translatedNarrative = useDynamicText(rawNarrative);
@@ -68,14 +136,6 @@ export default function AwsAnalyzerPage({
     () => INCIDENT_CATEGORIES.find((c) => c.id === formData.category) || INCIDENT_CATEGORIES[5],
     [formData.category]
   );
-
-  // Gracefully stop loading skeleton even if X-Frame-Options delays/blocks frame onload
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsIframeReady(true);
-    }, 2200);
-    return () => clearTimeout(timer);
-  }, []);
 
   // Translate matched BNS section titles when copying AWS summary in non-English languages
   useEffect(() => {
@@ -131,22 +191,67 @@ export default function AwsAnalyzerPage({
     ].join('\n');
   }, [formData, categoryMeta.titleKey, translatedNarrative, translatedSectionTitles, t]);
 
-  const handleCopyForAws = async () => {
+  const runInAppVerification = useCallback(async () => {
+    setIsVerifying(true);
     try {
-      await navigator.clipboard.writeText(awsSummaryText);
-      showToast(t('toastAwsSummaryCopied'), 'success', 3200);
+      const result = await verifyComplaintSummary({
+        formData,
+        summaryText: awsSummaryText,
+        selectedSections: formData.selectedSections || [],
+        lang,
+      });
+      setVerificationResult(result);
+    } finally {
+      setIsVerifying(false);
+    }
+  }, [formData, awsSummaryText, lang]);
+
+  useEffect(() => {
+    runInAppVerification();
+  }, [runInAppVerification]);
+
+  const copySummaryText = async () => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(awsSummaryText);
+        return true;
+      }
     } catch {
+      // Fallback below
+    }
+
+    try {
       const textarea = document.createElement('textarea');
       textarea.value = awsSummaryText;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
       document.body.appendChild(textarea);
       textarea.select();
       document.execCommand('copy');
       document.body.removeChild(textarea);
-      showToast(t('toastAwsSummaryCopied'), 'success', 3200);
+      return true;
+    } catch {
+      return false;
     }
   };
 
+  const handleCopyForAws = async () => {
+    await copySummaryText();
+    setIsCopying(true);
+    setTimeout(() => setIsCopying(false), 2200);
+    showToast(t('toastAwsSummaryCopied'), 'success', 3200);
+  };
+
+  const handleOpenLivePartyRock = () => {
+    copySummaryText();
+    setIsCopying(true);
+    setTimeout(() => setIsCopying(false), 2200);
+    showToast(t('awsVerifierAutoCopiedOpen'), 'success', 3400);
+  };
+
   const BackIcon = currentLanguage.rtl ? ArrowRight : ArrowLeft;
+  const severityLevel = verificationResult?.severity?.level || 'Medium';
 
   return (
     <div className="space-y-6">
@@ -160,7 +265,7 @@ export default function AwsAnalyzerPage({
         </p>
       </div>
 
-      {/* 1. AWS PartyRock Deep BNS Verifier */}
+      {/* 1. In-App Deep BNS Verifier & AWS PartyRock Launch */}
       <section
         data-tour="aws-verify"
         className="rounded-3xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-5 sm:p-7 shadow-sm space-y-5 transition-colors duration-300"
@@ -185,7 +290,11 @@ export default function AwsAnalyzerPage({
               onClick={handleCopyForAws}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors"
             >
-              <Copy className="h-4 w-4" aria-hidden="true" />
+              {isCopying ? (
+                <Check className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Copy className="h-4 w-4" aria-hidden="true" />
+              )}
               <span>{t('awsCopySummaryBtn')}</span>
             </button>
 
@@ -193,6 +302,7 @@ export default function AwsAnalyzerPage({
               href={PARTYROCK_URL}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={handleOpenLivePartyRock}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#EA580C] hover:bg-orange-700 dark:bg-[#FB923C] dark:text-[#0B1120] dark:hover:bg-orange-300 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors"
             >
               <span>{t('awsOpenLiveBtn')}</span>
@@ -201,38 +311,147 @@ export default function AwsAnalyzerPage({
           </div>
         </div>
 
-        {/* Responsive Iframe Container with Loading Skeleton & Fallback */}
-        <div className="relative rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] overflow-hidden min-h-[380px] sm:min-h-[480px]">
-          {!isIframeReady && (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-50 dark:bg-[#0B1120] p-6 text-center">
-              <div className="h-10 w-10 rounded-full border-4 border-slate-200 dark:border-slate-700 border-t-[#1D4ED8] animate-spin" />
+        {/* In-App Deep BNS Verifier Panel (Calls FastAPI /api/complaints/verify) */}
+        <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/80 dark:bg-[#0B1120] p-4 sm:p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 dark:border-[#1E293B] pb-3.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <ClipboardCheck
+                className="h-4 w-4 text-[#1D4ED8] dark:text-blue-400 shrink-0"
+                aria-hidden="true"
+              />
+              <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                {t('awsVerifierPanelTitle')}
+              </h3>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {verificationResult?.detected_language && (
+                <span className="inline-flex items-center rounded-full border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  {t('awsVerifierDetectedLangLabel')}: {verificationResult.detected_language}
+                </span>
+              )}
+              <button
+                type="button"
+                disabled={isVerifying}
+                onClick={runInAppVerification}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] hover:border-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 disabled:opacity-60 transition-colors"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isVerifying ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{t('awsVerifierReverifyBtn')}</span>
+              </button>
+            </div>
+          </div>
+
+          {isVerifying && !verificationResult ? (
+            <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-[#1D4ED8]" aria-hidden="true" />
               <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                {t('awsIframeLoading')}
+                {t('awsVerifierPanelLoading')}
               </p>
             </div>
-          )}
+          ) : verificationResult ? (
+            <div className="space-y-4">
+              {!verificationResult.is_valid_complaint && verificationResult.rejection_reason && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3.5 flex items-start gap-2.5 text-xs sm:text-sm text-rose-800 dark:text-rose-200"
+                >
+                  <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <p className="leading-relaxed">
+                    <DynamicTextSpan text={verificationResult.rejection_reason} />
+                  </p>
+                </div>
+              )}
 
-          <iframe
-            title={t('awsIframeTitle')}
-            src={PARTYROCK_URL}
-            onLoad={() => setIsIframeReady(true)}
-            className="w-full min-h-[380px] sm:min-h-[480px] h-[420px] sm:h-[500px] border-0 bg-white"
-            loading="lazy"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-          />
-        </div>
+              {/* Legal Validity & Severity Summary Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="rounded-xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {t('awsVerifierValidityLabel')}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        verificationResult.legal_validity?.zero_fir_eligible
+                          ? 'bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-[#34D399]'
+                          : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                      }`}
+                    >
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                      <span>
+                        <DynamicTextSpan
+                          text={verificationResult.legal_validity?.status || ''}
+                        />
+                      </span>
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <DynamicTextSpan text={verificationResult.legal_validity?.summary || ''} />
+                  </p>
+                </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-[#1E293B] px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-400">
-          <span>{t('awsIframeFallbackNote')}</span>
-          <a
-            href={PARTYROCK_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-bold text-[#EA580C] dark:text-[#FB923C] hover:underline shrink-0"
-          >
-            <span>{t('awsOpenLiveBtn')}</span>
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
+                <div className="rounded-xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {t('awsVerifierSeverityLabel')}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                        SEVERITY_BADGE_MAP[severityLevel] || SEVERITY_BADGE_MAP.Medium
+                      }`}
+                    >
+                      <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+                      <span>{severityLevel}</span>
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <DynamicTextSpan text={verificationResult.severity?.rationale || ''} />
+                  </p>
+                </div>
+              </div>
+
+              {/* Verified BNS 2023 Sections */}
+              <div className="space-y-2.5">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t('awsVerifierSectionsLabel')} (
+                  {(verificationResult.verified_sections || []).length})
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {(verificationResult.verified_sections || []).map((sec, idx) => (
+                    <VerifiedSectionItem
+                      key={`${sec.id || sec.bnsSection || idx}`}
+                      section={sec}
+                      t={t}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Missing Evidence / Details */}
+              <div className="rounded-xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 space-y-2">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t('awsVerifierMissingLabel')}
+                </h4>
+                {(verificationResult.missing_details || []).length === 0 ? (
+                  <p className="text-xs sm:text-sm font-medium text-[#059669] dark:text-[#34D399] flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('awsVerifierAllComplete')}</span>
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-disc ps-5">
+                    {verificationResult.missing_details.map((item, idx) => (
+                      <li key={idx} className="leading-relaxed">
+                        <DynamicTextSpan text={item} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          ) : null}
         </div>
       </section>
 

@@ -1,0 +1,382 @@
+import hashlib
+import hmac
+import os
+import re
+import secrets
+import smtplib
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from config import (
+    AADHAAR_HASH_SALT,
+    ADMIN_LOGIN_ID,
+    ADMIN_NAME,
+    ADMIN_PASSWORD,
+    APP_ENV,
+    SMTP_FROM,
+    SMTP_HOST,
+    SMTP_PASSWORD,
+    SMTP_PORT,
+    SMTP_USER,
+    get_jwt_secret,
+)
+from database.neon_db import (
+    get_otp_record,
+    get_user_by_login_id,
+    update_otp_state,
+    upsert_otp_record,
+)
+
+try:
+    import jwt
+except ImportError:
+    jwt = None
+
+OTP_EXPIRY_SECONDS = 300
+OTP_MAX_ATTEMPTS = 3
+OTP_RESEND_COOLDOWN_SECONDS = 15
+JWT_EXPIRY_HOURS = 24
+
+_bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def normalize_mobile(mobile_input: str) -> str:
+    digits = re.sub(r"\D", "", str(mobile_input or ""))
+    if digits.startswith("91") and len(digits) == 12:
+        digits = digits[2:]
+    elif digits.startswith("0") and len(digits) == 11:
+        digits = digits[1:]
+    if not re.fullmatch(r"[6-9]\d{9}", digits):
+        raise ValueError("Please enter a valid 10-digit Indian mobile number.")
+    return digits
+
+
+def normalize_dob_password(dob_input: str) -> str:
+    raw = str(dob_input or "").strip()
+    for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%Y-%m-%d", "%d%m%Y"):
+        try:
+            dt = datetime.strptime(raw, fmt).date()
+            return dt.strftime("%d%m%Y")
+        except ValueError:
+            continue
+    return ""
+
+
+def hash_dob_password(canonical_ddmmyyyy: str) -> str:
+    salt = os.urandom(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        canonical_ddmmyyyy.encode("utf-8"),
+        salt,
+        200_000,
+    )
+    return f"pbkdf2_sha256$200000${salt.hex()}${digest.hex()}"
+
+
+def verify_dob_password(dob_input: str, stored_hash: str) -> bool:
+    canonical = normalize_dob_password(dob_input)
+    if not canonical or not stored_hash:
+        return False
+    try:
+        algo, iter_str, salt_hex, digest_hex = stored_hash.split("$", 3)
+        if algo != "pbkdf2_sha256":
+            return False
+        computed = hashlib.pbkdf2_hmac(
+            "sha256",
+            canonical.encode("utf-8"),
+            bytes.fromhex(salt_hex),
+            int(iter_str),
+        ).hex()
+        return hmac.compare_digest(computed, digest_hex)
+    except Exception:
+        return False
+
+
+def hash_aadhaar_number(aadhaar_digits: str) -> str:
+    return hashlib.sha256(
+        f"{AADHAAR_HASH_SALT}:{aadhaar_digits}".encode("utf-8")
+    ).hexdigest()
+
+
+def _hash_otp(mobile: str, otp: str) -> str:
+    return hashlib.sha256(
+        f"{get_jwt_secret()}:otp:{mobile}:{otp}".encode("utf-8")
+    ).hexdigest()
+
+
+def send_email_reminder(to_email: str, subject: str, body: str):
+    if not (to_email and SMTP_HOST and SMTP_USER and SMTP_PASSWORD):
+        return False
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = subject
+        msg["From"] = SMTP_FROM or SMTP_USER
+        msg["To"] = to_email
+        msg.set_content(body)
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=8) as server:
+            server.starttls()
+            server.login(SMTP_USER, SMTP_PASSWORD)
+            server.send_message(msg)
+        return True
+    except Exception:
+        return False
+
+
+def send_mobile_otp(mobile_input: str):
+    mobile = normalize_mobile(mobile_input)
+
+    if get_user_by_login_id(mobile):
+        raise HTTPException(
+            status_code=409,
+            detail="This mobile number is already verified and registered. Please login with your Mobile Number and DOB.",
+        )
+
+    now = datetime.now(timezone.utc)
+    existing = get_otp_record(mobile)
+    if existing and existing.get("last_sent_at"):
+        try:
+            last_sent = datetime.fromisoformat(existing["last_sent_at"])
+            elapsed = (now - last_sent).total_seconds()
+            if elapsed < OTP_RESEND_COOLDOWN_SECONDS:
+                wait_sec = int(OTP_RESEND_COOLDOWN_SECONDS - elapsed) + 1
+                raise HTTPException(
+                    status_code=429,
+                    detail=f"Please wait {wait_sec}s before requesting another OTP.",
+                )
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+
+    otp_code = f"{secrets.randbelow(900000) + 100000:06d}"
+    expires_at = (now + timedelta(seconds=OTP_EXPIRY_SECONDS)).isoformat()
+    upsert_otp_record(
+        mobile=mobile,
+        otp_hash=_hash_otp(mobile, otp_code),
+        expires_at=expires_at,
+        last_sent_at=now.isoformat(),
+    )
+
+    delivery_channel = "console"
+    if APP_ENV == "development":
+        print(f"[DEV OTP] NyayaAssist verification OTP for {mobile}: {otp_code}")
+
+    payload = {
+        "ok": True,
+        "mobile": mobile,
+        "expiresInSeconds": OTP_EXPIRY_SECONDS,
+        "resendCooldownSeconds": OTP_RESEND_COOLDOWN_SECONDS,
+        "delivery": delivery_channel,
+        "message": "6-digit verification OTP generated (valid for 5 minutes).",
+    }
+    if APP_ENV == "development":
+        payload["devOtp"] = otp_code
+
+    return payload
+
+
+def create_access_token(claims: dict, expires_delta: timedelta | None = None) -> str:
+    if jwt is None:
+        raise RuntimeError("PyJWT package is required for authentication.")
+    now = datetime.now(timezone.utc)
+    payload = {
+        **claims,
+        "iat": now,
+        "exp": now + (expires_delta or timedelta(hours=JWT_EXPIRY_HOURS)),
+    }
+    return jwt.encode(payload, get_jwt_secret(), algorithm="HS256")
+
+
+def decode_access_token(token: str) -> dict:
+    if jwt is None:
+        raise HTTPException(status_code=500, detail="JWT library missing on server.")
+    try:
+        return jwt.decode(token, get_jwt_secret(), algorithms=["HS256"])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Session expired. Please login again.")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid authentication token.")
+
+
+def verify_mobile_otp(mobile_input: str, otp_code: str):
+    mobile = normalize_mobile(mobile_input)
+    otp_clean = re.sub(r"\D", "", str(otp_code or ""))
+    if len(otp_clean) != 6:
+        raise HTTPException(status_code=400, detail="Please enter the 6-digit OTP.")
+
+    record = get_otp_record(mobile)
+    if not record:
+        raise HTTPException(status_code=400, detail="No active OTP found. Please click Send OTP first.")
+
+    now = datetime.now(timezone.utc)
+    try:
+        expires_at = datetime.fromisoformat(record["expires_at"])
+        if now > expires_at:
+            raise HTTPException(status_code=400, detail="OTP has expired. Please request a new OTP.")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid OTP record. Please resend OTP.")
+
+    if int(record.get("attempts") or 0) >= OTP_MAX_ATTEMPTS:
+        raise HTTPException(
+            status_code=429,
+            detail="Maximum wrong OTP attempts (3) exceeded. Please request a fresh OTP.",
+        )
+
+    expected_hash = _hash_otp(mobile, otp_clean)
+    if not hmac.compare_digest(expected_hash, record["otp_hash"]):
+        next_attempts = int(record.get("attempts") or 0) + 1
+        update_otp_state(mobile, attempts=next_attempts, verified=False)
+        remaining = max(0, OTP_MAX_ATTEMPTS - next_attempts)
+        if remaining == 0:
+            raise HTTPException(
+                status_code=429,
+                detail="Maximum wrong OTP attempts (3) exceeded. Please request a new OTP.",
+            )
+        raise HTTPException(
+            status_code=400,
+            detail=f"Incorrect OTP. {remaining} attempt(s) remaining.",
+        )
+
+    update_otp_state(mobile, verified=True)
+    otp_token = create_access_token(
+        {"sub": mobile, "purpose": "otp_verified"},
+        expires_delta=timedelta(minutes=20),
+    )
+    return {
+        "ok": True,
+        "verified": True,
+        "mobile": mobile,
+        "otpVerificationToken": otp_token,
+        "message": "Mobile number verified successfully.",
+    }
+
+
+def assert_otp_verified(mobile: str, otp_token: str | None = None):
+    if otp_token:
+        claims = decode_access_token(otp_token)
+        if claims.get("purpose") == "otp_verified" and claims.get("sub") == mobile:
+            return True
+
+    record = get_otp_record(mobile)
+    if not record or not record.get("verified"):
+        raise HTTPException(
+            status_code=400,
+            detail="Mobile OTP verification is required before completing signup.",
+        )
+    now = datetime.now(timezone.utc)
+    expires_at = datetime.fromisoformat(record["expires_at"])
+    if now > expires_at + timedelta(minutes=15):
+        raise HTTPException(status_code=400, detail="OTP verification window expired. Please resend OTP.")
+    return True
+
+
+def authenticate_unified_login(login_id: str, dob_password: str):
+    cleaned_id = str(login_id or "").strip()
+    raw_pw = str(dob_password or "").strip()
+
+    if not cleaned_id or not raw_pw:
+        raise HTTPException(status_code=401, detail="Login ID and Password (DOB) are required.")
+
+    # Hidden Admin check strictly against backend .env credentials
+    if ADMIN_LOGIN_ID and ADMIN_PASSWORD:
+        if hmac.compare_digest(cleaned_id, ADMIN_LOGIN_ID) and hmac.compare_digest(raw_pw, ADMIN_PASSWORD):
+            token = create_access_token(
+                {
+                    "sub": "admin",
+                    "role": "admin",
+                    "userCode": ADMIN_LOGIN_ID,
+                    "mobile": "",
+                    "name": ADMIN_NAME,
+                }
+            )
+            return {
+                "accessToken": token,
+                "tokenType": "bearer",
+                "user": {
+                    "id": "admin",
+                    "userCode": ADMIN_LOGIN_ID,
+                    "mobile": "",
+                    "fullName": ADMIN_NAME,
+                    "role": "admin",
+                    "isVerified": True,
+                },
+            }
+
+    # Normalize Indian mobile input if numeric
+    lookup_id = cleaned_id
+    digits_only = re.sub(r"\D", "", cleaned_id)
+    if not cleaned_id.upper().startswith("NYA-"):
+        if digits_only.startswith("91") and len(digits_only) == 12:
+            lookup_id = digits_only[2:]
+        elif digits_only.startswith("0") and len(digits_only) == 11:
+            lookup_id = digits_only[1:]
+        elif len(digits_only) == 10:
+            lookup_id = digits_only
+
+    user = get_user_by_login_id(lookup_id)
+    if not user or not user.get("is_verified"):
+        raise HTTPException(status_code=401, detail="Invalid Login ID or Date of Birth.")
+
+    if not verify_dob_password(raw_pw, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid Login ID or Date of Birth.")
+
+    token = create_access_token(
+        {
+            "sub": user["id"],
+            "role": user.get("role", "user"),
+            "userCode": user["user_code"],
+            "mobile": user["mobile"],
+            "name": user["verified_name"],
+        }
+    )
+
+    return {
+        "accessToken": token,
+        "tokenType": "bearer",
+        "user": {
+            "id": user["id"],
+            "userCode": user["user_code"],
+            "mobile": user["mobile"],
+            "fullName": user["verified_name"],
+            "verifiedDob": user["verified_dob"],
+            "aadhaarLast4": user["aadhaar_last4"],
+            "role": user.get("role", "user"),
+            "isVerified": True,
+        },
+    }
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+):
+    if not credentials or not credentials.credentials:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    claims = decode_access_token(credentials.credentials)
+    if not claims.get("sub") or claims.get("purpose") == "otp_verified":
+        raise HTTPException(status_code=401, detail="Invalid session token.")
+    return claims
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+):
+    if not credentials or not credentials.credentials:
+        return None
+    try:
+        claims = decode_access_token(credentials.credentials)
+        if not claims.get("sub") or claims.get("purpose") == "otp_verified":
+            return None
+        return claims
+    except HTTPException:
+        return None
+
+
+def require_admin(current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin privileges required.")
+    return current_user

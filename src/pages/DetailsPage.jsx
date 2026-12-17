@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   FileText,
   Loader2,
+  MapPin,
   Mic,
   Plus,
   Scale,
@@ -22,6 +24,12 @@ import {
 import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
 import { useToast } from '../components/Toast';
 import { useScrollReveal } from '../hooks/useScrollReveal';
+import {
+  detectComplaintLanguage,
+  validateComplaintInput,
+  validateMeaningfulAddress,
+} from '../utils/complaintValidation';
+import { reverseGeocodeCoords } from '../services/authService';
 
 const MAX_EVIDENCE_FILES = 5;
 
@@ -173,6 +181,9 @@ export default function DetailsPage({
   const [isCustomPickerOpen, setIsCustomPickerOpen] = useState(false);
   const [bnsQuery, setBnsQuery] = useState('');
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [validationError, setValidationError] = useState('');
+  const [extractingField, setExtractingField] = useState(null);
+  const [locationHintError, setLocationHintError] = useState('');
 
   const mediaRecorderRef = useRef(null);
   const mediaStreamRef = useRef(null);
@@ -484,6 +495,65 @@ export default function DetailsPage({
     setBnsQuery('');
   };
 
+  const detectedInputLanguage = useMemo(
+    () =>
+      (formData.narrative || '').trim().length >= 3
+        ? detectComplaintLanguage(formData.narrative)
+        : '',
+    [formData.narrative]
+  );
+
+  const handleExtractLocation = (fieldTarget) => {
+    setLocationHintError('');
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      const msg = t('toastLocationError');
+      setLocationHintError(msg);
+      showToast(msg, 'warning', 3600);
+      return;
+    }
+
+    setExtractingField(fieldTarget);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const res = await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
+          if (res?.formattedAddress) {
+            onUpdateForm({
+              [fieldTarget === 'residential' ? 'reporterAddress' : 'location']:
+                res.formattedAddress,
+            });
+            if (res.components?.state && !formData.districtState?.trim()) {
+              const distState = [
+                res.components.city || res.components.district,
+                res.components.state,
+              ]
+                .filter(Boolean)
+                .join(', ');
+              if (distState) onUpdateForm({ districtState: distState });
+            }
+            if (validationError) setValidationError('');
+            showToast(t('toastLocationExtracted'), 'success', 3200);
+          } else {
+            throw new Error('No address resolved');
+          }
+        } catch (err) {
+          const msg = err?.message || t('toastLocationError');
+          setLocationHintError(msg);
+          showToast(msg, 'warning', 3600);
+        } finally {
+          setExtractingField(null);
+        }
+      },
+      () => {
+        setExtractingField(null);
+        const msg = t('toastLocationError');
+        setLocationHintError(msg);
+        showToast(msg, 'warning', 3800);
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
   const handleTriggerAnalyze = (e) => {
     e.preventDefault();
     if (
@@ -491,9 +561,35 @@ export default function DetailsPage({
       !formData.location?.trim() ||
       !formData.narrative?.trim()
     ) {
+      setValidationError(t('toastValidationRequired'));
       showToast(t('toastValidationRequired'), 'warning', 3600);
       return;
     }
+
+    const locCheck = validateMeaningfulAddress(formData.location, 'Place / Incident Address');
+    if (!locCheck.isValid) {
+      setValidationError(locCheck.reason);
+      showToast(locCheck.reason, 'warning', 4200);
+      return;
+    }
+
+    if (formData.reporterAddress?.trim()) {
+      const resCheck = validateMeaningfulAddress(formData.reporterAddress, 'Residential Address');
+      if (!resCheck.isValid) {
+        setValidationError(resCheck.reason);
+        showToast(resCheck.reason, 'warning', 4200);
+        return;
+      }
+    }
+
+    const validation = validateComplaintInput(formData.narrative);
+    if (!validation.isValid) {
+      setValidationError(validation.rejectionReason);
+      showToast(validation.rejectionReason, 'warning', 4200);
+      return;
+    }
+
+    setValidationError('');
     if (isRecording) {
       stopRecording();
     }
@@ -673,16 +769,41 @@ export default function DetailsPage({
               />
             </label>
 
-            <label className="block">
-              <span className={LABEL_CLASS}>{t('reporterAddressLabel')}</span>
+            <div className="block">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t('reporterAddressLabel')}
+                </span>
+                <button
+                  type="button"
+                  disabled={extractingField !== null}
+                  onClick={() => handleExtractLocation('residential')}
+                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/50 hover:border-[#1D4ED8] disabled:opacity-60 px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-300 transition-colors"
+                >
+                  {extractingField === 'residential' ? (
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <MapPin className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>
+                    {extractingField === 'residential'
+                      ? t('extractingLocationBtn')
+                      : t('extractLocationBtn')}
+                  </span>
+                </button>
+              </div>
               <input
                 type="text"
+                aria-label={t('reporterAddressLabel')}
                 value={formData.reporterAddress}
-                onChange={(e) => onUpdateForm({ reporterAddress: e.target.value })}
+                onChange={(e) => {
+                  if (validationError) setValidationError('');
+                  onUpdateForm({ reporterAddress: e.target.value });
+                }}
                 placeholder={t('reporterAddressPlaceholder')}
                 className={INPUT_CLASS}
               />
-            </label>
+            </div>
           </div>
         </div>
 
@@ -714,21 +835,49 @@ export default function DetailsPage({
               />
             </label>
 
-            <label className="block">
-              <span className={LABEL_CLASS}>
-                {t('locationLabel')}
-                <span className="text-[#EA580C] dark:text-[#FB923C] ms-0.5" aria-hidden="true">
-                  *
+            <div className="block">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t('locationLabel')}
+                  <span className="text-[#EA580C] dark:text-[#FB923C] ms-0.5" aria-hidden="true">
+                    *
+                  </span>
                 </span>
-              </span>
+                <button
+                  type="button"
+                  disabled={extractingField !== null}
+                  onClick={() => handleExtractLocation('incident')}
+                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/50 hover:border-[#1D4ED8] disabled:opacity-60 px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-300 transition-colors"
+                >
+                  {extractingField === 'incident' ? (
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <MapPin className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>
+                    {extractingField === 'incident'
+                      ? t('extractingLocationBtn')
+                      : t('extractLocationBtn')}
+                  </span>
+                </button>
+              </div>
               <input
                 type="text"
+                aria-label={t('locationLabel')}
                 value={formData.location}
-                onChange={(e) => onUpdateForm({ location: e.target.value })}
+                onChange={(e) => {
+                  if (validationError) setValidationError('');
+                  onUpdateForm({ location: e.target.value });
+                }}
                 placeholder={t('locationPlaceholder')}
                 className={INPUT_CLASS}
               />
-            </label>
+              {locationHintError && (
+                <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">
+                  {locationHintError}
+                </p>
+              )}
+            </div>
 
             <label className="block">
               <span className={LABEL_CLASS}>{t('policeStationLabel')}</span>
@@ -952,14 +1101,51 @@ export default function DetailsPage({
               <textarea
                 rows={5}
                 value={formData.narrative}
-                onChange={(e) => onUpdateForm({ narrative: e.target.value })}
+                onChange={(e) => {
+                  if (validationError) setValidationError('');
+                  onUpdateForm({ narrative: e.target.value });
+                }}
                 placeholder={t('narrativePlaceholder')}
-                className="w-full rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-4 py-3 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                className={`w-full rounded-2xl border bg-slate-50/70 dark:bg-[#0B1120] px-4 py-3 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] ${
+                  validationError
+                    ? 'border-rose-400 dark:border-rose-600'
+                    : 'border-slate-200 dark:border-[#1E293B]'
+                }`}
               />
             </label>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {t('narrativeHint')}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {t('narrativeHint')}
+              </p>
+              {detectedInputLanguage && detectedInputLanguage !== 'Unknown' && (
+                <span className="inline-flex items-center rounded-full border border-slate-200 dark:border-neutral-800 bg-slate-100 dark:bg-black px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                  {t('narrativeLanguageDetected', { language: detectedInputLanguage })}
+                </span>
+              )}
+            </div>
+
+            {validationError && (
+              <div
+                role="alert"
+                className="rounded-2xl border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/40 p-3.5 flex items-start justify-between gap-3 text-xs sm:text-sm text-rose-800 dark:text-rose-200"
+              >
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="font-bold">{t('validationBannerTitle')}</p>
+                    <p className="mt-0.5 leading-relaxed">{validationError}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setValidationError('')}
+                  aria-label={t('closeBtn')}
+                  className="p-1 rounded-lg text-rose-500 hover:text-rose-800 dark:hover:text-rose-200 shrink-0"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
