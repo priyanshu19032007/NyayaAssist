@@ -18,8 +18,8 @@
   <a href="#-key-features">Features</a> •
   <a href="#-system-architecture">Architecture</a> •
   <a href="#-citizen-workflow">User Flow</a> •
-  <a href="#-api-integration-contract">Backend Contract</a> •
-  <a href="#-quick-start">Quick Start</a>
+  <a href="#-interactive-technical-details">API & Docs</a> •
+  <a href="#-team">Team</a>
 </p>
 
 </div>
@@ -45,7 +45,7 @@
 
 ## 🎯 Why NyayaAssist?
 
-Filing a First Information Report (FIR) in India is intimidating for everyday citizens due to legal jargon, language barriers, and the recent transition from the Indian Penal Code (IPC) to the **Bharatiya Nyaya Sanhita (BNS), 2023** and **Bharatiya Nagarik Suraksha Sanhita (BNSS), 2023**.
+Filing a First Information Report (FIR) in India is intimidating for everyday citizens due to legal jargon, language barriers, and the transition from the Indian Penal Code (IPC) to the **Bharatiya Nyaya Sanhita (BNS), 2023** and **Bharatiya Nagarik Suraksha Sanhita (BNSS), 2023**.
 
 **NyayaAssist** removes that friction with an ultra-simple, mobile-first citizen portal that converts plain speech, text, or uploaded bills/evidence into a legally structured SHO application complete with exact BNS sections, erstwhile IPC references, audio narration, A4 PDF print output, WhatsApp tracking shares, and **AWS PartyRock** cross-verification.
 
@@ -59,7 +59,7 @@ Filing a First Information Report (FIR) in India is intimidating for everyday ci
 | **Real-Time BNS 2023 Legal Mapping** | Scans incident text/speech live against 20+ major BNS 2023 offences, showing erstwhile IPC equivalents and plain-language **Direct FIR (Cognizable)** status. |
 | **Voice Input & Evidence Upload** | Record spoken complaints via browser `MediaRecorder` + live multilingual speech-to-text, and attach bills/photos/PDFs for AWS S3 & Textract extraction. |
 | **Smart 2-Round AI Follow-Ups** | Asks up to 2 concise clarifying rounds when critical details are missing — with an always-available **Skip / Info Not Available** action so citizens are never blocked. |
-| **Official A4 FIR Draft, Audio & PDF** | Generates a court/police-ready SHO application citing **Section 173 BNSS, 2023**, with inline editing, **Listen Aloud** playback (Amazon Polly / SpeechSynthesis), WhatsApp share (`wa.me`), and crisp white-paper A4 print CSS even in Dark Mode. |
+| **Official A4 FIR Draft, Audio & PDF** | Generates a police-ready SHO application citing **Section 173 BNSS, 2023**, with inline editing, **Listen Aloud** playback (Amazon Polly / SpeechSynthesis), WhatsApp share (`wa.me`), and crisp white-paper A4 print CSS even in Dark Mode. |
 | **AWS PartyRock Deep Verifier & Rights** | One-click summary copy + launchpad into the live AWS PartyRock verifier, paired with BNSS 2023 Citizen Rights (Zero-FIR, Free Copy, Electronic FIR) and clickable emergency helplines (`112`, `1930`, `1091`). |
 | **Live Complaint Tracking** | Unique Tracking IDs (e.g., `CMP-2026-00123`) linked to a clean 3-stage stepper: `Submitted` → `Verified by Thane` → `Under Investigation`. |
 | **Lean, Zero-Bloat Frontend** | Built with only **3 runtime dependencies** (`react`, `react-dom`, `lucide-react`), pure CSS GPU scroll-reveal animations, and full Light/Dark theme support. |
@@ -93,6 +93,10 @@ flowchart TB
         PartyRock["AWS PartyRock\nPublic Deep BNS Verifier"]
     end
 
+    subgraph Police["Police Station Triage"]
+        Dash["Station Triage Dashboard\nUrgency Sorting & Status Updates"]
+    end
+
     UI --> Voice --> API
     UI -.->|Backend Offline Fallback| LocalBNS
     API --> S3
@@ -102,6 +106,7 @@ flowchart TB
     Print -->|Confirm & Finalize| API
     API --> Polly --> Print
     API --> DDB --> SNS
+    DDB --> Dash --> DDB
     DDB --> TrackUI
     UI -->|Step 4 Cross-Verification| PartyRock
 ```
@@ -127,7 +132,7 @@ graph LR
 
 <br />
 
-English (`en`) is bundled natively for instant 0ms loading. All 22 official Indian languages use parallelized chunk translation with `localStorage` caching (`nyaya_i18n_v4_`) and automatic document direction switching (`dir="rtl"` for Kashmiri, Sindhi, and Urdu):
+English (`en`) is bundled natively for instant 0ms loading. All 22 official Indian languages use parallelized chunk translation with `localStorage` caching and automatic document direction switching (`dir="rtl"` for Kashmiri, Sindhi, and Urdu):
 
 | Language | Code | Script / Layout | Language | Code | Script / Layout |
 | :--- | :---: | :--- | :--- | :---: | :--- |
@@ -287,8 +292,19 @@ NyayaAssist/
 
 ---
 
+## 👥 Team
+
+| Member | Responsibility |
+| :--- | :--- |
+| **Shreyal** | BNS Legal Data for Testing |
+| **Khushi** | Police Station Triage Dashboard & Alerts |
+| **Bhagyashree** | Backend |
+| **[Priyanshu](https://github.com/priyanshu19032007)** | Frontend |
+
+---
+
 <div align="center">
 
-Built for the **WeMakeDevs AWS Winter Hackathon** • Citizen Frontend by **[Priyanshu Barapatre](https://github.com/priyanshu19032007)**
+Built by **Team NyayaAssist** for the **WeMakeDevs AWS Winter Hackathon**
 
 </div>
