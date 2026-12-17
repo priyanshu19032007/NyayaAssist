@@ -1,6 +1,6 @@
 <div align="center">
 
-# ${\color{#2F81F7}\textbf{NyayaAssist}}$
+# ${\color{#2F81F7}\textbf{Nyaya⚖️Assist}}$
 
 ### ${\color{#0D9488}\textbf{Smart FIR Drafting and Legal Guidance for Indian Citizens}}$
 
