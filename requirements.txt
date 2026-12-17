@@ -12,3 +12,4 @@ opencv-python-headless
 pytesseract
 SpeechRecognition
 boto3
+psycopg[binary]
