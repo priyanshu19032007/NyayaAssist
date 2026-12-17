@@ -1,7 +1,8 @@
 <div align="center">
 
-# Nyaya⚖️Assist
-### Smart FIR Drafting & Legal Guidance for Indian Citizens
+# ${\color{#2F81F7}\textbf{NyayaAssist}}$
+
+### ${\color{#0D9488}\textbf{Smart FIR Drafting \& Legal Guidance for Indian Citizens}}$
 
 *Draft police-ready FIR applications under **BNS & BNSS 2023** in under 2 minutes — in **22 official Indian languages and English**.*
 
@@ -38,35 +39,35 @@
 ---
 
 <a id="live-links"></a>
-## 1. Live Links
+## ${\color{#2F81F7}\textbf{1. Live Links}}$
 
 | Resource | Link |
 | :--- | :--- |
-| **Live Citizen Web App** | [https://nyaya-assist-one.vercel.app/](https://nyaya-assist-one.vercel.app/) |
-| **AWS PartyRock BNS Verifier** | [NyayaAssist: BNS Legal Section Verifier](https://partyrock.aws/u/priyanshu19032007/rQdj8EA0G-tY/NyayaAssist%3A-BNS-Legal-Section-Verifier) |
-| **Demo Video (< 3 mins)** | `[Add YouTube / Loom Demo URL]` |
-| **GitHub Repository** | [github.com/priyanshu19032007/NyayaAssist](https://github.com/priyanshu19032007/NyayaAssist) |
+| Live Citizen Web App | [https://nyaya-assist-one.vercel.app/](https://nyaya-assist-one.vercel.app/) |
+| AWS PartyRock BNS Verifier | [NyayaAssist: BNS Legal Section Verifier](https://partyrock.aws/u/priyanshu19032007/rQdj8EA0G-tY/NyayaAssist%3A-BNS-Legal-Section-Verifier) |
+| Demo Video (< 3 mins) | `[Add YouTube / Loom Demo URL]` |
+| GitHub Repository | [github.com/priyanshu19032007/NyayaAssist](https://github.com/priyanshu19032007/NyayaAssist) |
 
 ---
 
 <a id="key-features"></a>
-## 2. Key Features
+## ${\color{#2F81F7}\textbf{2. Key Features}}$
 
 | Feature | Description |
 | :--- | :--- |
-| **22 Official Indian Languages + English** | Full UI and legal draft translation with `localStorage` caching and automatic **RTL layout** for Urdu, Kashmiri, and Sindhi. |
-| **Live BNS 2023 Legal Mapping** | Matches spoken or written complaints against 21 major **BNS 2023** offences, showing old IPC equivalents and **Direct FIR (Cognizable)** status. |
-| **Voice Input & Evidence Upload** | Browser-based voice capture with speech-to-text, plus photo, bill, and PDF attachments for AWS S3 and Textract extraction. |
-| **Bounded 2-Round AI Follow-Ups** | Asks at most 2 short clarifying rounds when key facts are missing, with an always-available **Skip / Info Not Available** option. |
-| **Official A4 FIR Draft, Audio & PDF** | Editable SHO application citing **Section 173 BNSS, 2023**, with **Listen Aloud** audio playback, WhatsApp share, and clean white-paper A4 print CSS even in Dark Mode. |
-| **AWS PartyRock Verifier & BNSS Rights** | One-click summary copy and launchpad into AWS PartyRock, paired with BNSS 2023 citizen rights (Zero-FIR, e-FIR, Free Copy) and direct emergency helplines (`112`, `1930`, `1091`). |
-| **Complaint Status Tracking** | Unique Tracking ID (e.g., `CMP-2026-00123`) linked to a 3-stage progress view: `Submitted` -> `Verified by Thana` -> `Under Investigation`. |
-| **Offline-Safe Fallback** | Includes a local BNS engine so the full citizen workflow continues to work smoothly even when the backend server is unreachable. |
+| Multilingual Access | Full UI and legal draft translation across ${\color{#16A34A}\textbf{22 Official Indian Languages + English}}$ with `localStorage` caching and automatic ${\color{#8B5CF6}\textbf{RTL layout}}$ for Urdu, Kashmiri, and Sindhi. |
+| Live Legal Mapping | Matches spoken or written complaints against ${\color{#E11D48}\textbf{21 major BNS 2023 offences}}$, showing old IPC equivalents and ${\color{#EA580C}\textbf{Direct FIR (Cognizable)}}$ status. |
+| Voice & Evidence Intake | Browser-based ${\color{#8B5CF6}\textbf{voice capture + speech-to-text}}$ alongside photo, bill, and PDF attachments for AWS S3 and Textract extraction. |
+| Smart Clarifying Q&A | Asks ${\color{#EA580C}\textbf{max 2 short follow-up rounds}}$ only when key facts are missing, with an always-available ${\color{#16A34A}\textbf{Skip / Info Not Available}}$ option. |
+| A4 FIR Draft & Audio | Editable SHO application citing ${\color{#E11D48}\textbf{Section 173 BNSS, 2023}}$, with ${\color{#8B5CF6}\textbf{Listen Aloud}}$ playback, WhatsApp share, and clean white-paper A4 print CSS even in Dark Mode. |
+| Verifier & Citizen Rights | One-click summary copy and launchpad into ${\color{#EA580C}\textbf{AWS PartyRock}}$, paired with BNSS rights (Zero-FIR, e-FIR, Free Copy) and direct emergency helplines (`112`, `1930`, `1091`). |
+| Live Status Tracking | Generates a unique Tracking ID (`CMP-2026-00123`) linked to a ${\color{#16A34A}\textbf{3-stage progress tracker}}$: `Submitted` -> `Verified by Thana` -> `Under Investigation`. |
+| Offline-Safe Fallback | Includes a ${\color{#8B5CF6}\textbf{local BNS fallback engine}}$ so the full citizen workflow continues smoothly even if the backend server is unreachable. |
 
 ---
 
 <a id="system-architecture"></a>
-## 3. System Architecture
+## ${\color{#2F81F7}\textbf{3. System Architecture}}$
 
 ```mermaid
 flowchart TD
@@ -82,7 +83,7 @@ flowchart TD
 ```
 
 <a id="citizen-workflow"></a>
-## 4. Citizen Workflow
+## ${\color{#2F81F7}\textbf{4. Citizen Workflow}}$
 
 ```mermaid
 flowchart TD
@@ -96,60 +97,66 @@ flowchart TD
 ---
 
 <a id="feasibility-viability--scalability"></a>
-## 5. Feasibility, Viability & Scalability
+## ${\color{#2F81F7}\textbf{5. Feasibility, Viability \& Scalability}}$
+
+### ${\color{#0D9488}\textbf{A. Feasibility - Practical to Build \& Deploy Today}}$
 
 <details open>
-<summary><b>A. Feasibility — Practical to Build & Deploy Today</b></summary>
+<summary>Toggle Feasibility Details</summary>
 
 <br />
 
-- **Ultra-Light Frontend Stack:** Built with only <u><b>3 runtime dependencies</b></u> (`react`, `react-dom`, `lucide-react`) and a lean <u><b>~348 kB JS bundle</b></u>, ensuring fast load times on budget smartphones and low-bandwidth networks.
-- **Zero App Installation:** Runs directly inside any mobile or desktop browser using standard Web APIs (`MediaRecorder`, `SpeechSynthesis`, `@media print`), removing <u><b>download friction</b></u> for everyday citizens.
-- **Resilient Offline Architecture:** Enforces a strict <u><b>5-second timeout fallback</b></u> (`AbortController`) to a local BNS engine so citizens can still draft and print valid applications during network drops or server downtime.
-- **Indic-Safe Document Export:** Uses a <u><b>native A4 print engine</b></u> (`@media print`) instead of heavy JS PDF generators, preventing broken fonts across Devanagari, Tamil, Telugu, Bengali, Urdu, and other Indian scripts.
+- Built with only ${\color{#16A34A}\underline{\textbf{3 runtime dependencies}}}$ (`react`, `react-dom`, `lucide-react`) and a lean ${\color{#EA580C}\underline{\textbf{348 kB JS bundle}}}$, ensuring fast load times on budget smartphones and low-bandwidth networks.
+- Runs directly inside any mobile or desktop browser using standard Web APIs (`MediaRecorder`, `SpeechSynthesis`, `@media print`), delivering ${\color{#8B5CF6}\underline{\textbf{zero download friction}}}$ for everyday citizens.
+- Enforces a strict ${\color{#E11D48}\underline{\textbf{5-second timeout fallback}}}$ (`AbortController`) to a local BNS engine so citizens can still draft and print valid applications during network drops or server downtime.
+- Uses a ${\color{#16A34A}\underline{\textbf{native A4 print engine}}}$ (`@media print`) instead of heavy JS PDF libraries, preventing broken fonts across Devanagari, Tamil, Telugu, Bengali, Urdu, and other Indian scripts.
 
 </details>
 
+### ${\color{#0D9488}\textbf{B. Viability - Sustainable Civic Utility}}$
+
 <details open>
-<summary><b>B. Viability — Sustainable Civic Utility</b></summary>
+<summary>Toggle Viability Details</summary>
 
 <br />
 
-- **Direct Legal Relevance:** Solves a live nationwide need created by India's shift from IPC/CrPC to <u><b>BNS & BNSS 2023</b></u>, directly supporting digital complaints under <u><b>Section 173 BNSS</b></u>.
-- **Low Operating Cost:** Relies on <u><b>pay-as-you-go serverless AWS services</b></u> (S3, DynamoDB, Bedrock, Polly, SNS) combined with `localStorage` translation caching to keep per-case cost minimal.
-- **Clear Adoption Channels:** Ready to operate as a public citizen portal, plug into state police <u><b>CCTNS / e-FIR portals</b></u>, or be deployed at <u><b>Common Service Centres (CSCs)</b></u>, NGOs, and district legal aid desks.
-- **Zero-Intermediary Access:** Plain language prompts and voice input let citizens prepare structured police applications on their own, removing dependence on <u><b>paid middlemen</b></u>.
+- Directly solves a live nationwide need created by India's transition from IPC/CrPC to ${\color{#E11D48}\underline{\textbf{BNS \& BNSS 2023}}}$, supporting electronic complaints under ${\color{#8B5CF6}\underline{\textbf{Section 173 BNSS}}}$.
+- Relies on ${\color{#EA580C}\underline{\textbf{pay-as-you-go serverless AWS services}}}$ (S3, DynamoDB, Bedrock, Polly, SNS) combined with `localStorage` translation caching to keep per-case operating cost minimal.
+- Ready to run as a public citizen portal, plug into state police ${\color{#16A34A}\underline{\textbf{CCTNS / e-FIR portals}}}$, or deploy at ${\color{#8B5CF6}\underline{\textbf{Common Service Centres (CSCs)}}}$, NGOs, and district legal aid desks.
+- Plain language guidance and voice intake let citizens prepare structured police applications independently, eliminating dependence on ${\color{#E11D48}\underline{\textbf{paid middlemen}}}$.
 
 </details>
 
+### ${\color{#0D9488}\textbf{C. Scalability - Built for National Reach}}$
+
 <details open>
-<summary><b>C. Scalability — Built for National Reach</b></summary>
+<summary>Toggle Scalability Details</summary>
 
 <br />
 
-- **Global Edge Delivery:** Stateless Vite frontend hosted on <u><b>CDN edge networks</b></u> (Vercel / Cloudflare Pages) handles sudden traffic spikes with near-zero latency.
-- **Auto-Scaling Cloud Pipeline:** Managed AWS services (S3, DynamoDB, Bedrock, SNS) deliver <u><b>horizontal serverless scaling</b></u> without manual server provisioning or infrastructure overhead.
-- **Modular Legal Knowledge Base:** Decoupled `bnsDatabase.js` and prompt templates enable <u><b>rapid statutory expansion</b></u> to cover special laws (IT Act, POCSO, Motor Vehicles Act, Domestic Violence Act) and state-specific SHO formats.
-- **Multi-Station Triage Ready:** Unique tracking IDs and structured JSON contracts support <u><b>multi-station triage routing</b></u> across local police stations, cyber cells, and district-level dashboards.
+- Stateless Vite frontend hosted on ${\color{#EA580C}\underline{\textbf{CDN edge networks}}}$ (Vercel / Cloudflare Pages) absorbs sudden traffic spikes with near-zero latency across India.
+- Managed AWS services (S3, DynamoDB, Bedrock, SNS) provide ${\color{#16A34A}\underline{\textbf{horizontal serverless scaling}}}$ without manual server provisioning or infrastructure maintenance.
+- Decoupled `bnsDatabase.js` and prompt templates enable ${\color{#8B5CF6}\underline{\textbf{rapid statutory expansion}}}$ to cover special laws (IT Act, POCSO, Motor Vehicles Act, Domestic Violence Act) and state-specific SHO formats.
+- Unique tracking IDs and structured JSON contracts enable ${\color{#E11D48}\underline{\textbf{multi-station triage routing}}}$ across local police stations, cyber cells, and district-level dashboards.
 
 </details>
 
 ---
 
 <a id="social-impact"></a>
-## 6. Social Impact
+## ${\color{#2F81F7}\textbf{6. Social Impact}}$
 
 | Impact Area | Outcome for Citizens & Police |
 | :--- | :--- |
-| **Language & Literacy Inclusion** | Supports all **22 Eighth-Schedule Indian languages** with voice input and **Listen Aloud** playback so citizens with limited literacy can verify every line before submitting. |
-| **Procedural Rights Awareness** | Educates citizens on **Zero-FIR (`Sec 173(1)`)**, **e-FIR**, **Free FIR Copy (`Sec 173(2)`)**, and **SP Escalation (`Sec 173(4)`)** under BNSS 2023, curbing unlawful refusal at stations. |
-| **Faster Emergency Response** | Structured incident summaries paired with 1-tap helplines (`1930` cyber fraud, `112` emergency, `1091` women's safety) help citizens act quickly during critical first hours. |
-| **Reduced Police Intake Load** | Pre-organized applications with clear timelines, evidence checklists, and mapped BNS sections cut manual desk effort at the *Thana* and improve triage accuracy. |
+| Language & Literacy Inclusion | Supports all ${\color{#16A34A}\textbf{22 Eighth-Schedule Indian languages}}$ with voice input and ${\color{#8B5CF6}\textbf{Listen Aloud}}$ playback so citizens with limited literacy can verify every line before submitting. |
+| Procedural Rights Awareness | Educates citizens on ${\color{#E11D48}\textbf{Zero-FIR (Sec 173(1))}}$, e-FIR, ${\color{#EA580C}\textbf{Free FIR Copy (Sec 173(2))}}$, and SP Escalation (`Sec 173(4)`) under BNSS 2023, curbing unlawful refusal at stations. |
+| Faster Emergency Response | Structured summaries paired with 1-tap helplines (${\color{#E11D48}\textbf{1930 / 112 / 1091}}$) help victims take immediate action during critical first hours. |
+| Reduced Police Intake Load | Delivers ${\color{#16A34A}\textbf{pre-organized applications}}$ with clear timelines, evidence checklists, and mapped BNS sections, cutting manual desk effort at the *Thana*. |
 
 ---
 
 <a id="technical-reference"></a>
-## 7. Technical Reference
+## ${\color{#2F81F7}\textbf{7. Technical Reference}}$
 
 <details>
 <summary><b>BNS 2023 to Old IPC Legal Coverage (21 Offences)</b></summary>
@@ -265,7 +272,7 @@ NyayaAssist/
 
 ---
 
-## Legal Disclaimer
+## ${\color{#2F81F7}\textbf{8. Legal Disclaimer}}$
 
 > [!NOTE]
 > NyayaAssist is a citizen legal awareness and FIR drafting assistant built for the **WeMakeDevs AWS Winter Hackathon**. Generated drafts and BNS 2023 section suggestions are for informational support and do not constitute formal legal advice. Under **Section 173 of BNSS, 2023**, citizens have the right to register a Zero-FIR for cognizable offences at any police station and receive a free copy immediately.
@@ -273,7 +280,7 @@ NyayaAssist/
 ---
 
 <a id="team"></a>
-## Team
+## ${\color{#2F81F7}\textbf{9. Team}}$
 
 | Member | Responsibility |
 | :--- | :--- |
