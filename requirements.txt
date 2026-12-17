@@ -1,5 +1,4 @@
 fastapi
-uvicorn[standard]
 pydantic
 python-multipart
 python-dotenv
@@ -8,8 +7,5 @@ edge-tts
 httpx
 pypdf
 pillow
-opencv-python-headless
-pytesseract
-SpeechRecognition
 boto3
 psycopg[binary]
