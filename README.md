@@ -31,7 +31,7 @@
 | Resource | Link |
 | :--- | :--- |
 | **Live Citizen Web App** | `[Add Cloudflare Pages / Vercel URL]` |
-| **AWS PartyRock BNS Verifier** | `[Add Public PartyRock App URL]` |
+| **AWS PartyRock BNS Verifier** | [NyayaAssist: BNS Legal Section Verifier](https://partyrock.aws/u/priyanshu19032007/rQdj8EA0G-tY/NyayaAssist%3A-BNS-Legal-Section-Verifier) |
 | **Demo Video (< 3 mins)** | `[Add YouTube / Loom Demo URL]` |
 | **Repository** | [github.com/priyanshu19032007/NyayaAssist](https://github.com/priyanshu19032007/NyayaAssist) |
 
@@ -193,7 +193,7 @@ cp .env.example .env
 Update `.env` with your endpoints:
 ```env
 VITE_API_BASE_URL=http://localhost:8000
-VITE_PARTYROCK_URL=[https://partyrock.aws/u/YOUR_PUBLIC_PARTYROCK_APP](https://partyrock.aws/u/YOUR_PUBLIC_PARTYROCK_APP)
+VITE_PARTYROCK_URL=https://partyrock.aws/u/priyanshu19032007/rQdj8EA0G-tY/NyayaAssist%3A-BNS-Legal-Section-Verifier
 ```
 
 ```bash

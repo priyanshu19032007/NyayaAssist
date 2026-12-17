@@ -60,7 +60,7 @@ export default function HomePage({
           {t('heroBadge')}
         </p>
 
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-normal text-[#0F172A] dark:text-[#F1F5F9] leading-snug mb-2.5">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-normal text-[#0F172A] dark:text-[#F1F5F9] leading-tight mb-3">
           {t('homeHeroTitle')}
         </h1>
 
@@ -103,7 +103,7 @@ export default function HomePage({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {INCIDENT_CATEGORIES.map((cat) => {
             const meta = CATEGORY_META[cat.id] || CATEGORY_META.other;
             const IconComponent = meta.Icon;

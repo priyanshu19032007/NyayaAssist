@@ -25,66 +25,6 @@ import { useScrollReveal } from '../hooks/useScrollReveal';
 
 const MAX_EVIDENCE_FILES = 5;
 
-const DEMO_SAMPLES = [
-  {
-    id: 'upi',
-    labelKey: 'demoUpiFraud',
-    data: {
-      category: 'fraud',
-      reporterName: 'Priya Nair',
-      guardianName: 'Shri Krishnan Nair',
-      reporterPhone: '9820456712',
-      reporterAddress: 'Flat 304, Gokul Residency, Andheri West, Mumbai',
-      incidentDate: new Date().toISOString().split('T')[0],
-      incidentTime: '04:15 PM',
-      location: 'Andheri West Market, Near Metro Station',
-      policeStation: 'DN Nagar Police Station',
-      districtState: 'Mumbai Suburban, Maharashtra',
-      accusedDetails: 'Caller +91-9123400881, UPI ID: merchant.verify99@okicici',
-      narrative:
-        'I received a phone call claiming to be from my bank KYC department. The caller sent a fake UPI collect link via WhatsApp and tricked me into entering my PIN, after which Rs. 24,500 was debited immediately from my savings account without my consent.',
-    },
-  },
-  {
-    id: 'bike',
-    labelKey: 'demoBikeTheft',
-    data: {
-      category: 'theft',
-      reporterName: 'Rahul Verma',
-      guardianName: 'Shri Satish Kumar Verma',
-      reporterPhone: '9811223344',
-      reporterAddress: 'House No. 18, Sector 15, Noida',
-      incidentDate: new Date().toISOString().split('T')[0],
-      incidentTime: '08:20 PM',
-      location: 'Outside Metro Gate No. 2 Parking, Rajiv Chowk',
-      policeStation: 'Connaught Place Police Station',
-      districtState: 'New Delhi, Delhi',
-      accusedDetails: 'Unknown; nearby electronics shop CCTV faces the parking lane',
-      narrative:
-        'I parked and locked my black Honda Activa scooter (Reg: DL-03-SC-4921) outside Gate No. 2 at 7:30 PM. When I returned around 8:20 PM, my scooter was stolen and missing. Two onlookers saw a person breaking the handle lock.',
-    },
-  },
-  {
-    id: 'threat',
-    labelKey: 'demoThreatTrespass',
-    data: {
-      category: 'assault',
-      reporterName: 'Suresh Patel',
-      guardianName: 'Shri Maheshbhai Patel',
-      reporterPhone: '9898112233',
-      reporterAddress: '24 Shanti Society, Navrangpura, Ahmedabad',
-      incidentDate: new Date().toISOString().split('T')[0],
-      incidentTime: '09:40 PM',
-      location: '24 Shanti Society Main Gate, Navrangpura',
-      policeStation: 'Navrangpura Police Station',
-      districtState: 'Ahmedabad, Gujarat',
-      accusedDetails: 'Two men on a white scooter; one known locally as Ramesh',
-      narrative:
-        'At night around 9:40 PM, two men forcibly broke our compound gate lock, entered our house premises without permission, pushed me causing injury to my left shoulder, and threatened to harm my family if we did not withdraw our civil boundary complaint.',
-    },
-  },
-];
-
 function formatBytes(bytes) {
   if (!bytes || bytes < 1024) return `${bytes || 0} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -361,21 +301,6 @@ export default function DetailsPage({
     [formData.category]
   );
 
-  const handleApplyDemo = (sample) => {
-    onUpdateForm({
-      ...sample.data,
-      removedSectionIds: [],
-      customSectionIds: [],
-      hasEditedFirText: false,
-      finalFirText: '',
-      needsFollowUp: false,
-      followUpRound: 0,
-      followUpQuestions: [],
-      followUpAnswers: {},
-    });
-    showToast(t('toastDemoLoaded'), 'info', 2500);
-  };
-
   const stopRecording = () => {
     setIsRecording(false);
     setLiveInterimText('');
@@ -624,23 +549,23 @@ export default function DetailsPage({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-[#1E293B]">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-slate-100 dark:border-[#1E293B]">
           <button
             type="button"
             disabled={isSubmittingFollowUp}
             onClick={() => onUpdateForm({ needsFollowUp: false })}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
           >
             <BackIcon className="h-4 w-4" aria-hidden="true" />
             <span>{t('followUpEditFormBtn')}</span>
           </button>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
             <button
               type="button"
               disabled={isSubmittingFollowUp}
               onClick={() => onSubmitFollowUp({ skipped: true })}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] hover:bg-slate-100 dark:hover:bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] hover:bg-slate-100 dark:hover:bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
             >
               <span>{t('followUpSkipBtn')}</span>
             </button>
@@ -649,7 +574,7 @@ export default function DetailsPage({
               type="button"
               disabled={isSubmittingFollowUp}
               onClick={() => onSubmitFollowUp({ skipped: false })}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-60 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-60 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
             >
               {isSubmittingFollowUp ? (
                 <>
@@ -671,37 +596,19 @@ export default function DetailsPage({
 
   return (
     <form onSubmit={handleTriggerAnalyze} className="space-y-4">
-      {/* Slim Top Strip: Category Pill + Discreet Try Sample Ghost Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-900/70 px-3 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8] dark:bg-blue-400" aria-hidden="true" />
-            <span>{t(categoryMeta.titleKey)}</span>
-          </span>
-          <button
-            type="button"
-            onClick={onBack}
-            className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-[#1D4ED8] dark:hover:text-blue-400 underline underline-offset-2 px-1 py-0.5 transition-colors"
-          >
-            {t('changeCategoryShortBtn')}
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 me-0.5">
-            {t('trySampleLabel')}
-          </span>
-          {DEMO_SAMPLES.map((sample) => (
-            <button
-              key={sample.id}
-              type="button"
-              onClick={() => handleApplyDemo(sample)}
-              className="rounded-full border border-slate-200/90 dark:border-slate-800 bg-transparent hover:border-blue-300 dark:hover:border-blue-700 hover:text-[#1D4ED8] dark:hover:text-blue-400 px-2.5 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 transition-colors"
-            >
-              {t(sample.labelKey)}
-            </button>
-          ))}
-        </div>
+      {/* Slim Top Strip: Category Pill + Change Link */}
+      <div className="flex items-center gap-2 flex-wrap px-1">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-900/70 px-3 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8] dark:bg-blue-400" aria-hidden="true" />
+          <span>{t(categoryMeta.titleKey)}</span>
+        </span>
+        <button
+          type="button"
+          onClick={onBack}
+          className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-[#1D4ED8] dark:hover:text-blue-400 underline underline-offset-2 px-1 py-0.5 transition-colors"
+        >
+          {t('changeCategoryShortBtn')}
+        </button>
       </div>
 
       {/* Main Clean Citizen Form */}
@@ -880,12 +787,12 @@ export default function DetailsPage({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
                 {!isRecording ? (
                   <button
                     type="button"
                     onClick={startRecording}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#EA580C] hover:bg-orange-700 dark:bg-[#FB923C] dark:text-[#0B1120] dark:hover:bg-orange-300 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#EA580C] hover:bg-orange-700 dark:bg-[#FB923C] dark:text-[#0B1120] dark:hover:bg-orange-300 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors"
                   >
                     <Mic className="h-4 w-4" aria-hidden="true" />
                     <span>{t('voiceStartBtn')}</span>
@@ -894,7 +801,7 @@ export default function DetailsPage({
                   <button
                     type="button"
                     onClick={stopRecording}
-                    className="inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors"
                   >
                     <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                     <span>{t('voiceStopBtn')}</span>
@@ -905,7 +812,7 @@ export default function DetailsPage({
                   <button
                     type="button"
                     onClick={() => onUpdateForm({ audioBlob: null })}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 transition-colors"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] px-3 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t('voiceClearAudioBtn')}</span>
@@ -1139,11 +1046,11 @@ export default function DetailsPage({
         </div>
 
         {/* Navigation Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800/80">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800/80">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
           >
             <BackIcon className="h-4 w-4" aria-hidden="true" />
             <span>{t('backBtn')}</span>
@@ -1152,7 +1059,7 @@ export default function DetailsPage({
           <button
             type="submit"
             disabled={isAnalyzing}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-60 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-60 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors"
           >
             {isAnalyzing ? (
               <>

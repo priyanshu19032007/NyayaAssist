@@ -275,7 +275,7 @@ function AppShell() {
   }, [activeView]);
 
   return (
-    <div className="min-h-screen flex flex-col print:block print:min-h-0 bg-[#F8FAFC] text-[#0F172A] dark:bg-black dark:text-[#F1F5F9] transition-colors duration-300">
+    <div className="min-h-screen flex flex-col overflow-x-hidden print:block print:min-h-0 bg-[#F8FAFC] text-[#0F172A] dark:bg-black dark:text-[#F1F5F9] transition-colors duration-300">
       {/* Slim Top Translation Progress Bar */}
       {isTranslating && (
         <div
@@ -302,7 +302,7 @@ function AppShell() {
       />
 
       <main
-        className={`flex-1 mx-auto w-full max-w-5xl px-3 sm:px-6 py-5 sm:py-8 lang-transition-wrapper ${
+        className={`flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lang-transition-wrapper ${
           isTransitioning ? 'is-switching' : ''
         }`}
       >

@@ -31,7 +31,7 @@ export default function StepProgress({
         </span>
       </div>
 
-      <ol className="grid grid-cols-4 gap-2 sm:gap-3">
+      <ol className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
         {STEP_KEYS.map((step) => {
           const isCurrent = step.id === currentStep;
           const isCompleted = step.id < currentStep || step.id < highestStepReached;
@@ -44,7 +44,7 @@ export default function StepProgress({
                 disabled={!isClickable}
                 onClick={() => isClickable && onSelectStep(step.id)}
                 aria-current={isCurrent ? 'step' : undefined}
-                className={`group w-full flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 rounded-xl border p-2 sm:px-3 sm:py-2.5 text-center sm:text-start transition-all duration-200 ${
+                className={`group w-full min-h-[48px] flex flex-row items-center gap-2 sm:gap-2.5 rounded-xl border px-2.5 py-2 sm:px-3 sm:py-2.5 text-start transition-all duration-200 ${
                   isCurrent
                     ? 'border-[#1D4ED8] dark:border-blue-500 bg-blue-50/90 dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-300 shadow-sm'
                     : isCompleted

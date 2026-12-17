@@ -179,11 +179,11 @@ export default function AwsAnalyzerPage({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
             <button
               type="button"
               onClick={handleCopyForAws}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors"
             >
               <Copy className="h-4 w-4" aria-hidden="true" />
               <span>{t('awsCopySummaryBtn')}</span>
@@ -193,7 +193,7 @@ export default function AwsAnalyzerPage({
               href={PARTYROCK_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#EA580C] hover:bg-orange-700 dark:bg-[#FB923C] dark:text-[#0B1120] dark:hover:bg-orange-300 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#EA580C] hover:bg-orange-700 dark:bg-[#FB923C] dark:text-[#0B1120] dark:hover:bg-orange-300 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors"
             >
               <span>{t('awsOpenLiveBtn')}</span>
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -202,7 +202,7 @@ export default function AwsAnalyzerPage({
         </div>
 
         {/* Responsive Iframe Container with Loading Skeleton & Fallback */}
-        <div className="relative rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] overflow-hidden min-h-[480px]">
+        <div className="relative rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] overflow-hidden min-h-[380px] sm:min-h-[480px]">
           {!isIframeReady && (
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-50 dark:bg-[#0B1120] p-6 text-center">
               <div className="h-10 w-10 rounded-full border-4 border-slate-200 dark:border-slate-700 border-t-[#1D4ED8] animate-spin" />
@@ -216,7 +216,7 @@ export default function AwsAnalyzerPage({
             title={t('awsIframeTitle')}
             src={PARTYROCK_URL}
             onLoad={() => setIsIframeReady(true)}
-            className="w-full min-h-[480px] h-[500px] border-0 bg-white"
+            className="w-full min-h-[380px] sm:min-h-[480px] h-[420px] sm:h-[500px] border-0 bg-white"
             loading="lazy"
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
           />
@@ -357,11 +357,11 @@ export default function AwsAnalyzerPage({
       </section>
 
       {/* Footer Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
         >
           <BackIcon className="h-4 w-4" aria-hidden="true" />
           <span>{t('backToFirDraftBtn')}</span>
@@ -370,7 +370,7 @@ export default function AwsAnalyzerPage({
         <button
           type="button"
           onClick={onNewComplaint}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           <span>{t('startNewComplaintBtn')}</span>

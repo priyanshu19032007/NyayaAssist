@@ -220,7 +220,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
           } rounded-3xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 sm:p-8 shadow-sm space-y-6 animate-step-in transition-colors duration-300`}
         >
           {/* Summary Header */}
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 dark:border-neutral-800 pb-5">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-slate-100 dark:border-neutral-800 pb-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {t('trackingIdLabel')}
@@ -240,7 +240,7 @@ export default function TrackPage({ initialTrackingId = '', onFileNew }) {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] hover:bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] hover:bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               <span>{t('trackShareWhatsappBtn')}</span>

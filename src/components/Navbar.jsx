@@ -125,10 +125,10 @@ export default function Navbar({
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-slate-200/90 dark:border-neutral-800 bg-white/95 dark:bg-black/95 backdrop-blur-md transition-colors duration-300">
-      <div className="mx-auto max-w-5xl px-3 sm:px-6">
-        <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-2.5 py-2">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex min-h-[64px] flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 py-2.5">
           {/* Brand Emblem + Title + AWS Powered Pill */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => onChangeView('file')}
@@ -140,7 +140,7 @@ export default function Navbar({
                   <span className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                     {t('brandName')}
                   </span>
-                  <span className="hidden md:inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-neutral-300">
+                  <span className="hidden xl:inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-neutral-300">
                     <Cloud className="h-3 w-3 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
                     {t('awsPowered')}
                   </span>
@@ -155,12 +155,12 @@ export default function Navbar({
           {/* Center View Switcher (File FIR | Track Status | Officer Portal) */}
           <nav
             aria-label={t('primaryNavLabel')}
-            className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center rounded-xl bg-slate-100 dark:bg-neutral-950 p-1 border border-slate-200/80 dark:border-neutral-800"
+            className="order-3 lg:order-2 w-full lg:w-auto flex items-center overflow-x-auto rounded-xl bg-slate-100 dark:bg-neutral-950 p-1 border border-slate-200/80 dark:border-neutral-800 gap-1"
           >
             <button
               type="button"
               onClick={() => onChangeView('file')}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+              className={`min-h-[40px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 activeView === 'file'
                   ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
                   : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -172,7 +172,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => onChangeView('track')}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+              className={`min-h-[40px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 activeView === 'track'
                   ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
                   : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -184,7 +184,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => onChangeView('triage')}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
+              className={`min-h-[40px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 activeView === 'triage'
                   ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
                   : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -196,7 +196,7 @@ export default function Navbar({
           </nav>
 
           {/* Right Controls: Language Picker, Guide, Theme Toggle */}
-          <div className="order-2 sm:order-3 flex items-center gap-1.5 sm:gap-2">
+          <div className="order-2 lg:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Searchable 22+1 Language Picker */}
             <div className="relative" ref={dropdownRef} data-tour="language-picker">
               <button
@@ -205,7 +205,7 @@ export default function Navbar({
                 aria-expanded={isLangOpen}
                 aria-haspopup="listbox"
                 aria-label={t('langPickerTitle')}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
+                className="inline-flex min-h-[40px] h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
               >
                 <Globe
                   className={`h-4 w-4 text-[#1D4ED8] dark:text-blue-400 shrink-0 ${
@@ -225,7 +225,7 @@ export default function Navbar({
               </button>
 
               {isLangOpen && (
-                <div className="absolute end-0 mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl z-50 overflow-hidden animate-step-in">
+                <div className="absolute end-0 mt-2 w-[calc(100vw-2rem)] max-w-xs sm:w-80 rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl z-50 overflow-hidden animate-step-in">
                   <div className="p-3 border-b border-slate-100 dark:border-neutral-800">
                     <div className="flex items-center justify-between mb-2">
                       <div>
