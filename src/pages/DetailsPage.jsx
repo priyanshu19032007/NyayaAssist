@@ -1,0 +1,1173 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  FileText,
+  Loader2,
+  Mic,
+  Plus,
+  Scale,
+  Search,
+  Sparkles,
+  Square,
+  Trash2,
+  UploadCloud,
+  X,
+} from 'lucide-react';
+import {
+  BNS_SECTIONS,
+  INCIDENT_CATEGORIES,
+  detectBnsSections,
+} from '../data/bnsDatabase';
+import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
+import { useToast } from '../components/Toast';
+import { useScrollReveal } from '../hooks/useScrollReveal';
+
+const MAX_EVIDENCE_FILES = 5;
+
+const DEMO_SAMPLES = [
+  {
+    id: 'upi',
+    labelKey: 'demoUpiFraud',
+    data: {
+      category: 'fraud',
+      reporterName: 'Priya Nair',
+      guardianName: 'Shri Krishnan Nair',
+      reporterPhone: '9820456712',
+      reporterAddress: 'Flat 304, Gokul Residency, Andheri West, Mumbai',
+      incidentDate: new Date().toISOString().split('T')[0],
+      incidentTime: '04:15 PM',
+      location: 'Andheri West Market, Near Metro Station',
+      policeStation: 'DN Nagar Police Station',
+      districtState: 'Mumbai Suburban, Maharashtra',
+      accusedDetails: 'Caller +91-9123400881, UPI ID: merchant.verify99@okicici',
+      narrative:
+        'I received a phone call claiming to be from my bank KYC department. The caller sent a fake UPI collect link via WhatsApp and tricked me into entering my PIN, after which Rs. 24,500 was debited immediately from my savings account without my consent.',
+    },
+  },
+  {
+    id: 'bike',
+    labelKey: 'demoBikeTheft',
+    data: {
+      category: 'theft',
+      reporterName: 'Rahul Verma',
+      guardianName: 'Shri Satish Kumar Verma',
+      reporterPhone: '9811223344',
+      reporterAddress: 'House No. 18, Sector 15, Noida',
+      incidentDate: new Date().toISOString().split('T')[0],
+      incidentTime: '08:20 PM',
+      location: 'Outside Metro Gate No. 2 Parking, Rajiv Chowk',
+      policeStation: 'Connaught Place Police Station',
+      districtState: 'New Delhi, Delhi',
+      accusedDetails: 'Unknown; nearby electronics shop CCTV faces the parking lane',
+      narrative:
+        'I parked and locked my black Honda Activa scooter (Reg: DL-03-SC-4921) outside Gate No. 2 at 7:30 PM. When I returned around 8:20 PM, my scooter was stolen and missing. Two onlookers saw a person breaking the handle lock.',
+    },
+  },
+  {
+    id: 'threat',
+    labelKey: 'demoThreatTrespass',
+    data: {
+      category: 'assault',
+      reporterName: 'Suresh Patel',
+      guardianName: 'Shri Maheshbhai Patel',
+      reporterPhone: '9898112233',
+      reporterAddress: '24 Shanti Society, Navrangpura, Ahmedabad',
+      incidentDate: new Date().toISOString().split('T')[0],
+      incidentTime: '09:40 PM',
+      location: '24 Shanti Society Main Gate, Navrangpura',
+      policeStation: 'Navrangpura Police Station',
+      districtState: 'Ahmedabad, Gujarat',
+      accusedDetails: 'Two men on a white scooter; one known locally as Ramesh',
+      narrative:
+        'At night around 9:40 PM, two men forcibly broke our compound gate lock, entered our house premises without permission, pushed me causing injury to my left shoulder, and threatened to harm my family if we did not withdraw our civil boundary complaint.',
+    },
+  },
+];
+
+function formatBytes(bytes) {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatTimer(seconds) {
+  const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+  const secs = String(seconds % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+function BnsLawCard({ section, onRemove, t }) {
+  const translatedTitle = useDynamicText(section.title);
+  const translatedIpc = useDynamicText(section.ipcEquivalent);
+  const translatedSummary = useDynamicText(section.legalSummary);
+
+  const ipcLabel =
+    section.ipcEquivalent === 'New in BNS'
+      ? translatedIpc
+      : `${t('bnsOldLabel')} ${translatedIpc}`;
+
+  return (
+    <div className="min-w-0 rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-3.5 transition-colors">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-1.5">
+            <span className="inline-block shrink-0 rounded-md bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 text-[11px] font-bold text-[#1D4ED8] dark:text-blue-300">
+              {t('bnsSecFullPrefix')} {section.bnsSection}
+            </span>
+            <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] break-words leading-snug">
+              {translatedTitle}
+            </h4>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onRemove(section.id)}
+          aria-label={`${t('uploadRemoveBtn')} ${section.bnsSection}`}
+          className="shrink-0 -mt-0.5 -me-0.5 p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+        <span>{ipcLabel}</span>
+        <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">
+          •
+        </span>
+        <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 rounded-full shrink-0 ${
+              section.cognizable
+                ? 'bg-[#059669] dark:bg-[#34D399]'
+                : 'bg-slate-400 dark:bg-slate-500'
+            }`}
+          />
+          <span>
+            {section.cognizable
+              ? t('bnsDirectFirLabel')
+              : t('bnsNonCognizableShort')}
+          </span>
+        </span>
+      </div>
+
+      <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
+        {translatedSummary}
+      </p>
+    </div>
+  );
+}
+
+function CustomBnsOption({ section, onSelect, t }) {
+  const translatedTitle = useDynamicText(section.title);
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(section)}
+      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-start text-xs hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
+    >
+      <div className="min-w-0">
+        <span className="font-bold text-[#1D4ED8] dark:text-blue-400 me-1.5">
+          {t('bnsSecFullPrefix')} {section.bnsSection}
+        </span>
+        <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+          {translatedTitle}
+        </span>
+      </div>
+      <span className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">
+        {section.ipcEquivalent}
+      </span>
+    </button>
+  );
+}
+
+function DynamicFollowUpField({ question, index, value, onChange, fallbackPlaceholder }) {
+  const translatedQuestion = useDynamicText(question.question);
+  const translatedPlaceholder = useDynamicText(question.placeholder || fallbackPlaceholder);
+
+  return (
+    <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-4">
+      <label className="block">
+        <span className="block text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-2">
+          {index + 1}. {translatedQuestion}
+        </span>
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={translatedPlaceholder}
+          className="w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+        />
+      </label>
+    </div>
+  );
+}
+
+const INPUT_CLASS =
+  'w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]';
+
+const LABEL_CLASS =
+  'block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5';
+
+export default function DetailsPage({
+  formData,
+  onUpdateForm,
+  onBack,
+  onAnalyze,
+  onSubmitFollowUp,
+  isAnalyzing,
+  isSubmittingFollowUp,
+}) {
+  const { t, currentLanguage } = useLanguage();
+  const { showToast } = useToast();
+  const { ref: sectionRef, isRevealed } = useScrollReveal();
+
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [liveInterimText, setLiveInterimText] = useState('');
+  const [audioPreviewUrl, setAudioPreviewUrl] = useState('');
+  const [speechSupported, setSpeechSupported] = useState(true);
+
+  const [isCustomPickerOpen, setIsCustomPickerOpen] = useState(false);
+  const [bnsQuery, setBnsQuery] = useState('');
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+
+  const mediaRecorderRef = useRef(null);
+  const mediaStreamRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const recognitionRef = useRef(null);
+  const timerRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const pickerContainerRef = useRef(null);
+  const latestNarrativeRef = useRef(formData.narrative || '');
+
+  useEffect(() => {
+    latestNarrativeRef.current = formData.narrative || '';
+  }, [formData.narrative]);
+
+  // Close custom BNS dropdown on outside click or Escape
+  useEffect(() => {
+    if (!isCustomPickerOpen) return undefined;
+    const onOutside = (e) => {
+      if (pickerContainerRef.current && !pickerContainerRef.current.contains(e.target)) {
+        setIsCustomPickerOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setIsCustomPickerOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isCustomPickerOpen]);
+
+  // Create/clean up audio preview URL when audioBlob changes
+  useEffect(() => {
+    if (!formData.audioBlob) {
+      setAudioPreviewUrl('');
+      return undefined;
+    }
+    const url = URL.createObjectURL(formData.audioBlob);
+    setAudioPreviewUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [formData.audioBlob]);
+
+  // Cleanup active streams/recognition on unmount
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // Ignore stop errors
+        }
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // Ignore stop errors
+        }
+      }
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, []);
+
+  // Real-time BNS detection synced into formData.selectedSections
+  const liveDetected = useMemo(
+    () => detectBnsSections(formData.narrative, formData.category),
+    [formData.narrative, formData.category]
+  );
+
+  const activeSections = useMemo(() => {
+    const removedSet = new Set(formData.removedSectionIds || []);
+    const customSet = new Set(formData.customSectionIds || []);
+    const hasNarrative = Boolean((formData.narrative || '').trim());
+
+    const autoItems =
+      hasNarrative || formData.category
+        ? liveDetected.filter((item) => !removedSet.has(item.id))
+        : [];
+
+    const map = new Map();
+    autoItems.forEach((item) => map.set(item.id, item));
+
+    BNS_SECTIONS.forEach((item) => {
+      if (customSet.has(item.id) && !map.has(item.id)) {
+        map.set(item.id, item);
+      }
+    });
+
+    return Array.from(map.values());
+  }, [
+    liveDetected,
+    formData.removedSectionIds,
+    formData.customSectionIds,
+    formData.narrative,
+    formData.category,
+  ]);
+
+  useEffect(() => {
+    onUpdateForm({ selectedSections: activeSections });
+  }, [activeSections, onUpdateForm]);
+
+  const availableCustomSections = useMemo(() => {
+    const activeIds = new Set(activeSections.map((s) => s.id));
+    const q = bnsQuery.trim().toLowerCase();
+    return BNS_SECTIONS.filter((item) => {
+      if (activeIds.has(item.id)) return false;
+      if (!q) return true;
+      return (
+        item.bnsSection.toLowerCase().includes(q) ||
+        item.title.toLowerCase().includes(q) ||
+        item.ipcEquivalent.toLowerCase().includes(q) ||
+        item.keywords.some((kw) => kw.toLowerCase().includes(q))
+      );
+    });
+  }, [activeSections, bnsQuery]);
+
+  const categoryMeta = useMemo(
+    () => INCIDENT_CATEGORIES.find((c) => c.id === formData.category) || INCIDENT_CATEGORIES[5],
+    [formData.category]
+  );
+
+  const handleApplyDemo = (sample) => {
+    onUpdateForm({
+      ...sample.data,
+      removedSectionIds: [],
+      customSectionIds: [],
+      hasEditedFirText: false,
+      finalFirText: '',
+      needsFollowUp: false,
+      followUpRound: 0,
+      followUpQuestions: [],
+      followUpAnswers: {},
+    });
+    showToast(t('toastDemoLoaded'), 'info', 2500);
+  };
+
+  const stopRecording = () => {
+    setIsRecording(false);
+    setLiveInterimText('');
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop errors
+      }
+      recognitionRef.current = null;
+    }
+
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {
+        // Ignore stop errors
+      }
+    }
+
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+    }
+  };
+
+  const startRecording = async () => {
+    const SpeechRec =
+      typeof window !== 'undefined' &&
+      (window.SpeechRecognition || window.webkitSpeechRecognition);
+
+    let startedAny = false;
+
+    if (navigator?.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined') {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaStreamRef.current = stream;
+        audioChunksRef.current = [];
+        const recorder = new MediaRecorder(stream);
+
+        recorder.ondataavailable = (event) => {
+          if (event.data && event.data.size > 0) {
+            audioChunksRef.current.push(event.data);
+          }
+        };
+
+        recorder.onstop = () => {
+          if (audioChunksRef.current.length > 0) {
+            const blob = new Blob(audioChunksRef.current, {
+              type: recorder.mimeType || 'audio/webm',
+            });
+            onUpdateForm({ audioBlob: blob });
+          }
+        };
+
+        recorder.start(250);
+        mediaRecorderRef.current = recorder;
+        startedAny = true;
+      } catch {
+        // Mic access refused or unavailable
+      }
+    }
+
+    if (SpeechRec) {
+      try {
+        const recognition = new SpeechRec();
+        recognition.lang = currentLanguage.speechLocale || 'en-IN';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onresult = (event) => {
+          let finalized = '';
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i += 1) {
+            const transcript = event.results[i][0]?.transcript || '';
+            if (event.results[i].isFinal) {
+              finalized += `${transcript} `;
+            } else {
+              interim += transcript;
+            }
+          }
+
+          setLiveInterimText(interim.trim());
+
+          if (finalized.trim()) {
+            const currentText = latestNarrativeRef.current.trim();
+            const updated = currentText
+              ? `${currentText} ${finalized.trim()}`
+              : finalized.trim();
+            latestNarrativeRef.current = updated;
+            onUpdateForm({ narrative: updated });
+          }
+        };
+
+        recognition.onerror = () => {
+          setLiveInterimText('');
+        };
+
+        recognition.start();
+        recognitionRef.current = recognition;
+        setSpeechSupported(true);
+        startedAny = true;
+      } catch {
+        setSpeechSupported(false);
+      }
+    } else {
+      setSpeechSupported(false);
+    }
+
+    if (!startedAny) {
+      showToast(t('toastVoiceError'), 'warning', 3600);
+      return;
+    }
+
+    setRecordingSeconds(0);
+    setIsRecording(true);
+    timerRef.current = setInterval(() => {
+      setRecordingSeconds((prev) => prev + 1);
+    }, 1000);
+    showToast(t('toastVoiceStarted'), 'info', 2500);
+  };
+
+  const handleFilesSelected = (fileList) => {
+    const incoming = Array.from(fileList || []);
+    if (incoming.length === 0) return;
+
+    const existing = formData.evidenceFiles || [];
+    const remainingSlots = MAX_EVIDENCE_FILES - existing.length;
+
+    if (remainingSlots <= 0) {
+      showToast(t('toastFileLimit'), 'warning');
+      return;
+    }
+
+    const accepted = incoming.slice(0, remainingSlots).map((file) => ({
+      id: `${file.name}-${file.size}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      file,
+      previewUrl: file.type?.startsWith('image/') ? URL.createObjectURL(file) : null,
+    }));
+
+    onUpdateForm({ evidenceFiles: [...existing, ...accepted] });
+    showToast(t('toastFileAdded', { count: accepted.length }), 'success', 2200);
+
+    if (incoming.length > remainingSlots) {
+      showToast(t('toastFileLimit'), 'warning');
+    }
+  };
+
+  const handleRemoveFile = (fileId) => {
+    const current = formData.evidenceFiles || [];
+    const target = current.find((item) => item.id === fileId);
+    if (target?.previewUrl) {
+      URL.revokeObjectURL(target.previewUrl);
+    }
+    onUpdateForm({
+      evidenceFiles: current.filter((item) => item.id !== fileId),
+    });
+  };
+
+  const handleRemoveBns = (sectionId) => {
+    onUpdateForm((prev) => ({
+      removedSectionIds: Array.from(new Set([...(prev.removedSectionIds || []), sectionId])),
+      customSectionIds: (prev.customSectionIds || []).filter((id) => id !== sectionId),
+    }));
+  };
+
+  const handleAddCustomBns = (section) => {
+    onUpdateForm((prev) => ({
+      removedSectionIds: (prev.removedSectionIds || []).filter((id) => id !== section.id),
+      customSectionIds: Array.from(new Set([...(prev.customSectionIds || []), section.id])),
+    }));
+    setIsCustomPickerOpen(false);
+    setBnsQuery('');
+  };
+
+  const handleTriggerAnalyze = (e) => {
+    e.preventDefault();
+    if (
+      !formData.reporterName?.trim() ||
+      !formData.location?.trim() ||
+      !formData.narrative?.trim()
+    ) {
+      showToast(t('toastValidationRequired'), 'warning', 3600);
+      return;
+    }
+    if (isRecording) {
+      stopRecording();
+    }
+    onAnalyze();
+  };
+
+  const BackIcon = currentLanguage.rtl ? ArrowRight : ArrowLeft;
+  const ForwardIcon = currentLanguage.rtl ? ArrowLeft : ArrowRight;
+
+  // Follow-Up View (Max 2 Rounds)
+  if (formData.needsFollowUp && formData.followUpQuestions?.length > 0) {
+    const round = Math.min(2, Math.max(1, formData.followUpRound || 1));
+
+    return (
+      <section className="rounded-3xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-5 sm:p-8 shadow-sm animate-step-in space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-2 rounded-full bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-900/50 px-3 py-1 text-xs font-bold text-[#EA580C] dark:text-[#FB923C]">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t('followUpBadge')}</span>
+          </div>
+
+          <span className="rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200/80 dark:border-blue-900 px-3 py-1 text-xs font-bold text-[#1D4ED8] dark:text-blue-300">
+            {t('followUpRoundBadge', { round })}
+          </span>
+        </div>
+
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            {t('followUpTitle')}
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            {t('followUpSubtitle')}
+          </p>
+        </div>
+
+        <div className="space-y-4">
+          {formData.followUpQuestions.map((question, idx) => (
+            <DynamicFollowUpField
+              key={question.id || idx}
+              question={question}
+              index={idx}
+              value={formData.followUpAnswers?.[question.id] || ''}
+              fallbackPlaceholder={t('followUpAnswerPlaceholder')}
+              onChange={(val) =>
+                onUpdateForm((prev) => ({
+                  followUpAnswers: {
+                    ...(prev.followUpAnswers || {}),
+                    [question.id]: val,
+                  },
+                }))
+              }
+            />
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-[#1E293B]">
+          <button
+            type="button"
+            disabled={isSubmittingFollowUp}
+            onClick={() => onUpdateForm({ needsFollowUp: false })}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          >
+            <BackIcon className="h-4 w-4" aria-hidden="true" />
+            <span>{t('followUpEditFormBtn')}</span>
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={isSubmittingFollowUp}
+              onClick={() => onSubmitFollowUp({ skipped: true })}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] hover:bg-slate-100 dark:hover:bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+            >
+              <span>{t('followUpSkipBtn')}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmittingFollowUp}
+              onClick={() => onSubmitFollowUp({ skipped: false })}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-60 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
+            >
+              {isSubmittingFollowUp ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>{t('followUpCheckingNext')}</span>
+                </>
+              ) : (
+                <>
+                  <span>{t('followUpSubmitAnswersBtn')}</span>
+                  <ForwardIcon className="h-4 w-4" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <form onSubmit={handleTriggerAnalyze} className="space-y-4">
+      {/* Slim Top Strip: Category Pill + Discreet Try Sample Ghost Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-900/70 px-3 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8] dark:bg-blue-400" aria-hidden="true" />
+            <span>{t(categoryMeta.titleKey)}</span>
+          </span>
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-[#1D4ED8] dark:hover:text-blue-400 underline underline-offset-2 px-1 py-0.5 transition-colors"
+          >
+            {t('changeCategoryShortBtn')}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 me-0.5">
+            {t('trySampleLabel')}
+          </span>
+          {DEMO_SAMPLES.map((sample) => (
+            <button
+              key={sample.id}
+              type="button"
+              onClick={() => handleApplyDemo(sample)}
+              className="rounded-full border border-slate-200/90 dark:border-slate-800 bg-transparent hover:border-blue-300 dark:hover:border-blue-700 hover:text-[#1D4ED8] dark:hover:text-blue-400 px-2.5 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 transition-colors"
+            >
+              {t(sample.labelKey)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main Clean Citizen Form */}
+      <section className="rounded-3xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-5 sm:p-8 shadow-sm space-y-7 transition-colors duration-300">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            {t('step2Heading')}
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            {t('step2Subheading')}
+          </p>
+        </div>
+
+        {/* Section 1: YOUR DETAILS */}
+        <div className="pt-5 border-t border-slate-200 dark:border-slate-800/80 space-y-4">
+          <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {t('step2SectionYourDetails')}
+          </h3>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label className="block">
+              <span className={LABEL_CLASS}>
+                {t('reporterNameLabel')}
+                <span className="text-[#EA580C] dark:text-[#FB923C] ms-0.5" aria-hidden="true">
+                  *
+                </span>
+              </span>
+              <input
+                type="text"
+                value={formData.reporterName}
+                onChange={(e) => onUpdateForm({ reporterName: e.target.value })}
+                placeholder={t('reporterNamePlaceholder')}
+                className={INPUT_CLASS}
+              />
+            </label>
+
+            <label className="block">
+              <span className={LABEL_CLASS}>{t('guardianNameLabel')}</span>
+              <input
+                type="text"
+                value={formData.guardianName}
+                onChange={(e) => onUpdateForm({ guardianName: e.target.value })}
+                placeholder={t('guardianNamePlaceholder')}
+                className={INPUT_CLASS}
+              />
+            </label>
+
+            <label className="block">
+              <span className={LABEL_CLASS}>{t('reporterPhoneLabel')}</span>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                value={formData.reporterPhone}
+                onChange={(e) =>
+                  onUpdateForm({
+                    reporterPhone: e.target.value.replace(/\D/g, '').slice(0, 10),
+                  })
+                }
+                placeholder={t('reporterPhonePlaceholder')}
+                className={INPUT_CLASS}
+              />
+            </label>
+
+            <label className="block">
+              <span className={LABEL_CLASS}>{t('reporterAddressLabel')}</span>
+              <input
+                type="text"
+                value={formData.reporterAddress}
+                onChange={(e) => onUpdateForm({ reporterAddress: e.target.value })}
+                placeholder={t('reporterAddressPlaceholder')}
+                className={INPUT_CLASS}
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* Section 2: INCIDENT DETAILS */}
+        <div className="pt-6 border-t border-slate-200 dark:border-slate-800/80 space-y-4">
+          <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {t('step2SectionIncidentDetails')}
+          </h3>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label className="block">
+              <span className={LABEL_CLASS}>{t('incidentDateLabel')}</span>
+              <input
+                type="date"
+                value={formData.incidentDate}
+                onChange={(e) => onUpdateForm({ incidentDate: e.target.value })}
+                className={INPUT_CLASS}
+              />
+            </label>
+
+            <label className="block">
+              <span className={LABEL_CLASS}>{t('incidentTimeLabel')}</span>
+              <input
+                type="text"
+                value={formData.incidentTime}
+                onChange={(e) => onUpdateForm({ incidentTime: e.target.value })}
+                placeholder={t('incidentTimePlaceholder')}
+                className={INPUT_CLASS}
+              />
+            </label>
+
+            <label className="block">
+              <span className={LABEL_CLASS}>
+                {t('locationLabel')}
+                <span className="text-[#EA580C] dark:text-[#FB923C] ms-0.5" aria-hidden="true">
+                  *
+                </span>
+              </span>
+              <input
+                type="text"
+                value={formData.location}
+                onChange={(e) => onUpdateForm({ location: e.target.value })}
+                placeholder={t('locationPlaceholder')}
+                className={INPUT_CLASS}
+              />
+            </label>
+
+            <label className="block">
+              <span className={LABEL_CLASS}>{t('policeStationLabel')}</span>
+              <input
+                type="text"
+                value={formData.policeStation}
+                onChange={(e) => onUpdateForm({ policeStation: e.target.value })}
+                placeholder={t('policeStationPlaceholder')}
+                className={INPUT_CLASS}
+              />
+            </label>
+
+            <label className="block">
+              <span className={LABEL_CLASS}>{t('districtStateLabel')}</span>
+              <input
+                type="text"
+                value={formData.districtState}
+                onChange={(e) => onUpdateForm({ districtState: e.target.value })}
+                placeholder={t('districtStatePlaceholder')}
+                className={INPUT_CLASS}
+              />
+            </label>
+
+            <label className="block">
+              <span className={LABEL_CLASS}>{t('accusedLabel')}</span>
+              <input
+                type="text"
+                value={formData.accusedDetails}
+                onChange={(e) => onUpdateForm({ accusedDetails: e.target.value })}
+                placeholder={t('accusedPlaceholder')}
+                className={INPUT_CLASS}
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* Section 3: COMPLAINT & EVIDENCE */}
+        <div className="pt-6 border-t border-slate-200 dark:border-slate-800/80 space-y-5">
+          <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {t('step2SectionComplaintEvidence')}
+          </h3>
+
+          {/* Voice Recorder + Evidence Upload */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+                  <Mic className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
+                  <span>{t('voiceSectionTitle')}</span>
+                </h4>
+                {isRecording && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 dark:bg-rose-950/70 px-2.5 py-0.5 text-xs font-bold text-rose-700 dark:text-rose-300">
+                    <span className="h-2 w-2 rounded-full bg-rose-600 animate-ping" />
+                    {t('voiceRecordingTimer', { time: formatTimer(recordingSeconds) })}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!isRecording ? (
+                  <button
+                    type="button"
+                    onClick={startRecording}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#EA580C] hover:bg-orange-700 dark:bg-[#FB923C] dark:text-[#0B1120] dark:hover:bg-orange-300 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors"
+                  >
+                    <Mic className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('voiceStartBtn')}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={stopRecording}
+                    className="inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors"
+                  >
+                    <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    <span>{t('voiceStopBtn')}</span>
+                  </button>
+                )}
+
+                {formData.audioBlob && !isRecording && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateForm({ audioBlob: null })}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 transition-colors"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('voiceClearAudioBtn')}</span>
+                  </button>
+                )}
+              </div>
+
+              {isRecording && (
+                <p className="text-xs text-[#1D4ED8] dark:text-blue-400 font-medium">
+                  {t('voiceListeningText', { language: currentLanguage.nativeName })}
+                  {liveInterimText ? ` "${liveInterimText}"` : ''}
+                </p>
+              )}
+
+              {!speechSupported && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {t('voiceUnsupported')}
+                </p>
+              )}
+
+              {audioPreviewUrl && !isRecording && (
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-xs font-semibold text-[#059669] dark:text-[#34D399]">
+                    {t('voiceRecordedReady')} ({formatBytes(formData.audioBlob?.size)})
+                  </p>
+                  <audio controls src={audioPreviewUrl} className="w-full h-9" />
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-4 space-y-3">
+              <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+                <UploadCloud className="h-4 w-4 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
+                <span>{t('uploadSectionTitle')}</span>
+              </h4>
+
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingFiles(true);
+                }}
+                onDragLeave={() => setIsDraggingFiles(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingFiles(false);
+                  handleFilesSelected(e.dataTransfer?.files);
+                }}
+                onClick={() => fileInputRef.current?.click()}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                className={`cursor-pointer rounded-xl border-2 border-dashed p-3.5 text-center transition-colors ${
+                  isDraggingFiles
+                    ? 'border-[#1D4ED8] bg-blue-50/70 dark:bg-blue-950/30'
+                    : 'border-slate-300 dark:border-[#1E293B] hover:border-[#1D4ED8] dark:hover:border-blue-500'
+                }`}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,.pdf"
+                  multiple
+                  onChange={(e) => {
+                    handleFilesSelected(e.target.files);
+                    e.target.value = '';
+                  }}
+                  className="sr-only"
+                />
+                <p className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  {t('uploadDropHint')}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  {t('uploadTypesHint')}
+                </p>
+              </div>
+
+              {formData.evidenceFiles?.length > 0 && (
+                <ul className="space-y-2 max-h-40 overflow-y-auto pe-1">
+                  {formData.evidenceFiles.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-2"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {item.previewUrl ? (
+                          <img
+                            src={item.previewUrl}
+                            alt={item.name}
+                            className="h-9 w-9 rounded-lg object-cover shrink-0 border border-slate-200 dark:border-[#1E293B]"
+                          />
+                        ) : (
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-50 dark:bg-orange-950/50 text-[#EA580C] dark:text-[#FB923C]">
+                            <FileText className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                            {item.name}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {item.previewUrl
+                              ? formatBytes(item.size)
+                              : `${t('uploadPdfBadge')} • ${formatBytes(item.size)}`}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveFile(item.id)}
+                        aria-label={`${t('uploadRemoveBtn')} ${item.name}`}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+
+          {/* Narrative Textarea */}
+          <div className="space-y-1.5">
+            <label className="block">
+              <span className={LABEL_CLASS}>
+                {t('narrativeLabel')}
+                <span className="text-[#EA580C] dark:text-[#FB923C] ms-0.5" aria-hidden="true">
+                  *
+                </span>
+              </span>
+              <textarea
+                rows={5}
+                value={formData.narrative}
+                onChange={(e) => onUpdateForm({ narrative: e.target.value })}
+                placeholder={t('narrativePlaceholder')}
+                className="w-full rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-4 py-3 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+              />
+            </label>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {t('narrativeHint')}
+            </p>
+          </div>
+        </div>
+
+        {/* Applicable Legal Sections (BNS 2023) — Zero-Overflow Grid */}
+        <div
+          ref={sectionRef}
+          className={`reveal-item ${
+            isRevealed ? 'is-revealed' : ''
+          } pt-6 border-t border-slate-200 dark:border-slate-800/80 space-y-3.5`}
+        >
+          <div>
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+              <Scale className="h-4 w-4 text-[#1D4ED8] dark:text-blue-400 shrink-0" aria-hidden="true" />
+              <span>{t('bnsDetectorTitle')}</span>
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              {t('bnsDetectorSubtitle')}
+            </p>
+          </div>
+
+          {activeSections.length === 0 ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400 italic py-2">
+              {t('bnsNoMatchYet')}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {activeSections.map((sec) => (
+                <BnsLawCard
+                  key={sec.id}
+                  section={sec}
+                  onRemove={handleRemoveBns}
+                  t={t}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Compact Searchable + Add Custom BNS Section Control */}
+          <div className="relative pt-1" ref={pickerContainerRef}>
+            <button
+              type="button"
+              onClick={() => setIsCustomPickerOpen((prev) => !prev)}
+              aria-expanded={isCustomPickerOpen}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] hover:border-[#1D4ED8] dark:hover:border-blue-500 px-3.5 py-2 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('bnsAddCustomBtn').replace(/^\+\s*/, '')}</span>
+            </button>
+
+            {isCustomPickerOpen && (
+              <div className="mt-2 w-full sm:w-80 rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] shadow-xl z-30 p-2.5 space-y-2 animate-step-in">
+                <div className="relative">
+                  <Search
+                    className="h-3.5 w-3.5 text-slate-400 absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={bnsQuery}
+                    onChange={(e) => setBnsQuery(e.target.value)}
+                    placeholder={t('bnsSearchPlaceholder')}
+                    className="w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] ps-8 pe-3 py-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                  />
+                </div>
+                <div className="max-h-52 overflow-y-auto space-y-0.5">
+                  {availableCustomSections.length === 0 ? (
+                    <p className="py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                      {t('bnsAllAdded')}
+                    </p>
+                  ) : (
+                    availableCustomSections.map((sec) => (
+                      <CustomBnsOption
+                        key={sec.id}
+                        section={sec}
+                        onSelect={handleAddCustomBns}
+                        t={t}
+                      />
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Navigation Actions */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800/80">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#1E293B] px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          >
+            <BackIcon className="h-4 w-4" aria-hidden="true" />
+            <span>{t('backBtn')}</span>
+          </button>
+
+          <button
+            type="submit"
+            disabled={isAnalyzing}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-60 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors"
+          >
+            {isAnalyzing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>{t('analyzingBtn')}</span>
+              </>
+            ) : (
+              <>
+                <span>{t('analyzeAndContinueBtn')}</span>
+                <ForwardIcon className="h-4 w-4" aria-hidden="true" />
+              </>
+            )}
+          </button>
+        </div>
+      </section>
+    </form>
+  );
+}
