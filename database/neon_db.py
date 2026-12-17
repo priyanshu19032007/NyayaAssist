@@ -559,7 +559,7 @@ def get_complaint(tracking_id):
 
 
 def list_complaints(user_id=None):
-    rows_data = []
+    rows_data = None
     if get_storage_backend() == "postgres":
         try:
             with get_neon_connection() as connection:
@@ -572,8 +572,10 @@ def list_complaints(user_id=None):
                 _normalize_complaint_record(r[0], status_override=r[1]) for r in rows
             ]
         except Exception:
-            rows_data = []
-    else:
+            rows_data = None
+
+    if rows_data is None:
+        rows_data = []
         with _get_sqlite_connection() as conn:
             rows = conn.execute(
                 "SELECT complaint_data, status FROM complaints;"
@@ -592,6 +594,7 @@ def list_complaints(user_id=None):
 
     rows_data.sort(
         key=lambda c: (
+            0 if c.get("isDemo") else 1,
             URGENCY_WEIGHT.get(c.get("urgency", "Medium"), 2),
             str(c.get("createdAt") or ""),
         ),

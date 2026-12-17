@@ -495,7 +495,7 @@ export async function finalizeComplaint({
 }) {
   const locValidation = validateMeaningfulAddress(
     formData?.location || '',
-    'Place / Incident Address'
+    'Place / Landmark'
   );
   if (!locValidation.isValid) {
     const err = new Error(locValidation.reason);

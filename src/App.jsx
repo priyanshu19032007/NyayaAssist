@@ -668,7 +668,10 @@ function AppShell() {
                 <AwsAnalyzerPage
                   formData={firFormData}
                   onBack={() => goToStep(3)}
+                  onFinalize={handleFinalizeComplaint}
+                  onTrackId={handleOpenTrackWithId}
                   onNewComplaint={handleResetComplaint}
+                  isFinalizing={isFinalizing}
                 />
               )}
             </div>

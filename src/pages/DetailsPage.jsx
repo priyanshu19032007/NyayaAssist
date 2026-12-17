@@ -183,7 +183,7 @@ export default function DetailsPage({
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [validationError, setValidationError] = useState('');
   const [extractingField, setExtractingField] = useState(null);
-  const [locationHintError, setLocationHintError] = useState('');
+  const [locationHint, setLocationHint] = useState(null);
 
   const mediaRecorderRef = useRef(null);
   const mediaStreamRef = useRef(null);
@@ -504,10 +504,10 @@ export default function DetailsPage({
   );
 
   const handleExtractLocation = (fieldTarget) => {
-    setLocationHintError('');
+    setLocationHint(null);
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       const msg = t('toastLocationError');
-      setLocationHintError(msg);
+      setLocationHint({ field: fieldTarget, message: msg });
       showToast(msg, 'warning', 3600);
       return;
     }
@@ -515,22 +515,36 @@ export default function DetailsPage({
     setExtractingField(fieldTarget);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        const accuracyMeters = pos?.coords?.accuracy;
+        if (typeof accuracyMeters === 'number' && accuracyMeters > 2000) {
+          setExtractingField(null);
+          const approxKm = Math.max(2, Math.round(accuracyMeters / 1000));
+          const approxMsg = t('toastLocationApproximate', { km: approxKm });
+          setLocationHint({ field: fieldTarget, message: approxMsg });
+          showToast(approxMsg, 'warning', 4600);
+          return;
+        }
+
         try {
           const res = await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
           if (res?.formattedAddress) {
-            onUpdateForm({
+            const comp = res.components || {};
+            const distState = [
+              comp.district || comp.city || comp.town || comp.village,
+              comp.state,
+            ]
+              .filter((v, idx, arr) => v && arr.indexOf(v) === idx)
+              .join(', ');
+
+            const patch = {
               [fieldTarget === 'residential' ? 'reporterAddress' : 'location']:
                 res.formattedAddress,
-            });
-            if (res.components?.state && !formData.districtState?.trim()) {
-              const distState = [
-                res.components.city || res.components.district,
-                res.components.state,
-              ]
-                .filter(Boolean)
-                .join(', ');
-              if (distState) onUpdateForm({ districtState: distState });
+            };
+            if (distState && (fieldTarget === 'incident' || !formData.districtState?.trim())) {
+              patch.districtState = distState;
             }
+            onUpdateForm(patch);
+
             if (validationError) setValidationError('');
             showToast(t('toastLocationExtracted'), 'success', 3200);
           } else {
@@ -538,7 +552,7 @@ export default function DetailsPage({
           }
         } catch (err) {
           const msg = err?.message || t('toastLocationError');
-          setLocationHintError(msg);
+          setLocationHint({ field: fieldTarget, message: msg });
           showToast(msg, 'warning', 3600);
         } finally {
           setExtractingField(null);
@@ -547,10 +561,10 @@ export default function DetailsPage({
       () => {
         setExtractingField(null);
         const msg = t('toastLocationError');
-        setLocationHintError(msg);
+        setLocationHint({ field: fieldTarget, message: msg });
         showToast(msg, 'warning', 3800);
       },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   };
 
@@ -566,7 +580,7 @@ export default function DetailsPage({
       return;
     }
 
-    const locCheck = validateMeaningfulAddress(formData.location, 'Place / Incident Address');
+    const locCheck = validateMeaningfulAddress(formData.location, 'Place / Landmark');
     if (!locCheck.isValid) {
       setValidationError(locCheck.reason);
       showToast(locCheck.reason, 'warning', 4200);
@@ -803,6 +817,11 @@ export default function DetailsPage({
                 placeholder={t('reporterAddressPlaceholder')}
                 className={INPUT_CLASS}
               />
+              {locationHint?.field === 'residential' && (
+                <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">
+                  {locationHint.message}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -872,9 +891,9 @@ export default function DetailsPage({
                 placeholder={t('locationPlaceholder')}
                 className={INPUT_CLASS}
               />
-              {locationHintError && (
+              {locationHint?.field === 'incident' && (
                 <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">
-                  {locationHintError}
+                  {locationHint.message}
                 </p>
               )}
             </div>

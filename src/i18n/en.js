@@ -18,6 +18,8 @@ const en = {
   extractLocationBtn: 'Extract Location',
   extractingLocationBtn: 'Locating...',
   toastLocationExtracted: 'Location extracted! Review or edit the address if needed.',
+  toastLocationApproximate:
+    'Device location is approximate (~{km} km). Please enter or verify your village, town, or landmark manually.',
   toastLocationError: 'Unable to detect GPS location. You can enter the address manually.',
   authPortalBadge: 'Citizen Identity Portal',
   authLoginTitle: 'Sign In to NyayaAssist',
@@ -153,16 +155,16 @@ const en = {
   reporterPhoneLabel: '10-Digit Mobile Number',
   reporterPhonePlaceholder: 'e.g. 9876543210',
   reporterAddressLabel: 'Residential Address',
-  reporterAddressPlaceholder: 'e.g. House No. 42, Shastri Nagar, Near Central Park',
+  reporterAddressPlaceholder: 'e.g. House No. 12, Ward 4, Village or Colony Name',
   incidentDateLabel: 'Date of Incident',
   incidentTimeLabel: 'Time of Incident',
   incidentTimePlaceholder: 'e.g. 07:30 PM',
   locationLabel: 'Place / Landmark',
-  locationPlaceholder: 'e.g. Outside Rajiv Chowk Metro Gate 4',
+  locationPlaceholder: 'e.g. Village, Street, Bazaar, Bus Stand, or Landmark',
   policeStationLabel: 'Nearest Police Station',
-  policeStationPlaceholder: 'e.g. Connaught Place Police Station',
+  policeStationPlaceholder: 'e.g. Local / Tehsil / Town Police Station',
   districtStateLabel: 'District & State',
-  districtStatePlaceholder: 'e.g. New Delhi, Delhi',
+  districtStatePlaceholder: 'e.g. District, State',
   accusedLabel: 'Accused / Suspect Details (Optional)',
   accusedPlaceholder:
     'Name, description, bike/car plate, UPI ID, phone number, or write "Unknown"',
@@ -296,7 +298,16 @@ const en = {
   firResetEditBtn: 'Reset to Auto-Draft',
 
   // Finalized Tracking Card
-  finalizeCardBadge: 'Complaint Logged & Verified',
+  finalizeCardBadge: 'FIR Submitted • Verified & Logged',
+  draftAlreadySubmittedBtn: 'FIR Submitted',
+  submitFirBtn: 'Submit FIR / Complaint',
+  submittingFirBtn: 'Submitting FIR...',
+  firSubmittedBadge: 'FIR Submitted',
+  step4SubmittedBannerDesc:
+    'Your official FIR complaint has been submitted and queued for Police Station verification.',
+  step4SubmitReadyTitle: 'Ready to Submit Your Official FIR?',
+  step4SubmitReadyDesc:
+    'After reviewing your BNS 2023 legal sections above, submit directly to save your complaint, get a Tracking ID, and route it to the Officer Portal.',
   finalizeSuccessTitle: 'Official Complaint Finalized!',
   finalizeSuccessSubtitle:
     'Save your Tracking ID below to monitor police station routing and FIR status.',

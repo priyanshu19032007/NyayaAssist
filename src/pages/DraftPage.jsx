@@ -515,14 +515,19 @@ export default function DraftPage({
 
           <button
             type="button"
-            disabled={isFinalizing}
+            disabled={isFinalizing || Boolean(trackingResult?.trackingId)}
             onClick={handleFinalizeSubmit}
-            className="w-full lg:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#059669] hover:bg-emerald-700 dark:bg-[#34D399] dark:text-[#0B1120] dark:hover:bg-emerald-300 disabled:opacity-60 px-4 py-2.5 lg:py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors"
+            className="w-full lg:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#059669] hover:bg-emerald-700 dark:bg-[#34D399] dark:text-[#0B1120] dark:hover:bg-emerald-300 disabled:opacity-75 px-4 py-2.5 lg:py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors"
           >
             {isFinalizing ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 <span>{t('draftConfirmingBtn')}</span>
+              </>
+            ) : trackingResult?.trackingId ? (
+              <>
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span>{t('draftAlreadySubmittedBtn')}</span>
               </>
             ) : (
               <>

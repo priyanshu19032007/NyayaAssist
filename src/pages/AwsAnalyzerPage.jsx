@@ -12,6 +12,7 @@ import {
   Database,
   ExternalLink,
   FileCheck,
+  FileCheck2,
   FileScan,
   Loader2,
   Mic,
@@ -19,11 +20,13 @@ import {
   RefreshCw,
   RotateCcw,
   Scale,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Volume2,
+  X,
 } from 'lucide-react';
 import { INCIDENT_CATEGORIES } from '../data/bnsDatabase';
 import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
@@ -116,7 +119,10 @@ function VerifiedSectionItem({ section, t }) {
 export default function AwsAnalyzerPage({
   formData,
   onBack,
+  onFinalize,
+  onTrackId,
   onNewComplaint,
+  isFinalizing = false,
 }) {
   const { lang, currentLanguage, t, translateDynamic } = useLanguage();
   const { showToast } = useToast();
@@ -128,6 +134,7 @@ export default function AwsAnalyzerPage({
   const [isCopying, setIsCopying] = useState(false);
   const [isVerifying, setIsVerifying] = useState(true);
   const [verificationResult, setVerificationResult] = useState(null);
+  const [submitError, setSubmitError] = useState('');
 
   const rawNarrative = formData.refinedNarrative || formData.narrative || '';
   const translatedNarrative = useDynamicText(rawNarrative);
@@ -210,10 +217,10 @@ export default function AwsAnalyzerPage({
     runInAppVerification();
   }, [runInAppVerification]);
 
-  const copySummaryText = async () => {
+  const copyTextToClipboard = async (text) => {
     try {
       if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(awsSummaryText);
+        await navigator.clipboard.writeText(text);
         return true;
       }
     } catch {
@@ -222,7 +229,7 @@ export default function AwsAnalyzerPage({
 
     try {
       const textarea = document.createElement('textarea');
-      textarea.value = awsSummaryText;
+      textarea.value = text;
       textarea.setAttribute('readonly', '');
       textarea.style.position = 'fixed';
       textarea.style.opacity = '0';
@@ -237,19 +244,41 @@ export default function AwsAnalyzerPage({
   };
 
   const handleCopyForAws = async () => {
-    await copySummaryText();
+    await copyTextToClipboard(awsSummaryText);
     setIsCopying(true);
     setTimeout(() => setIsCopying(false), 2200);
     showToast(t('toastAwsSummaryCopied'), 'success', 3200);
   };
 
   const handleOpenLivePartyRock = () => {
-    copySummaryText();
+    copyTextToClipboard(awsSummaryText);
     setIsCopying(true);
     setTimeout(() => setIsCopying(false), 2200);
     showToast(t('awsVerifierAutoCopiedOpen'), 'success', 3400);
   };
 
+  const handleDirectSubmit = async () => {
+    if (!onFinalize || formData.trackingResult?.trackingId) return;
+    setSubmitError('');
+    try {
+      await onFinalize();
+    } catch (err) {
+      setSubmitError(
+        err?.rejectionReason || err?.message || t('toastValidationInvalidComplaint')
+      );
+    }
+  };
+
+  const handleCopyTrackingId = async () => {
+    const id = formData.trackingResult?.trackingId;
+    if (!id) return;
+    if (await copyTextToClipboard(id)) {
+      showToast(t('toastCopied'), 'success', 2200);
+    }
+  };
+
+  const trackingResult = formData.trackingResult;
+  const isSubmitted = Boolean(trackingResult?.trackingId);
   const BackIcon = currentLanguage.rtl ? ArrowRight : ArrowLeft;
   const severityLevel = verificationResult?.severity?.level || 'Medium';
 
@@ -575,6 +604,84 @@ export default function AwsAnalyzerPage({
         </div>
       </section>
 
+      {/* Submission Status Card / Ready-to-Submit Callout */}
+      {isSubmitted ? (
+        <section className="rounded-2xl border border-emerald-300/80 dark:border-[#34D399]/40 bg-emerald-50/80 dark:bg-emerald-950/30 p-4 sm:p-5 shadow-sm space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#059669] dark:bg-[#34D399] text-white dark:text-[#0B1120]">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-900/70 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
+                    {t('firSubmittedBadge')}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    {t('currentStatusLabel')}: <strong>{trackingResult.status || 'Submitted'}</strong>
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 mt-1">
+                  {t('step4SubmittedBannerDesc')}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-[#111827] px-3.5 py-2">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                {t('trackingIdLabel')}:
+              </span>
+              <span className="font-mono text-sm sm:text-base font-bold text-[#059669] dark:text-[#34D399]">
+                {trackingResult.trackingId}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyTrackingId}
+                aria-label={t('copyTrackingIdBtn')}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] hover:border-[#059669] px-2 py-1 text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] transition-colors"
+              >
+                <Copy className="h-3 w-3" aria-hidden="true" />
+                <span>{t('copyTrackingIdBtn')}</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              {t('step4SubmitReadyTitle')}
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+              {t('step4SubmitReadyDesc')}
+            </p>
+          </div>
+        </section>
+      )}
+
+      {submitError && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/40 p-4 flex items-start justify-between gap-3 text-xs sm:text-sm text-rose-800 dark:text-rose-200"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertTriangle className="h-5 w-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="font-bold">{t('validationBannerTitle')}</p>
+              <p className="mt-0.5 leading-relaxed">{submitError}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSubmitError('')}
+            aria-label={t('closeBtn')}
+            className="p-1 rounded-lg text-rose-500 hover:text-rose-800 dark:hover:text-rose-200 shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       {/* Footer Controls */}
       <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
         <button
@@ -586,14 +693,46 @@ export default function AwsAnalyzerPage({
           <span>{t('backToFirDraftBtn')}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onNewComplaint}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
-        >
-          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          <span>{t('startNewComplaintBtn')}</span>
-        </button>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={onNewComplaint}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] hover:border-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            <span>{t('startNewComplaintBtn')}</span>
+          </button>
+
+          {isSubmitted ? (
+            <button
+              type="button"
+              onClick={() => onTrackId?.(trackingResult.trackingId)}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#059669] hover:bg-emerald-700 dark:bg-[#34D399] dark:text-[#0B1120] dark:hover:bg-emerald-300 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <span>{t('trackLiveStatusBtn')}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isFinalizing}
+              onClick={handleDirectSubmit}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#059669] hover:bg-emerald-700 dark:bg-[#34D399] dark:text-[#0B1120] dark:hover:bg-emerald-300 disabled:opacity-60 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors"
+            >
+              {isFinalizing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>{t('submittingFirBtn')}</span>
+                </>
+              ) : (
+                <>
+                  <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('submitFirBtn')}</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

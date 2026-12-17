@@ -727,50 +727,44 @@ def _local_semantic_guardrail(text, detected_lang):
 _DUMMY_ADDRESS_WORDS = {
     "home", "house", "ghar", "abc", "abcd", "asdf", "asdfgh", "qwerty", "xyz",
     "test", "testing", "sample", "none", "nothing", "na", "unknown", "address",
-    "india", "city", "town", "village", "place", "street", "lane", "road", "area",
+    "nil", "null", "fake", "demo",
 }
 
 
 def validate_meaningful_address(address_str="", field_label="Address"):
     raw = str(address_str or "").strip()
     if not raw:
-        return False, f"{field_label} is required. Enter locality/landmark and city/area."
+        return False, f"{field_label} is required."
 
     meaningful_chars = [
         ch for ch in raw
         if unicodedata.category(ch)[0] in ("L", "M", "N")
     ]
-    if len(meaningful_chars) < 12:
+    if len(meaningful_chars) < 2:
         return (
             False,
-            f"{field_label} is too short (minimum 12 characters required, including locality/landmark and city/area).",
+            f"{field_label} must be at least 2 characters (e.g. a village, town, or landmark).",
         )
 
     words = [tok for tok in _tokenize_multilingual(raw) if _word_has_letter(tok)]
-    if len(words) < 2:
+    if len(words) < 1:
         return (
             False,
-            f"{field_label} must include at least 2 meaningful words (locality/landmark and city/area).",
+            f"{field_label} must include at least one valid place or town name.",
         )
 
     compact = re.sub(r"\s+", "", raw.lower())
     if re.search(r"(.)\1{4,}", compact) or any(pat in compact for pat in _KEYBOARD_MASH_PATTERNS):
         return (
             False,
-            f"{field_label} appears invalid or random text. Enter a real street, landmark, or city.",
+            f"{field_label} appears invalid. Please enter a real village, town, street, or landmark.",
         )
 
     non_dummy_words = [w for w in words if w.lower() not in _DUMMY_ADDRESS_WORDS]
-    if not non_dummy_words or len({w.lower() for w in words}) < 2:
+    if not non_dummy_words:
         return (
             False,
-            f"{field_label} cannot be dummy text like 'home', 'abc', or 'asdf'. Enter locality and city/area.",
-        )
-
-    if _has_gibberish_latin_mash(words):
-        return (
-            False,
-            f"{field_label} contains unreadable gibberish. Please enter a readable address.",
+            f"{field_label} cannot be placeholder text like 'home', 'abc', or 'asdf'.",
         )
 
     return True, ""

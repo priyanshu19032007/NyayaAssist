@@ -178,38 +178,63 @@ async def reverse_geocode_location(
 
     payload = resp.json()
     addr = payload.get("address") or {}
+    road = addr.get("road") or addr.get("pedestrian") or addr.get("footway") or ""
+    hamlet = addr.get("hamlet") or addr.get("isolated_dwelling") or ""
+    locality = (
+        addr.get("neighbourhood")
+        or addr.get("suburb")
+        or addr.get("residential")
+        or addr.get("quarter")
+        or ""
+    )
+    village = addr.get("village") or ""
+    town = addr.get("town") or ""
+    city = addr.get("city") or addr.get("municipality") or ""
+    sub_district = addr.get("subdistrict") or addr.get("county") or addr.get("city_district") or ""
+    district = addr.get("state_district") or addr.get("district") or addr.get("county") or ""
+    state = addr.get("state") or ""
+    postcode = addr.get("postcode") or ""
+
     parts = [
         addr.get("house_number"),
-        addr.get("road") or addr.get("pedestrian") or addr.get("footway"),
-        addr.get("neighbourhood") or addr.get("suburb") or addr.get("city_district") or addr.get("quarter"),
-        addr.get("city") or addr.get("town") or addr.get("village") or addr.get("county"),
-        addr.get("state_district") if not (addr.get("city") or addr.get("town")) else None,
-        addr.get("state"),
-        addr.get("postcode"),
+        road,
+        hamlet,
+        locality,
+        village or town or city,
+        sub_district if sub_district and sub_district != district else None,
+        district,
+        state,
+        postcode,
     ]
     cleaned_parts = []
+    seen_lower = set()
     for p in parts:
         val = str(p or "").strip()
-        if val and val not in cleaned_parts:
+        if val and val.lower() not in seen_lower:
+            seen_lower.add(val.lower())
             cleaned_parts.append(val)
 
     formatted = ", ".join(cleaned_parts) or str(payload.get("display_name") or "").strip()
     if not formatted:
-        raise HTTPException(status_code=404, detail="No readable street address found for this GPS pin.")
+        raise HTTPException(status_code=404, detail="No readable location found for these GPS coordinates.")
 
     return {
         "ok": True,
         "lat": lat,
         "lon": lon,
+        "provider": "nominatim",
         "formattedAddress": formatted,
         "displayName": payload.get("display_name", formatted),
         "components": {
-            "road": addr.get("road") or "",
-            "locality": addr.get("neighbourhood") or addr.get("suburb") or "",
-            "city": addr.get("city") or addr.get("town") or addr.get("village") or "",
-            "district": addr.get("state_district") or addr.get("county") or "",
-            "state": addr.get("state") or "",
-            "postcode": addr.get("postcode") or "",
+            "road": road,
+            "locality": locality or hamlet,
+            "village": village or hamlet,
+            "town": town,
+            "subDistrict": sub_district,
+            "city": city or town or village or hamlet,
+            "district": district,
+            "state": state,
+            "postcode": postcode,
         },
     }
 
@@ -515,7 +540,7 @@ def finalize(
 
     # Enforce meaningful address on location & residential address if provided
     location_str = str(form_data.get("location") or "").strip()
-    addr_ok, addr_reason = validate_meaningful_address(location_str, "Place / Incident Address")
+    addr_ok, addr_reason = validate_meaningful_address(location_str, "Place / Landmark")
     if not addr_ok:
         return JSONResponse(
             status_code=422,

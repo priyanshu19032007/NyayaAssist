@@ -10,6 +10,7 @@ import {
   Loader2,
   Mail,
   Phone,
+  RefreshCw,
   Search,
   Shield,
   ShieldCheck,
@@ -38,6 +39,8 @@ const URGENCY_BADGE_CLASSES = {
 };
 
 const STATUS_BADGE_CLASSES = {
+  Pending:
+    'bg-slate-100 text-slate-700 border-slate-200 dark:bg-neutral-900 dark:text-neutral-300 dark:border-neutral-700',
   Submitted:
     'bg-slate-100 text-slate-700 border-slate-200 dark:bg-neutral-900 dark:text-neutral-300 dark:border-neutral-700',
   'Under Review':
@@ -147,7 +150,7 @@ export default function TriageDashboard({ showToast, registerBackHandler }) {
     const total = complaints.length;
     const highUrgency = complaints.filter((c) => c.urgency === 'High').length;
     const pendingVerification = complaints.filter(
-      (c) => c.status === 'Submitted'
+      (c) => c.status === 'Submitted' || c.status === 'Pending'
     ).length;
     const underInvestigation = complaints.filter(
       (c) => c.status === 'Under Investigation'
@@ -251,17 +254,34 @@ export default function TriageDashboard({ showToast, registerBackHandler }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsAlertsOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-[#EA580C] dark:hover:border-[#FB923C] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] shadow-sm transition-colors"
-        >
-          <Bell className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
-          <span>Alerts Log</span>
-          <span className="rounded-full bg-orange-100 dark:bg-orange-950/70 px-2 py-0.5 text-[11px] font-bold text-[#EA580C] dark:text-[#FB923C]">
-            {alerts.length}
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={loadData}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-[#1D4ED8] px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] shadow-sm disabled:opacity-60 transition-colors"
+          >
+            <RefreshCw
+              className={`h-4 w-4 text-[#1D4ED8] dark:text-blue-400 ${
+                isLoading ? 'animate-spin' : ''
+              }`}
+              aria-hidden="true"
+            />
+            <span>Refresh</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsAlertsOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-[#EA580C] dark:hover:border-[#FB923C] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] shadow-sm transition-colors"
+          >
+            <Bell className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
+            <span>Alerts Log</span>
+            <span className="rounded-full bg-orange-100 dark:bg-orange-950/70 px-2 py-0.5 text-[11px] font-bold text-[#EA580C] dark:text-[#FB923C]">
+              {alerts.length}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Top KPI Strip (4 compact cards) */}

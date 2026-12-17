@@ -73,6 +73,8 @@ async function fetchJsonWithTimeout(url, options = {}) {
 
 export function sortComplaintsByPriority(list = []) {
   return [...list].sort((a, b) => {
+    const demoDiff = (a.isDemo ? 1 : 0) - (b.isDemo ? 1 : 0);
+    if (demoDiff !== 0) return demoDiff;
     const weightDiff =
       (URGENCY_WEIGHT[b.urgency] || 0) - (URGENCY_WEIGHT[a.urgency] || 0);
     if (weightDiff !== 0) return weightDiff;

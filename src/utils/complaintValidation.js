@@ -187,8 +187,8 @@ function hasIncidentSignal(text) {
 
 const DUMMY_ADDRESS_WORDS = new Set([
   'home', 'house', 'ghar', 'abc', 'abcd', 'asdf', 'asdfgh', 'qwerty', 'xyz',
-  'test', 'testing', 'sample', 'none', 'nothing', 'na', 'unknown', 'address',
-  'india', 'city', 'town', 'village', 'place', 'street', 'lane', 'road', 'area',
+  'test', 'testing', 'sample', 'none', 'nothing', 'na', 'n/a', 'unknown', 'address',
+  'nil', 'null', 'fake', 'demo',
 ]);
 
 export function validateMeaningfulAddress(addressStr = '', fieldLabel = 'Address') {
@@ -196,23 +196,23 @@ export function validateMeaningfulAddress(addressStr = '', fieldLabel = 'Address
   if (!raw) {
     return {
       isValid: false,
-      reason: `${fieldLabel} is required. Enter locality/landmark and city/area.`,
+      reason: `${fieldLabel} is required.`,
     };
   }
 
   const meaningful = raw.match(/[\p{L}\p{M}\p{N}]/gu) || [];
-  if (meaningful.length < 12) {
+  if (meaningful.length < 2) {
     return {
       isValid: false,
-      reason: `${fieldLabel} is too short (minimum 12 characters with locality/landmark and city/area).`,
+      reason: `${fieldLabel} must be at least 2 characters (e.g. a village, town, or landmark).`,
     };
   }
 
   const words = tokenizeMultilingual(raw).filter((tok) => /\p{L}/u.test(tok));
-  if (words.length < 2) {
+  if (words.length < 1) {
     return {
       isValid: false,
-      reason: `${fieldLabel} must contain at least 2 meaningful words (locality/landmark and city/area).`,
+      reason: `${fieldLabel} must include at least one valid place or town name.`,
     };
   }
 
@@ -220,22 +220,15 @@ export function validateMeaningfulAddress(addressStr = '', fieldLabel = 'Address
   if (/(.)\1{4,}/u.test(compact) || KEYBOARD_MASH_PATTERNS.some((p) => compact.includes(p))) {
     return {
       isValid: false,
-      reason: `${fieldLabel} contains invalid characters. Please enter a real street, landmark, or city.`,
+      reason: `${fieldLabel} appears invalid. Please enter a real village, town, street, or landmark.`,
     };
   }
 
   const nonDummy = words.filter((w) => !DUMMY_ADDRESS_WORDS.has(w.toLowerCase()));
-  if (nonDummy.length === 0 || new Set(words.map((w) => w.toLowerCase())).size < 2) {
+  if (nonDummy.length === 0) {
     return {
       isValid: false,
-      reason: `${fieldLabel} cannot be dummy text like "home", "abc", or "asdf". Enter locality and city.`,
-    };
-  }
-
-  if (hasGibberishLatinMash(words)) {
-    return {
-      isValid: false,
-      reason: `${fieldLabel} looks like unreadable text. Please enter a valid locality and city.`,
+      reason: `${fieldLabel} cannot be placeholder text like "home", "abc", or "asdf".`,
     };
   }
 
