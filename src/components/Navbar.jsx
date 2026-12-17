@@ -117,7 +117,7 @@ export default function Navbar({
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handleClickOutside);
     document.addEventListener('keydown', handleEscape);
     if (isLangOpen) {
       setTimeout(() => {
@@ -126,7 +126,7 @@ export default function Navbar({
     }
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
   }, [isLangOpen, isNotifOpen]);
@@ -159,7 +159,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="no-print border-b border-slate-200/90 dark:border-neutral-800 bg-white/95 dark:bg-black/95 backdrop-blur-md transition-colors duration-300">
+    <header className="no-print relative z-[100] border-b border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-black transition-colors duration-300">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         <div className="flex min-h-[52px] sm:min-h-[64px] flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2.5 py-1.5 sm:py-2.5">
           {/* Brand Emblem + Title */}
@@ -242,7 +242,10 @@ export default function Navbar({
               <div className="relative" ref={notifRef}>
                 <button
                   type="button"
-                  onClick={() => setIsNotifOpen((prev) => !prev)}
+                  onClick={() => {
+                    setIsLangOpen(false);
+                    setIsNotifOpen((prev) => !prev);
+                  }}
                   aria-label={t('notifTitle')}
                   aria-expanded={isNotifOpen}
                   className="relative inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-slate-700 dark:text-neutral-200 hover:border-[#1D4ED8] dark:hover:border-blue-500 transition-colors"
@@ -256,22 +259,38 @@ export default function Navbar({
                 </button>
 
                 {isNotifOpen && (
-                  <div className="fixed left-3 right-3 top-14 sm:inset-auto sm:absolute sm:end-0 sm:top-full sm:mt-2 sm:w-80 max-w-[calc(100vw-24px)] rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl z-50 overflow-hidden animate-step-in">
-                    <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-100 dark:border-neutral-800">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400 truncate">
-                        {t('notifTitle')} ({unreadCount})
-                      </span>
-                      {unreadCount > 0 && onMarkAllNotificationsRead && (
-                        <button
-                          type="button"
-                          onClick={onMarkAllNotificationsRead}
-                          className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] dark:text-[#34D399] hover:underline"
-                        >
-                          <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{t('notifMarkAllRead')}</span>
-                        </button>
-                      )}
-                    </div>
+                  <>
+                    <div
+                      aria-hidden="true"
+                      onClick={() => setIsNotifOpen(false)}
+                      className="fixed inset-0 z-[90] bg-slate-900/40 dark:bg-black/70 sm:hidden"
+                    />
+                    <div className="fixed left-3 right-3 top-14 sm:inset-auto sm:absolute sm:end-0 sm:top-full sm:mt-2 sm:w-80 max-w-[calc(100vw-24px)] rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0B1120] shadow-2xl z-[110] overflow-hidden animate-step-in">
+                      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-100 dark:border-neutral-800">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400 truncate">
+                          {t('notifTitle')} ({unreadCount})
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {unreadCount > 0 && onMarkAllNotificationsRead && (
+                            <button
+                              type="button"
+                              onClick={onMarkAllNotificationsRead}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] dark:text-[#34D399] hover:underline"
+                            >
+                              <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{t('notifMarkAllRead')}</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setIsNotifOpen(false)}
+                            aria-label={t('closeBtn')}
+                            className="sm:hidden p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-neutral-200"
+                          >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
 
                     <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-neutral-800">
                       {notifications.length === 0 ? (
@@ -330,7 +349,8 @@ export default function Navbar({
                         ))
                       )}
                     </div>
-                  </div>
+                    </div>
+                  </>
                 )}
               </div>
             )}
@@ -339,7 +359,10 @@ export default function Navbar({
             <div className="relative" ref={dropdownRef} data-tour="language-picker">
               <button
                 type="button"
-                onClick={() => setIsLangOpen((prev) => !prev)}
+                onClick={() => {
+                  setIsNotifOpen(false);
+                  setIsLangOpen((prev) => !prev);
+                }}
                 aria-expanded={isLangOpen}
                 aria-haspopup="listbox"
                 aria-label={t('langPickerTitle')}
@@ -363,7 +386,13 @@ export default function Navbar({
               </button>
 
               {isLangOpen && (
-                <div className="fixed left-3 right-3 top-14 sm:inset-auto sm:absolute sm:end-0 sm:top-full sm:mt-2 sm:w-80 max-w-[calc(100vw-24px)] rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl z-50 overflow-hidden animate-step-in">
+                <>
+                  <div
+                    aria-hidden="true"
+                    onClick={() => setIsLangOpen(false)}
+                    className="fixed inset-0 z-[90] bg-slate-900/40 dark:bg-black/70 sm:hidden"
+                  />
+                  <div className="fixed left-3 right-3 top-14 sm:inset-auto sm:absolute sm:end-0 sm:top-full sm:mt-2 sm:w-80 max-w-[calc(100vw-24px)] rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0B1120] shadow-2xl z-[110] overflow-hidden animate-step-in">
                   <div className="p-3 border-b border-slate-100 dark:border-neutral-800">
                     <div className="flex items-center justify-between mb-2">
                       <div>
@@ -451,7 +480,8 @@ export default function Navbar({
                       })
                     )}
                   </ul>
-                </div>
+                  </div>
+                </>
               )}
             </div>
 

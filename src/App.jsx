@@ -561,7 +561,7 @@ function AppShell() {
         </div>
       )}
 
-      <div className="no-print sticky top-0 z-40">
+      <div className="no-print sticky top-0 z-[100]">
         <Navbar
           currentUser={currentUser}
           activeView={activeView}
@@ -593,7 +593,7 @@ function AppShell() {
         />
 
         {showTopBackBar && (
-          <div className="border-b border-slate-200/80 dark:border-neutral-800 bg-white/90 dark:bg-black/90 backdrop-blur-md">
+          <div className="relative z-10 border-b border-slate-200/80 dark:border-neutral-800 bg-white/95 dark:bg-black/95">
             <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 h-10 sm:h-11 flex items-center justify-between gap-2 sm:gap-3">
               <button
                 type="button"
