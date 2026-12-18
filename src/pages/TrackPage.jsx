@@ -10,11 +10,13 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { INCIDENT_CATEGORIES } from '../data/bnsDatabase';
 import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
 import { useScrollReveal } from '../hooks/useScrollReveal';
-import { fetchMyComplaints, trackComplaint } from '../services/api';
+import { useToast } from '../components/Toast';
+import { fetchMyComplaints, softDeleteComplaint, trackComplaint } from '../services/api';
 
 const DEMO_TRACKING_ID = 'CMP-2026-00123';
 
@@ -63,13 +65,20 @@ function resolveStageIndex(result) {
   return 0;
 }
 
-export default function TrackPage({ currentUser, initialTrackingId = '', onFileNew }) {
+export default function TrackPage({
+  currentUser,
+  initialTrackingId = '',
+  onFileNew,
+  onComplaintDeleted,
+}) {
   const { t } = useLanguage();
+  const { showToast } = useToast();
   const { ref: cardRef, isRevealed } = useScrollReveal();
 
   const [query, setQuery] = useState(initialTrackingId || '');
   const [result, setResult] = useState(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [deletingId, setDeletingId] = useState('');
   const [myComplaints, setMyComplaints] = useState([]);
 
   const isAdmin = currentUser?.role === 'admin';
@@ -110,6 +119,44 @@ export default function TrackPage({ currentUser, initialTrackingId = '', onFileN
     e.preventDefault();
     runLookup(query);
   };
+
+  const handleDeleteComplaint = async (targetId) => {
+    const cleanedId = String(targetId || '').trim().toUpperCase();
+    if (!cleanedId || deletingId) return;
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(t('trackDeleteConfirm', { id: cleanedId }))
+    ) {
+      return;
+    }
+
+    setDeletingId(cleanedId);
+    try {
+      await softDeleteComplaint(cleanedId, currentUser);
+      setMyComplaints((prev) =>
+        prev.filter((item) => String(item.trackingId || '').toUpperCase() !== cleanedId)
+      );
+      if (String(result?.trackingId || '').toUpperCase() === cleanedId) {
+        setResult(null);
+        setQuery((prev) => (prev.trim().toUpperCase() === cleanedId ? '' : prev));
+      }
+      onComplaintDeleted?.(cleanedId);
+      showToast(t('trackDeleteSuccess', { id: cleanedId }), 'info', 3200);
+    } catch (err) {
+      showToast(err?.message || t('trackDeleteFailed'), 'warning', 3400);
+    } finally {
+      setDeletingId('');
+    }
+  };
+
+  const canCitizenDelete = Boolean(
+    result?.found &&
+      !isAdmin &&
+      !result?.isDeletedByUser &&
+      !result?.isDemo &&
+      result?.user_id !== 'demo-seed' &&
+      (!result?.user_id || !currentUser?.id || result.user_id === currentUser.id)
+  );
 
   const stageIndex = useMemo(() => resolveStageIndex(result), [result]);
   const translatedStation = useDynamicText(result?.policeStation || '');
@@ -209,19 +256,47 @@ export default function TrackPage({ currentUser, initialTrackingId = '', onFileN
               <span className="text-xs text-slate-500 dark:text-slate-400 ms-1">
                 {t('trackRecentHeading')}:
               </span>
-              {myComplaints.slice(0, 6).map((item) => (
-                <button
-                  key={item.trackingId}
-                  type="button"
-                  onClick={() => runLookup(item.trackingId)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-black hover:border-[#059669] px-3 py-1 text-xs font-mono font-semibold text-slate-700 dark:text-neutral-200 transition-colors"
-                >
-                  <span>{item.trackingId}</span>
-                  <span className="font-sans text-[10px] text-[#059669] dark:text-[#34D399]">
-                    ({item.status})
-                  </span>
-                </button>
-              ))}
+              {myComplaints.slice(0, 6).map((item) => {
+                const canDeleteItem = Boolean(
+                  !isAdmin &&
+                    !item.isDemo &&
+                    !item.isDeletedByUser &&
+                    item.user_id !== 'demo-seed'
+                );
+                return (
+                  <div
+                    key={item.trackingId}
+                    className="inline-flex items-center rounded-full border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-black hover:border-[#059669] transition-colors overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => runLookup(item.trackingId)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-mono font-semibold text-slate-700 dark:text-neutral-200"
+                    >
+                      <span>{item.trackingId}</span>
+                      <span className="font-sans text-[10px] text-[#059669] dark:text-[#34D399]">
+                        ({item.status})
+                      </span>
+                    </button>
+                    {canDeleteItem && (
+                      <button
+                        type="button"
+                        disabled={deletingId === item.trackingId}
+                        onClick={() => handleDeleteComplaint(item.trackingId)}
+                        aria-label={`${t('trackDeleteBtn')} ${item.trackingId}`}
+                        title={t('trackDeleteBtn')}
+                        className="inline-flex items-center justify-center pe-2.5 ps-1 py-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-50 transition-colors"
+                      >
+                        {deletingId === item.trackingId ? (
+                          <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -247,18 +322,46 @@ export default function TrackPage({ currentUser, initialTrackingId = '', onFileN
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{activeStageStatusText}</span>
                 </span>
+                {result.isDeletedByUser && (
+                  <span className="inline-flex items-center rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900 px-3 py-1 text-xs font-bold text-rose-700 dark:text-rose-300">
+                    {t('trackDeletedByUserBadge')}
+                  </span>
+                )}
               </div>
             </div>
 
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] hover:bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors"
-            >
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              <span>{t('trackShareWhatsappBtn')}</span>
-            </a>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              {canCitizenDelete && (
+                <button
+                  type="button"
+                  disabled={deletingId === result.trackingId}
+                  onClick={() => handleDeleteComplaint(result.trackingId)}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 disabled:opacity-60 px-4 py-2.5 text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-300 shadow-sm transition-colors"
+                >
+                  {deletingId === result.trackingId ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <span>{t('trackDeletingBtn')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      <span>{t('trackDeleteBtn')}</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] hover:bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <span>{t('trackShareWhatsappBtn')}</span>
+              </a>
+            </div>
           </div>
 
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">

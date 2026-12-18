@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Copy,
   ExternalLink,
@@ -55,12 +56,10 @@ const HELPLINES = [
 ];
 
 const SEVERITY_BADGE_MAP = {
-  High: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-900/70',
-  Medium:
-    'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900/70',
-  Low: 'bg-emerald-100 text-[#059669] border-emerald-200 dark:bg-emerald-950/60 dark:text-[#34D399] dark:border-emerald-900/70',
-  Invalid:
-    'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800',
+  High: 'bg-rose-100/80 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+  Medium: 'bg-amber-100/80 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+  Low: 'bg-emerald-100/80 text-[#059669] dark:bg-emerald-950/60 dark:text-[#34D399]',
+  Invalid: 'bg-rose-100/80 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300',
 };
 
 function buildVerificationSignature(formData, lang) {
@@ -141,35 +140,33 @@ function VerifiedSectionItem({ section, t }) {
   const summary = useDynamicText(section.legalSummary || section.applicability || '');
 
   return (
-    <div className="rounded-lg bg-slate-50/80 dark:bg-[#0B1120]/70 border border-slate-200/70 dark:border-[#1E293B] p-2.5 space-y-0.5">
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-          <span className="inline-flex items-center rounded bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 text-[11px] font-bold text-[#1D4ED8] dark:text-blue-300">
-            {t('bnsSecFullPrefix')} {section.bnsSection || section.bns}
-          </span>
-          <span className="text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
-            {title || section.title}
-          </span>
-        </div>
-
+    <div className="rounded-lg bg-slate-50/70 dark:bg-[#0B1120]/50 px-3 py-2 space-y-0.5">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
+        <span className="inline-flex items-center rounded bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 text-[11px] font-bold text-[#1D4ED8] dark:text-blue-300 shrink-0">
+          {t('bnsSecFullPrefix')} {section.bnsSection || section.bns}
+        </span>
+        <span className="text-slate-400 dark:text-slate-500 text-xs" aria-hidden="true">
+          —
+        </span>
+        <span className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
+          {title || section.title}
+        </span>
         <span
-          className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+          title={section.cognizable ? t('bnsDirectFirLabel') : t('bnsNonCognizableShort')}
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold shrink-0 ${
             section.cognizable
               ? 'bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-[#34D399]'
-              : 'bg-slate-100 text-slate-700 dark:bg-neutral-900 dark:text-slate-300'
+              : 'bg-slate-200/70 text-slate-700 dark:bg-neutral-800 dark:text-slate-300'
           }`}
         >
-          {section.cognizable ? t('bnsDirectFirLabel') : t('bnsNonCognizableShort')}
+          {section.cognizable ? t('bnsDirectFirShort') : t('bnsNonCognizableShort')}
         </span>
       </div>
 
       {(ipc || summary) && (
-        <p
-          title={summary || ipc}
-          className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2"
-        >
+        <p className="text-xs text-slate-600 dark:text-slate-400 leading-snug">
           {ipc ? (
-            <span className="font-medium text-slate-600 dark:text-slate-300">
+            <span className="font-medium text-slate-700 dark:text-slate-300">
               {t('bnsIpcLegacyLabel')}: {ipc}
             </span>
           ) : null}
@@ -206,6 +203,7 @@ export default function AwsAnalyzerPage({
   const [isVerifying, setIsVerifying] = useState(
     () => !readSessionVerification(verificationSignature)
   );
+  const [showWhyNote, setShowWhyNote] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
   const latestVerifyInputsRef = useRef({
@@ -239,6 +237,9 @@ export default function AwsAnalyzerPage({
 
   const rawNarrative = resolvedFields.detailedStatement;
   const translatedNarrative = useDynamicText(rawNarrative);
+  const legalValidityStatusText = useDynamicText(verificationResult?.legal_validity?.status || '');
+  const legalValiditySummaryText = useDynamicText(verificationResult?.legal_validity?.summary || '');
+  const severityRationaleText = useDynamicText(verificationResult?.severity?.rationale || '');
 
   const categoryMeta = useMemo(
     () => INCIDENT_CATEGORIES.find((c) => c.id === formData.category) || INCIDENT_CATEGORIES[5],
@@ -501,14 +502,19 @@ export default function AwsAnalyzerPage({
     verificationResult?.required_documents ||
     formData.requiredDocuments ||
     getRequiredDocumentsForCategory(formData.category);
+  const missingDetailsList = Array.isArray(verificationResult?.missing_details)
+    ? verificationResult.missing_details
+    : [];
+  const checklistDocsList = Array.isArray(checklistDocs) ? checklistDocs : [];
+  const totalChecklistItems = missingDetailsList.length + checklistDocsList.length;
 
   return (
     <div className="space-y-3">
       <section
         data-tour="aws-verify"
-        className="rounded-xl sm:rounded-2xl border border-slate-200/80 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-3 sm:p-4 shadow-sm space-y-3 transition-colors duration-300"
+        className="rounded-xl sm:rounded-2xl border border-slate-200/80 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 sm:p-5 shadow-sm space-y-3.5 transition-colors duration-300"
       >
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pb-2.5 border-b border-slate-100 dark:border-[#1E293B]">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-[#1E293B]">
           <div>
             <h1 className="text-base sm:text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
               {t('awsVerifierTitle')}
@@ -545,39 +551,7 @@ export default function AwsAnalyzerPage({
           </div>
         </div>
 
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <ClipboardCheck
-                className="h-4 w-4 text-[#1D4ED8] dark:text-blue-400 shrink-0"
-                aria-hidden="true"
-              />
-              <h2 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                {t('awsVerifierPanelTitle')}
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {verificationResult?.detected_language && (
-                <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-[#0B1120] px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                  {t('awsVerifierDetectedLangLabel')}: {verificationResult.detected_language}
-                </span>
-              )}
-              <button
-                type="button"
-                disabled={isVerifying}
-                onClick={() => runInAppVerification({ force: true })}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0B1120] hover:border-[#1D4ED8] px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-400 disabled:opacity-60 transition-colors"
-              >
-                <RefreshCw
-                  className={`h-3 w-3 ${isVerifying ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-                <span>{t('awsVerifierReverifyBtn')}</span>
-              </button>
-            </div>
-          </div>
-
+        <div className="space-y-3">
           {isVerifying && !verificationResult ? (
             <div className="py-5 flex flex-col items-center justify-center gap-2 text-center">
               <Loader2 className="h-6 w-6 animate-spin text-[#1D4ED8]" aria-hidden="true" />
@@ -586,11 +560,11 @@ export default function AwsAnalyzerPage({
               </p>
             </div>
           ) : verificationResult ? (
-            <div className="space-y-2.5">
+            <div className="space-y-3.5">
               {!verificationResult.is_valid_complaint && verificationResult.rejection_reason && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-2.5 flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200"
+                  className="rounded-lg bg-rose-50 dark:bg-rose-950/40 px-3 py-2 flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200"
                 >
                   <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
                   <p className="leading-snug">
@@ -599,71 +573,133 @@ export default function AwsAnalyzerPage({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                <div className="rounded-lg bg-slate-50/80 dark:bg-[#0B1120]/70 border border-slate-200/60 dark:border-[#1E293B] p-2.5 space-y-0.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      {t('awsVerifierValidityLabel')}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        verificationResult.legal_validity?.zero_fir_eligible
-                          ? 'bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-[#34D399]'
-                          : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
-                      }`}
-                    >
-                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                      <span>
-                        <DynamicTextSpan
-                          text={verificationResult.legal_validity?.status || ''}
-                        />
-                      </span>
-                    </span>
-                  </div>
-                  <p
-                    title={verificationResult.legal_validity?.summary || ''}
-                    className="text-xs text-slate-600 dark:text-slate-300 leading-snug line-clamp-2"
-                  >
-                    <DynamicTextSpan text={verificationResult.legal_validity?.summary || ''} />
-                  </p>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <ClipboardCheck
+                    className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {t('awsVerifierPanelTitle')}
+                  </h2>
                 </div>
 
-                <div className="rounded-lg bg-slate-50/80 dark:bg-[#0B1120]/70 border border-slate-200/60 dark:border-[#1E293B] p-2.5 space-y-0.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      {t('awsVerifierSeverityLabel')}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-                        SEVERITY_BADGE_MAP[severityLevel] || SEVERITY_BADGE_MAP.Medium
-                      }`}
-                    >
-                      <ShieldAlert className="h-3 w-3" aria-hidden="true" />
-                      <span>{severityLevel}</span>
-                    </span>
-                  </div>
-                  <p
-                    title={verificationResult.severity?.rationale || ''}
-                    className="text-xs text-slate-600 dark:text-slate-300 leading-snug line-clamp-2"
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg bg-slate-50/80 dark:bg-[#0B1120]/60 px-2.5 py-1.5 text-xs">
+                  <span
+                    title={legalValiditySummaryText || t('awsVerifierValidityLabel')}
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      verificationResult.legal_validity?.zero_fir_eligible
+                        ? 'bg-emerald-100/75 text-[#059669] dark:bg-emerald-950/60 dark:text-[#34D399]'
+                        : 'bg-amber-100/75 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                    }`}
                   >
-                    <DynamicTextSpan text={verificationResult.severity?.rationale || ''} />
-                  </p>
+                    <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{legalValidityStatusText}</span>
+                  </span>
+
+                  <span className="text-slate-300 dark:text-slate-600 select-none" aria-hidden="true">
+                    •
+                  </span>
+
+                  <span
+                    title={severityRationaleText || t('awsVerifierSeverityLabel')}
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      SEVERITY_BADGE_MAP[severityLevel] || SEVERITY_BADGE_MAP.Medium
+                    }`}
+                  >
+                    <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{t('awsVerifierSeverityShort', { level: severityLevel })}</span>
+                  </span>
+
+                  {verificationResult?.detected_language && (
+                    <>
+                      <span className="text-slate-300 dark:text-slate-600 select-none" aria-hidden="true">
+                        •
+                      </span>
+                      <span
+                        title={`${t('awsVerifierDetectedLangLabel')}: ${verificationResult.detected_language}`}
+                        className="text-[11px] font-medium text-slate-600 dark:text-slate-300"
+                      >
+                        {verificationResult.detected_language}
+                      </span>
+                    </>
+                  )}
+
+                  <span className="text-slate-300 dark:text-slate-600 select-none" aria-hidden="true">
+                    •
+                  </span>
+
+                  <button
+                    type="button"
+                    disabled={isVerifying}
+                    onClick={() => runInAppVerification({ force: true })}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline disabled:opacity-60 transition-colors"
+                  >
+                    <RefreshCw
+                      className={`h-3 w-3 ${isVerifying ? 'animate-spin' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>{t('awsVerifierReverifyBtn')}</span>
+                  </button>
+
+                  {(legalValiditySummaryText || severityRationaleText) && (
+                    <>
+                      <span className="text-slate-300 dark:text-slate-600 select-none" aria-hidden="true">
+                        •
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowWhyNote((prev) => !prev)}
+                        aria-expanded={showWhyNote}
+                        className="inline-flex items-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+                      >
+                        <span>{t('awsVerifierWhyBtn')}</span>
+                        <ChevronDown
+                          className={`h-3 w-3 transition-transform duration-200 ${
+                            showWhyNote ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </>
+                  )}
                 </div>
+
+                {showWhyNote && (legalValiditySummaryText || severityRationaleText) && (
+                  <div className="rounded-lg bg-slate-50/60 dark:bg-[#0B1120]/40 px-3 py-2 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                    {legalValiditySummaryText && (
+                      <p className="leading-snug">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">
+                          {t('awsVerifierValidityLabel')}:
+                        </span>{' '}
+                        {legalValiditySummaryText}
+                      </p>
+                    )}
+                    {severityRationaleText && (
+                      <p className="leading-snug">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">
+                          {t('awsVerifierSeverityLabel')}:
+                        </span>{' '}
+                        {severityRationaleText}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
-              <div className="space-y-1.5">
-                <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="space-y-2">
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t('awsVerifierSectionsLabel')} ({normalizedVerifiedSections.length})
                 </h3>
                 {normalizedVerifiedSections.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-amber-300 dark:border-amber-800/70 bg-amber-50/60 dark:bg-amber-950/30 p-2.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                  <p className="rounded-lg border border-dashed border-amber-300 dark:border-amber-800/70 bg-amber-50/60 dark:bg-amber-950/30 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300">
                     <DynamicTextSpan
                       text={verificationResult.classificationLabel || PENDING_CLASSIFICATION_LABEL}
                     />
                   </p>
                 ) : (
                   <>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <div className="space-y-1.5">
                       {normalizedVerifiedSections.map((sec, idx) => (
                         <VerifiedSectionItem
                           key={`${sec.id || sec.bnsSection || idx}`}
@@ -674,7 +710,7 @@ export default function AwsAnalyzerPage({
                     </div>
 
                     {onUpdateForm && (
-                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                         <button
                           type="button"
                           onClick={handleApplyVerifiedSections}
@@ -684,7 +720,7 @@ export default function AwsAnalyzerPage({
                           <span>{t('awsApplyBnsBtn')}</span>
                         </button>
                         {areVerifiedApplied && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] dark:text-[#34D399]">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#059669] dark:text-[#34D399]">
                             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{t('awsAppliedBnsBadge')}</span>
                           </span>
@@ -695,40 +731,60 @@ export default function AwsAnalyzerPage({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                <div className="rounded-lg bg-slate-50/80 dark:bg-[#0B1120]/70 border border-slate-200/60 dark:border-[#1E293B] p-2.5 space-y-1">
-                  <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    {t('awsVerifierMissingLabel')}
-                  </h3>
-                  {(verificationResult.missing_details || []).length === 0 ? (
-                    <p className="text-xs font-medium text-[#059669] dark:text-[#34D399] flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{t('awsVerifierAllComplete')}</span>
-                    </p>
-                  ) : (
-                    <ul className="space-y-0.5 text-xs text-slate-600 dark:text-slate-300 list-disc ps-4">
-                      {verificationResult.missing_details.map((item, idx) => (
+              <details className="group border-t border-slate-100 dark:border-[#1E293B] pt-2.5">
+                <summary className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#0B1120]/50 hover:text-[#1D4ED8] dark:hover:text-blue-400 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden transition-colors">
+                  <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <ClipboardCheck
+                      className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {totalChecklistItems === 1
+                        ? t('awsVerifierChecklistToggleLabelSingle')
+                        : t('awsVerifierChecklistToggleLabel', { count: totalChecklistItems })}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className="h-4 w-4 text-slate-400 shrink-0 transition-transform duration-200 group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2.5 px-2">
+                  <div className="space-y-1.5">
+                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {t('awsVerifierMissingLabel')}
+                    </h3>
+                    {missingDetailsList.length === 0 ? (
+                      <p className="text-xs font-medium text-[#059669] dark:text-[#34D399] flex items-center gap-1.5">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{t('awsVerifierAllComplete')}</span>
+                      </p>
+                    ) : (
+                      <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300 list-disc ps-4">
+                        {missingDetailsList.map((item, idx) => (
+                          <li key={idx} className="leading-snug">
+                            <DynamicTextSpan text={item} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {t('docsChecklistTitle')}
+                    </h3>
+                    <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300 list-disc ps-4">
+                      {checklistDocsList.map((doc, idx) => (
                         <li key={idx} className="leading-snug">
-                          <DynamicTextSpan text={item} />
+                          <DynamicTextSpan text={doc} />
                         </li>
                       ))}
                     </ul>
-                  )}
+                  </div>
                 </div>
-
-                <div className="rounded-lg bg-slate-50/80 dark:bg-[#0B1120]/70 border border-slate-200/60 dark:border-[#1E293B] p-2.5 space-y-1">
-                  <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    {t('docsChecklistTitle')}
-                  </h3>
-                  <ul className="space-y-0.5 text-xs text-slate-600 dark:text-slate-300 list-disc ps-4">
-                    {checklistDocs.map((doc, idx) => (
-                      <li key={idx} className="leading-snug">
-                        <DynamicTextSpan text={doc} />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+              </details>
             </div>
           ) : null}
         </div>

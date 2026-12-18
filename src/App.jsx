@@ -238,7 +238,10 @@ function AppShell() {
 
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const notificationsRef = useRef([]);
   const prevUnreadRef = useRef(0);
+  const notifMutationSeqRef = useRef(0);
+  const lastNotifReadAtRef = useRef(0);
   const detailBackHandlerRef = useRef(null);
 
   const [isTourOpen, setIsTourOpen] = useState(() => {
@@ -258,35 +261,104 @@ function AppShell() {
   }, []);
 
   const refreshNotifications = useCallback(
-    async ({ announceNew = false } = {}) => {
+    async ({ announceNew = false, isBackgroundPoll = false } = {}) => {
       if (!currentUser) return;
-      const res = await fetchNotifications();
-      const items = res.notifications || [];
-      const count = res.unreadCount || 0;
-      setNotifications(items);
-      setUnreadCount(count);
+      if (isBackgroundPoll && Date.now() - lastNotifReadAtRef.current < 5000) {
+        return;
+      }
+      const seqAtStart = notifMutationSeqRef.current;
+      try {
+        const res = await fetchNotifications();
+        if (seqAtStart !== notifMutationSeqRef.current || res?.ok === false) {
+          return;
+        }
+        const items = res.notifications || [];
+        const count =
+          typeof res.unreadCount === 'number'
+            ? res.unreadCount
+            : items.filter((n) => !n.is_read).length;
+        notificationsRef.current = items;
+        setNotifications(items);
+        setUnreadCount(count);
 
-      if (announceNew && count > prevUnreadRef.current && items.length > 0) {
-        const newest = items.find((n) => !n.is_read) || items[0];
-        if (newest) {
-          showToast(`${newest.title}: ${newest.message}`, 'info', 4500);
-          if (
-            typeof window !== 'undefined' &&
-            'Notification' in window &&
-            window.Notification.permission === 'granted'
-          ) {
-            try {
-              new window.Notification(newest.title, { body: newest.message });
-            } catch {
-              void 0;
+        if (announceNew && count > prevUnreadRef.current && items.length > 0) {
+          const newest = items.find((n) => !n.is_read) || items[0];
+          if (newest) {
+            showToast(`${newest.title}: ${newest.message}`, 'info', 4500);
+            if (
+              typeof window !== 'undefined' &&
+              'Notification' in window &&
+              window.Notification.permission === 'granted'
+            ) {
+              try {
+                new window.Notification(newest.title, { body: newest.message });
+              } catch {
+                void 0;
+              }
             }
           }
         }
+        prevUnreadRef.current = count;
+      } catch {
+        return;
       }
-      prevUnreadRef.current = count;
     },
     [currentUser, showToast]
   );
+
+  const handleMarkNotificationRead = useCallback(
+    async (id) => {
+      if (!id) return;
+      notifMutationSeqRef.current += 1;
+      lastNotifReadAtRef.current = Date.now();
+      try {
+        const res = await markNotificationAsRead(id);
+        notifMutationSeqRef.current += 1;
+        lastNotifReadAtRef.current = Date.now();
+        const nextItems = notificationsRef.current.map((n) =>
+          n.id === id ? { ...n, is_read: true } : n
+        );
+        const nextUnread =
+          typeof res?.unreadCount === 'number'
+            ? res.unreadCount
+            : nextItems.filter((n) => !n.is_read).length;
+        notificationsRef.current = nextItems;
+        setNotifications(nextItems);
+        setUnreadCount(nextUnread);
+        prevUnreadRef.current = nextUnread;
+      } catch (err) {
+        showToast(
+          err?.message || 'Unable to mark notification as read.',
+          'warning',
+          3000
+        );
+      }
+    },
+    [showToast]
+  );
+
+  const handleMarkAllNotificationsRead = useCallback(async () => {
+    notifMutationSeqRef.current += 1;
+    lastNotifReadAtRef.current = Date.now();
+    try {
+      await markAllNotificationsAsRead();
+      notifMutationSeqRef.current += 1;
+      lastNotifReadAtRef.current = Date.now();
+      const nextItems = notificationsRef.current.map((n) =>
+        n.is_read ? n : { ...n, is_read: true }
+      );
+      notificationsRef.current = nextItems;
+      setNotifications(nextItems);
+      setUnreadCount(0);
+      prevUnreadRef.current = 0;
+    } catch (err) {
+      showToast(
+        err?.message || 'Unable to mark all notifications as read.',
+        'warning',
+        3000
+      );
+    }
+  }, [showToast]);
 
   const sessionSnapshotRef = useRef(null);
 
@@ -354,7 +426,9 @@ function AppShell() {
   }, []);
 
   useEffect(() => {
+    notifMutationSeqRef.current += 1;
     if (!currentUser) {
+      notificationsRef.current = [];
       setNotifications([]);
       setUnreadCount(0);
       prevUnreadRef.current = 0;
@@ -363,10 +437,13 @@ function AppShell() {
 
     refreshNotifications({ announceNew: false });
     const intervalId = setInterval(() => {
-      refreshNotifications({ announceNew: true });
+      refreshNotifications({ announceNew: true, isBackgroundPoll: true });
     }, 25000);
 
-    return () => clearInterval(intervalId);
+    return () => {
+      notifMutationSeqRef.current += 1;
+      clearInterval(intervalId);
+    };
   }, [currentUser, refreshNotifications]);
 
   const navigateWithHistory = useCallback((view, step = 1) => {
@@ -817,14 +894,8 @@ function AppShell() {
           isSwitchingDemoRole={isSwitchingDemoRole}
           notifications={notifications}
           unreadCount={unreadCount}
-          onMarkNotificationRead={async (id) => {
-            await markNotificationAsRead(id);
-            refreshNotifications({ announceNew: false });
-          }}
-          onMarkAllNotificationsRead={async () => {
-            await markAllNotificationsAsRead();
-            refreshNotifications({ announceNew: false });
-          }}
+          onMarkNotificationRead={handleMarkNotificationRead}
+          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
           onOpenNotificationComplaint={(complaintId) => {
             handleOpenTrackWithId(complaintId);
           }}
@@ -935,6 +1006,11 @@ function AppShell() {
                   onFileNew={() => {
                     setActiveView('file');
                     scrollPageToTop();
+                  }}
+                  onComplaintDeleted={(deletedId) => {
+                    setTrackPrefillId((prev) =>
+                      String(prev || '').trim().toUpperCase() === deletedId ? '' : prev
+                    );
                   }}
                 />
               </div>

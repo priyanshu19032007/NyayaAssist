@@ -327,28 +327,40 @@ export function appendDemoOfflineNotification(entry) {
   }
 }
 
+function isAdminNotificationEntry(entry) {
+  return entry?.user_id === 'admin' || entry?.user_id === 'demo-sho-01';
+}
+
 export async function fetchNotifications() {
   const current = getStoredUser();
   if (current?.demoOffline) {
-    const items = readDemoNotifications();
+    const isAdmin = current.role === 'admin';
+    const items = readDemoNotifications().filter((n) =>
+      isAdmin ? isAdminNotificationEntry(n) : !isAdminNotificationEntry(n)
+    );
     const unreadCount = items.filter((n) => !n.is_read).length;
-    return { notifications: items, unreadCount };
+    return { ok: true, notifications: items, unreadCount };
   }
 
   const token = getAuthToken();
-  if (!token) return { notifications: [], unreadCount: 0 };
+  if (!token) return { ok: true, notifications: [], unreadCount: 0 };
 
   const response = await fetch(`${API_BASE}/api/notifications`, {
     method: 'GET',
     headers: getAuthHeaders(),
+    cache: 'no-store',
   });
   if (!response.ok) {
-    return { notifications: [], unreadCount: 0 };
+    return { ok: false, notifications: [], unreadCount: 0 };
   }
-  return response.json();
+  const data = await response.json();
+  return { ok: true, ...data };
 }
 
 export async function markNotificationAsRead(notificationId) {
+  if (!notificationId) {
+    throw new Error('Notification ID is required.');
+  }
   if (isOfflineDemoSession()) {
     const next = readDemoNotifications().map((n) =>
       n.id === notificationId ? { ...n, is_read: true } : n
@@ -358,7 +370,7 @@ export async function markNotificationAsRead(notificationId) {
     } catch {
       void 0;
     }
-    return { ok: true, id: notificationId };
+    return { ok: true, id: notificationId, is_read: true };
   }
 
   const response = await fetch(
@@ -366,6 +378,7 @@ export async function markNotificationAsRead(notificationId) {
     {
       method: 'PATCH',
       headers: getAuthHeaders(),
+      cache: 'no-store',
     }
   );
   if (!response.ok) {
@@ -375,19 +388,27 @@ export async function markNotificationAsRead(notificationId) {
 }
 
 export async function markAllNotificationsAsRead() {
+  const current = getStoredUser();
   if (isOfflineDemoSession()) {
-    const next = readDemoNotifications().map((n) => ({ ...n, is_read: true }));
+    const isAdmin = current?.role === 'admin';
+    const next = readDemoNotifications().map((n) => {
+      const belongsToCurrentRole = isAdmin
+        ? isAdminNotificationEntry(n)
+        : !isAdminNotificationEntry(n);
+      return belongsToCurrentRole ? { ...n, is_read: true } : n;
+    });
     try {
       localStorage.setItem(DEMO_NOTIFS_STORAGE_KEY, JSON.stringify(next));
     } catch {
       void 0;
     }
-    return { ok: true };
+    return { ok: true, unreadCount: 0 };
   }
 
   const response = await fetch(`${API_BASE}/api/notifications/read-all`, {
     method: 'PATCH',
     headers: getAuthHeaders(),
+    cache: 'no-store',
   });
   if (!response.ok) {
     throw await parseErrorMessage(response, 'Unable to mark all notifications as read.');

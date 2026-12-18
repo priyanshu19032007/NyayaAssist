@@ -318,6 +318,10 @@ def _normalize_complaint_record(raw_data, status_override=None):
     data["lastUpdated"] = updated
     data["createdAt"] = created
     data["submittedAt"] = created
+    is_deleted = bool(data.get("isDeletedByUser") or data.get("deleted_by_user"))
+    data["isDeletedByUser"] = is_deleted
+    data["deleted_by_user"] = is_deleted
+    data["deletedAt"] = str(data.get("deletedAt") or data.get("deleted_at") or "")
     if "currentStageIndex" not in data:
         lower = status.lower()
         if any(k in lower for k in ("investigation", "action taken", "verified")):
@@ -331,7 +335,7 @@ def _normalize_complaint_record(raw_data, status_override=None):
 
 def _seed_defaults_if_empty():
     try:
-        existing = list_complaints()
+        existing = list_complaints(include_deleted=True)
         if not existing:
             for item in SEED_DEMO_COMPLAINTS:
                 save_complaint(item)
@@ -593,9 +597,12 @@ def save_complaint(complaint_data):
                         """,
                         (tracking_id, Jsonb(normalized), status),
                     )
+                connection.commit()
             return {"success": True}
-        except Exception:
-            pass
+        except Exception as err:
+            logger.warning("Failed to save complaint in PostgreSQL: %s", type(err).__name__)
+            if _ACTIVE_BACKEND == "postgres":
+                raise
 
     with _get_sqlite_connection() as conn:
         conn.execute(
@@ -652,7 +659,7 @@ def get_complaint(tracking_id):
     return _normalize_complaint_record(parsed, status_override=row["status"])
 
 
-def list_complaints(user_id=None):
+def list_complaints(user_id=None, include_deleted=False):
     rows_data = None
     if get_storage_backend() == "postgres":
         try:
@@ -683,6 +690,9 @@ def list_complaints(user_id=None):
 
     if user_id is not None:
         rows_data = [c for c in rows_data if c.get("user_id") == user_id]
+
+    if not include_deleted:
+        rows_data = [c for c in rows_data if not c.get("isDeletedByUser")]
 
     rows_data.sort(
         key=lambda c: (
@@ -732,6 +742,27 @@ def update_complaint_record(tracking_id, patch):
 
     save_complaint(merged)
     return merged
+
+
+def soft_delete_complaint_record(tracking_id, deleted_by_user_id=None):
+    existing = get_complaint(tracking_id)
+    if existing is None:
+        return None
+
+    now = datetime.now(timezone.utc).isoformat()
+    merged = {
+        **existing,
+        "isDeletedByUser": True,
+        "deleted_by_user": True,
+        "deletedAt": now,
+        "updatedAt": now,
+        "lastUpdated": now,
+    }
+    if deleted_by_user_id is not None:
+        merged["deletedByUserId"] = str(deleted_by_user_id)
+
+    save_complaint(merged)
+    return _normalize_complaint_record(merged)
 
 
 def delete_complaint_record(tracking_id):
@@ -1236,18 +1267,65 @@ def count_users():
         return int(row["cnt"] if row else 0)
 
 
-def create_notification(entry):
-    created_at = entry.get("created_at") or datetime.now(timezone.utc).isoformat()
-    payload = {
-        "id": entry["id"],
-        "user_id": str(entry["user_id"]),
-        "complaint_id": str(entry.get("complaint_id") or ""),
-        "event_type": str(entry["event_type"]),
-        "title": str(entry["title"]),
-        "message": str(entry["message"]),
-        "is_read": bool(entry.get("is_read", False)),
-        "created_at": created_at,
+def _normalize_user_ids(user_id):
+    if isinstance(user_id, (list, tuple, set)):
+        seen = []
+        for uid in user_id:
+            cleaned = str(uid or "").strip()
+            if cleaned and cleaned not in seen:
+                seen.append(cleaned)
+        return seen
+    cleaned = str(user_id or "").strip()
+    return [cleaned] if cleaned else []
+
+
+def _format_notification_dict(
+    notif_id,
+    user_id,
+    complaint_id,
+    event_type,
+    title,
+    message,
+    is_read,
+    created_at,
+):
+    cid = str(complaint_id or "")
+    etype = str(event_type or "")
+    ts = str(created_at or "")
+    return {
+        "id": notif_id,
+        "user_id": user_id,
+        "complaint_id": cid,
+        "tracking_id": cid,
+        "event_type": etype,
+        "type": etype,
+        "title": title,
+        "message": message,
+        "is_read": bool(is_read),
+        "created_at": ts,
+        "timestamp": ts,
     }
+
+
+def create_notification(entry):
+    created_at = (
+        entry.get("created_at")
+        or entry.get("timestamp")
+        or datetime.now(timezone.utc).isoformat()
+    )
+    complaint_id = str(entry.get("complaint_id") or entry.get("tracking_id") or "")
+    event_type = str(entry.get("event_type") or entry.get("type") or "INFO")
+    title = str(entry.get("title") or "Notification")
+    payload = _format_notification_dict(
+        notif_id=entry["id"],
+        user_id=str(entry["user_id"]),
+        complaint_id=complaint_id,
+        event_type=event_type,
+        title=title,
+        message=str(entry["message"]),
+        is_read=bool(entry.get("is_read", False)),
+        created_at=created_at,
+    )
 
     if get_storage_backend() == "postgres":
         try:
@@ -1270,9 +1348,12 @@ def create_notification(entry):
                             payload["created_at"],
                         ),
                     )
+                connection.commit()
             return payload
-        except Exception:
-            pass
+        except Exception as err:
+            logger.warning("Failed to insert notification in PostgreSQL: %s", type(err).__name__)
+            if _ACTIVE_BACKEND == "postgres":
+                raise
 
     with _get_sqlite_connection() as conn:
         conn.execute(
@@ -1297,6 +1378,10 @@ def create_notification(entry):
 
 
 def list_notifications(user_id, limit=50):
+    user_ids = _normalize_user_ids(user_id)
+    if not user_ids:
+        return []
+
     items = []
     if get_storage_backend() == "postgres":
         try:
@@ -1306,52 +1391,49 @@ def list_notifications(user_id, limit=50):
                         """
                         SELECT id, user_id, complaint_id, event_type, title, message, is_read, created_at
                         FROM notifications
-                        WHERE user_id = %s
+                        WHERE user_id = ANY(%s)
                         ORDER BY created_at DESC
                         LIMIT %s;
                         """,
-                        (user_id, limit),
+                        (user_ids, limit),
                     )
                     for row in cursor.fetchall():
                         items.append(
-                            {
-                                "id": row[0],
-                                "user_id": row[1],
-                                "complaint_id": row[2],
-                                "event_type": row[3],
-                                "title": row[4],
-                                "message": row[5],
-                                "is_read": bool(row[6]),
-                                "created_at": row[7],
-                            }
+                            _format_notification_dict(
+                                row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]
+                            )
                         )
             return items
-        except Exception:
+        except Exception as err:
+            logger.warning("Failed to list notifications in PostgreSQL: %s", type(err).__name__)
+            if _ACTIVE_BACKEND == "postgres":
+                raise
             items = []
 
+    placeholders = ", ".join("?" for _ in user_ids)
     with _get_sqlite_connection() as conn:
         rows = conn.execute(
-            """
+            f"""
             SELECT id, user_id, complaint_id, event_type, title, message, is_read, created_at
             FROM notifications
-            WHERE user_id = ?
+            WHERE user_id IN ({placeholders})
             ORDER BY created_at DESC
             LIMIT ?;
             """,
-            (user_id, limit),
+            (*user_ids, limit),
         ).fetchall()
     for row in rows:
         items.append(
-            {
-                "id": row["id"],
-                "user_id": row["user_id"],
-                "complaint_id": row["complaint_id"],
-                "event_type": row["event_type"],
-                "title": row["title"],
-                "message": row["message"],
-                "is_read": bool(row["is_read"]),
-                "created_at": row["created_at"],
-            }
+            _format_notification_dict(
+                row["id"],
+                row["user_id"],
+                row["complaint_id"],
+                row["event_type"],
+                row["title"],
+                row["message"],
+                row["is_read"],
+                row["created_at"],
+            )
         )
     return items
 
@@ -1371,18 +1453,13 @@ def get_notification_by_id(notification_id):
                     row = cursor.fetchone()
             if not row:
                 return None
-            return {
-                "id": row[0],
-                "user_id": row[1],
-                "complaint_id": row[2],
-                "event_type": row[3],
-                "title": row[4],
-                "message": row[5],
-                "is_read": bool(row[6]),
-                "created_at": row[7],
-            }
-        except Exception:
-            pass
+            return _format_notification_dict(
+                row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]
+            )
+        except Exception as err:
+            logger.warning("Failed to get notification in PostgreSQL: %s", type(err).__name__)
+            if _ACTIVE_BACKEND == "postgres":
+                raise
 
     with _get_sqlite_connection() as conn:
         row = conn.execute(
@@ -1394,57 +1471,82 @@ def get_notification_by_id(notification_id):
         ).fetchone()
     if not row:
         return None
-    return {
-        "id": row["id"],
-        "user_id": row["user_id"],
-        "complaint_id": row["complaint_id"],
-        "event_type": row["event_type"],
-        "title": row["title"],
-        "message": row["message"],
-        "is_read": bool(row["is_read"]),
-        "created_at": row["created_at"],
-    }
+    return _format_notification_dict(
+        row["id"],
+        row["user_id"],
+        row["complaint_id"],
+        row["event_type"],
+        row["title"],
+        row["message"],
+        row["is_read"],
+        row["created_at"],
+    )
 
 
 def mark_notification_read(notification_id):
+    cleaned_id = str(notification_id or "").strip()
+    if not cleaned_id:
+        return False
+
     if get_storage_backend() == "postgres":
         try:
             with get_neon_connection() as connection:
                 with connection.cursor() as cursor:
                     cursor.execute(
                         "UPDATE notifications SET is_read = TRUE WHERE id = %s;",
-                        (notification_id,),
+                        (cleaned_id,),
                     )
-                    return cursor.rowcount > 0
-        except Exception:
-            pass
+                    updated = cursor.rowcount > 0
+                connection.commit()
+                return updated
+        except Exception as err:
+            logger.warning("Failed to mark notification read in PostgreSQL: %s", type(err).__name__)
+            if _ACTIVE_BACKEND == "postgres":
+                raise
 
     with _get_sqlite_connection() as conn:
         cur = conn.execute(
             "UPDATE notifications SET is_read = 1 WHERE id = ?;",
-            (notification_id,),
+            (cleaned_id,),
         )
         conn.commit()
         return cur.rowcount > 0
 
 
 def mark_all_notifications_read(user_id):
+    user_ids = _normalize_user_ids(user_id)
+    if not user_ids:
+        return 0
+
     if get_storage_backend() == "postgres":
         try:
             with get_neon_connection() as connection:
                 with connection.cursor() as cursor:
                     cursor.execute(
-                        "UPDATE notifications SET is_read = TRUE WHERE user_id = %s;",
-                        (user_id,),
+                        """
+                        UPDATE notifications
+                        SET is_read = TRUE
+                        WHERE user_id = ANY(%s) AND COALESCE(is_read, FALSE) = FALSE;
+                        """,
+                        (user_ids,),
                     )
-                    return cursor.rowcount
-        except Exception:
-            pass
+                    updated_count = cursor.rowcount
+                connection.commit()
+                return updated_count
+        except Exception as err:
+            logger.warning("Failed to mark all notifications read in PostgreSQL: %s", type(err).__name__)
+            if _ACTIVE_BACKEND == "postgres":
+                raise
 
+    placeholders = ", ".join("?" for _ in user_ids)
     with _get_sqlite_connection() as conn:
         cur = conn.execute(
-            "UPDATE notifications SET is_read = 1 WHERE user_id = ?;",
-            (user_id,),
+            f"""
+            UPDATE notifications
+            SET is_read = 1
+            WHERE user_id IN ({placeholders}) AND COALESCE(is_read, 0) = 0;
+            """,
+            tuple(user_ids),
         )
         conn.commit()
         return cur.rowcount

@@ -46,6 +46,7 @@ from database.neon_db import (
     mark_notification_read,
     save_alert_log,
     save_complaint,
+    soft_delete_complaint_record,
     update_complaint_record,
 )
 from services.aadhaar_ocr_service import (
@@ -1037,7 +1038,9 @@ def finalize(
 def track(tracking_id: str, current_user: dict = Depends(get_current_user)):
     cleaned_id = _validate_tracking_id(tracking_id)
     complaint = get_complaint(cleaned_id)
-    if complaint is None:
+    if complaint is None or (
+        complaint.get("isDeletedByUser") and current_user.get("role") != "admin"
+    ):
         raise HTTPException(status_code=404, detail="Complaint not found")
 
     is_public_seed_demo = bool(complaint.get("isDemo") and complaint.get("user_id") == "demo-seed")
@@ -1066,8 +1069,8 @@ def track(tracking_id: str, current_user: dict = Depends(get_current_user)):
 @app.get("/api/complaints")
 def get_my_or_admin_complaints(current_user: dict = Depends(get_current_user)):
     if current_user.get("role") == "admin":
-        return list_complaints(user_id=None)
-    return list_complaints(user_id=current_user["sub"])
+        return list_complaints(user_id=None, include_deleted=True)
+    return list_complaints(user_id=current_user["sub"], include_deleted=False)
 
 
 @app.get("/api/admin/complaints")
@@ -1077,7 +1080,7 @@ def get_admin_complaints(
     q: str | None = Query(default=None, max_length=100),
     _admin: dict = Depends(require_admin),
 ):
-    items = list_complaints(user_id=None)
+    items = list_complaints(user_id=None, include_deleted=True)
     if status and status != "All":
         items = [c for c in items if c.get("status") == status]
     if severity and severity != "All":
@@ -1162,6 +1165,60 @@ def patch_complaint_status(
     }
 
 
+@app.patch("/api/complaints/{tracking_id}/soft-delete")
+def soft_delete_complaint_route(
+    tracking_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    cleaned_id = _validate_tracking_id(tracking_id)
+    complaint = get_complaint(cleaned_id)
+    if complaint is None or complaint.get("isDeletedByUser"):
+        raise HTTPException(status_code=404, detail="Complaint not found")
+
+    if complaint.get("user_id") != current_user.get("sub"):
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied: you can only delete your own complaint.",
+        )
+
+    updated = soft_delete_complaint_record(
+        cleaned_id,
+        deleted_by_user_id=current_user.get("sub"),
+    )
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+
+    citizen_name = str(
+        updated.get("citizenName")
+        or updated.get("complainantName")
+        or current_user.get("name")
+        or "Citizen"
+    ).strip()
+    timestamp = updated.get("deletedAt") or datetime.now(timezone.utc).isoformat()
+    admin_notification = create_notification(
+        {
+            "id": f"NOTIF-{uuid4().hex[:8].upper()}",
+            "user_id": "admin",
+            "complaint_id": cleaned_id,
+            "tracking_id": cleaned_id,
+            "event_type": "user_deleted",
+            "type": "user_deleted",
+            "title": f"Complaint Deleted ({cleaned_id})",
+            "message": f"{citizen_name} deleted his/her complaint ({cleaned_id}).",
+            "is_read": False,
+            "created_at": timestamp,
+            "timestamp": timestamp,
+        }
+    )
+
+    return {
+        "ok": True,
+        "deletedTrackingId": cleaned_id,
+        "isDeletedByUser": True,
+        "notification": admin_notification,
+    }
+
+
 @app.delete("/api/complaints/{tracking_id}")
 @app.delete("/api/admin/complaints/{tracking_id}")
 def delete_complaint_route(
@@ -1180,9 +1237,16 @@ def alerts_logs(_admin: dict = Depends(require_admin)):
     return get_alert_logs(limit=50)
 
 
+def _notification_target_ids(current_user: dict) -> list[str]:
+    sub = str(current_user.get("sub") or "").strip()
+    if current_user.get("role") == "admin":
+        return list(dict.fromkeys([uid for uid in ("admin", sub) if uid]))
+    return [sub] if sub else []
+
+
 @app.get("/api/notifications")
 def get_user_notifications(current_user: dict = Depends(get_current_user)):
-    items = list_notifications(current_user["sub"], limit=50)
+    items = list_notifications(_notification_target_ids(current_user), limit=50)
     unread_count = sum(1 for item in items if not item.get("is_read"))
     return {
         "notifications": items,
@@ -1192,8 +1256,8 @@ def get_user_notifications(current_user: dict = Depends(get_current_user)):
 
 @app.patch("/api/notifications/read-all")
 def read_all_notifications(current_user: dict = Depends(get_current_user)):
-    updated_count = mark_all_notifications_read(current_user["sub"])
-    return {"ok": True, "markedCount": updated_count}
+    updated_count = mark_all_notifications_read(_notification_target_ids(current_user))
+    return {"ok": True, "markedCount": updated_count, "unreadCount": 0}
 
 
 @app.patch("/api/notifications/{notification_id}/read")
@@ -1206,8 +1270,17 @@ def read_single_notification(
         raise HTTPException(status_code=404, detail="Notification not found")
     if notif.get("user_id") != current_user.get("sub") and current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Access denied: cannot modify another user's notification.")
-    mark_notification_read(notif["id"])
-    return {"ok": True, "id": notif["id"]}
+    marked = mark_notification_read(notif["id"])
+    if not marked:
+        raise HTTPException(status_code=500, detail="Failed to mark notification as read.")
+    items = list_notifications(_notification_target_ids(current_user), limit=50)
+    unread_count = sum(1 for item in items if not item.get("is_read"))
+    return {
+        "ok": True,
+        "id": notif["id"],
+        "is_read": True,
+        "unreadCount": unread_count,
+    }
 
 
 @app.post("/api/complaints/transcribe")

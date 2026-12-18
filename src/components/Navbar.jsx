@@ -333,9 +333,11 @@ export default function Navbar({
                                     if (!item.is_read && onMarkNotificationRead) {
                                       onMarkNotificationRead(item.id);
                                     }
-                                    if (item.complaint_id && onOpenNotificationComplaint) {
+                                    const targetComplaintId =
+                                      item.complaint_id || item.tracking_id;
+                                    if (targetComplaintId && onOpenNotificationComplaint) {
                                       setIsNotifOpen(false);
-                                      onOpenNotificationComplaint(item.complaint_id);
+                                      onOpenNotificationComplaint(targetComplaintId);
                                     }
                                   }}
                                   className="text-start flex-1 min-w-0"
@@ -350,14 +352,17 @@ export default function Navbar({
                                     {item.message}
                                   </p>
                                   <p className="text-[10px] text-slate-400 mt-1">
-                                    {formatNotifTime(item.created_at)}
+                                    {formatNotifTime(item.created_at || item.timestamp)}
                                   </p>
                                 </button>
 
                                 {!item.is_read && onMarkNotificationRead && (
                                   <button
                                     type="button"
-                                    onClick={() => onMarkNotificationRead(item.id)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onMarkNotificationRead(item.id);
+                                    }}
                                     className="shrink-0 text-[10px] font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline px-1.5 py-0.5 rounded"
                                   >
                                     {t('notifMarkRead')}

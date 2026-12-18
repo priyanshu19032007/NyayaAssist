@@ -17,6 +17,7 @@ import {
   API_BASE,
   appendDemoOfflineNotification,
   getAuthHeaders,
+  getStoredUser,
   isDemoSession,
   isOfflineDemoSession,
 } from './authService.js';
@@ -570,6 +571,7 @@ function saveOfflineFinalizedComplaint({ formData, firText, selectedSections, la
       'Complaint registered and saved in NyayaAssist. Awaiting verification by the concerned police station (Thane).',
     lastUpdated: timestamp,
     submittedAt: timestamp,
+    offlineOnly: true,
     bnsSections: selectedSections.map((s) => s.bnsSection || String(s)),
     narrativeSummary: (
       formData?.formalStatement ||
@@ -757,7 +759,7 @@ export async function finalizeComplaint({
 
 export async function fetchMyComplaints() {
   if (isOfflineDemoSession()) {
-    return Object.values(readStoredComplaints());
+    return Object.values(readStoredComplaints()).filter((c) => !c?.isDeletedByUser);
   }
   try {
     const data = await fetchWithTimeout(
@@ -771,6 +773,144 @@ export async function fetchMyComplaints() {
   }
 }
 
+function removeStoredComplaint(trackingId) {
+  if (typeof window === 'undefined' || !trackingId) return;
+  const normalizedId = String(trackingId).trim().toUpperCase();
+  const keys = [getTrackedStorageKey(), TRACKED_STORAGE_KEY, DEMO_TRACKED_STORAGE_KEY];
+  keys.forEach((key) => {
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+      let changed = false;
+      Object.keys(parsed).forEach((k) => {
+        if (String(k).toUpperCase() === normalizedId) {
+          delete parsed[k];
+          changed = true;
+        }
+      });
+      if (changed) {
+        sessionStorage.setItem(key, JSON.stringify(parsed));
+      }
+    } catch {
+      return;
+    }
+  });
+}
+
+function applyOfflineSoftDelete(trackingId, currentUser = null) {
+  const normalizedId = String(trackingId || '').trim().toUpperCase();
+  const now = new Date().toISOString();
+  const stored = readStoredComplaints();
+  const storedItem = Object.entries(stored).find(
+    ([k]) => String(k).toUpperCase() === normalizedId
+  )?.[1];
+
+  removeStoredComplaint(normalizedId);
+
+  const useDemoScope = isDemoSession();
+  const triageList = readTriageComplaints(useDemoScope);
+  let citizenName =
+    storedItem?.complainantName ||
+    storedItem?.citizenName ||
+    currentUser?.fullName ||
+    'Citizen';
+
+  let foundInTriage = false;
+  const nextTriage = triageList.map((item) => {
+    if (String(item.trackingId || '').toUpperCase() !== normalizedId) {
+      return item;
+    }
+    foundInTriage = true;
+    citizenName = item.citizenName || citizenName;
+    return {
+      ...item,
+      isDeletedByUser: true,
+      deleted_by_user: true,
+      deletedAt: now,
+      updatedAt: now,
+    };
+  });
+
+  if (!foundInTriage && storedItem) {
+    nextTriage.unshift({
+      trackingId: normalizedId,
+      isDemo: false,
+      isDeletedByUser: true,
+      deleted_by_user: true,
+      deletedAt: now,
+      citizenName,
+      phone: currentUser?.mobile || 'Not provided',
+      email: '',
+      language: 'en',
+      category: storedItem.category || 'other',
+      urgency: 'Medium',
+      status: storedItem.status || 'Submitted',
+      currentStageIndex: storedItem.currentStageIndex ?? 0,
+      bnsSections: [],
+      narrative: storedItem.narrativeSummary || '',
+      evidenceFiles: [],
+      policeStation: storedItem.policeStation || '',
+      latestNote: storedItem.officerNote || '',
+      createdAt: storedItem.submittedAt || now,
+      updatedAt: now,
+    });
+  }
+
+  writeTriageComplaints(nextTriage, useDemoScope);
+
+  appendDemoOfflineNotification({
+    id: `NOTIF-DEMO-${Date.now()}`,
+    user_id: 'admin',
+    complaint_id: normalizedId,
+    tracking_id: normalizedId,
+    event_type: 'user_deleted',
+    type: 'user_deleted',
+    title: `Complaint Deleted (${normalizedId})`,
+    message: `${citizenName} deleted his/her complaint (${normalizedId}).`,
+    is_read: false,
+    created_at: now,
+    timestamp: now,
+  });
+
+  return {
+    ok: true,
+    deletedTrackingId: normalizedId,
+    isDeletedByUser: true,
+    offlineMode: true,
+  };
+}
+
+export async function softDeleteComplaint(trackingId, currentUser = null) {
+  const normalizedId = String(trackingId || '').trim().toUpperCase();
+  if (!normalizedId) {
+    const err = new Error('Tracking ID is required.');
+    err.status = 400;
+    throw err;
+  }
+
+  if (isOfflineDemoSession()) {
+    return applyOfflineSoftDelete(normalizedId, currentUser);
+  }
+
+  const stored = readStoredComplaints();
+  const localMatch = Object.entries(stored).find(
+    ([k]) => String(k).toUpperCase() === normalizedId
+  )?.[1];
+  if (localMatch?.offlineOnly) {
+    return applyOfflineSoftDelete(normalizedId, currentUser);
+  }
+
+  const data = await fetchWithTimeout(
+    `${API_BASE}/api/complaints/${encodeURIComponent(normalizedId)}/soft-delete`,
+    { method: 'PATCH' },
+    STANDARD_TIMEOUT_MS
+  );
+  removeStoredComplaint(normalizedId);
+  return data;
+}
+
 export async function trackComplaint(trackingId) {
   const normalizedId = String(trackingId || '').trim().toUpperCase();
   if (!normalizedId) {
@@ -778,14 +918,15 @@ export async function trackComplaint(trackingId) {
   }
 
   if (isOfflineDemoSession()) {
+    const isAdmin = getStoredUser()?.role === 'admin';
     const stored = readStoredComplaints();
-    if (stored[normalizedId]) {
+    if (stored[normalizedId] && (!stored[normalizedId].isDeletedByUser || isAdmin)) {
       return { ...stored[normalizedId], found: true, offlineMode: true };
     }
     const demoItem = readTriageComplaints(true).find(
       (c) => String(c.trackingId || '').toUpperCase() === normalizedId
     );
-    if (demoItem) {
+    if (demoItem && (!demoItem.isDeletedByUser || isAdmin)) {
       return {
         ...demoItem,
         found: true,
@@ -832,10 +973,11 @@ export async function trackComplaint(trackingId) {
       };
     }
 
+    const isAdmin = getStoredUser()?.role === 'admin';
     const stored = readStoredComplaints();
     const localMatch = stored[normalizedId];
 
-    if (localMatch) {
+    if (localMatch && (!localMatch.isDeletedByUser || isAdmin)) {
       return {
         ...localMatch,
         found: true,
