@@ -13,7 +13,7 @@ const TOKEN_STORAGE_KEY = 'nyaya_auth_token_v1';
 const USER_STORAGE_KEY = 'nyaya_auth_user_v1';
 const DEMO_OFFLINE_USER_KEY = 'nyaya_demo_offline_user_v1';
 const DEMO_NOTIFS_STORAGE_KEY = 'nyaya_demo_notifications_v1';
-const DEMO_LOGIN_TIMEOUT_MS = 5000;
+const DEMO_LOGIN_TIMEOUT_MS = 15000;
 
 function buildOfflineDemoUser(role) {
   if (role === 'admin') {
@@ -58,24 +58,33 @@ function getAuthToken() {
 }
 
 export function getStoredUser() {
-  const demoOfflineRaw = readFromStorage(DEMO_OFFLINE_USER_KEY);
-  if (demoOfflineRaw) {
+  const token = getAuthToken();
+  const raw = readFromStorage(USER_STORAGE_KEY);
+  if (raw) {
     try {
-      return JSON.parse(demoOfflineRaw);
+      const parsed = JSON.parse(raw);
+      if (parsed && (token || !parsed.demoOffline)) {
+        return parsed;
+      }
     } catch {
-      return null;
+      void 0;
     }
   }
-  const raw = readFromStorage(USER_STORAGE_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
+  if (!token) {
+    const demoOfflineRaw = readFromStorage(DEMO_OFFLINE_USER_KEY);
+    if (demoOfflineRaw) {
+      try {
+        return JSON.parse(demoOfflineRaw);
+      } catch {
+        return null;
+      }
+    }
   }
+  return null;
 }
 
 export function isOfflineDemoSession() {
+  if (getAuthToken()) return false;
   return Boolean(getStoredUser()?.demoOffline);
 }
 
@@ -102,6 +111,8 @@ function setAuthSession({ accessToken, user, rememberMe = true }) {
 
     otherStorage.removeItem(TOKEN_STORAGE_KEY);
     otherStorage.removeItem(USER_STORAGE_KEY);
+    localStorage.removeItem(DEMO_OFFLINE_USER_KEY);
+    sessionStorage.removeItem(DEMO_OFFLINE_USER_KEY);
 
     if (accessToken) {
       targetStorage.setItem(TOKEN_STORAGE_KEY, accessToken);
@@ -232,8 +243,72 @@ export async function loginUnified({ loginId, password, rememberMe = true }) {
   return data;
 }
 
+export async function loginDemoOfficer() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DEMO_LOGIN_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${API_BASE}/api/auth/demo-officer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw await parseErrorMessage(
+        response,
+        'Unable to sign in as Demo SHO Officer.'
+      );
+    }
+    const data = await response.json();
+    const token = data?.accessToken || data?.token;
+    if (!token || !data?.user) {
+      throw new Error('Invalid demo officer response from server.');
+    }
+
+    const normalizedUser = {
+      ...data.user,
+      id: data.user.id || 'demo-sho-01',
+      userCode: data.user.userCode || data.user.badge_id || 'DEMO-SHO-01',
+      badge_id: data.user.badge_id || data.user.userCode || 'DEMO-SHO-01',
+      fullName: data.user.fullName || data.user.name || 'Demo SHO Officer',
+      name: data.user.name || data.user.fullName || 'Demo SHO Officer',
+      role: data.user.role === 'officer' ? 'admin' : data.user.role || 'admin',
+      isVerified: true,
+      isDemo: true,
+      demoOffline: false,
+    };
+
+    setAuthSession({
+      accessToken: token,
+      user: normalizedUser,
+      rememberMe: false,
+    });
+    return {
+      ...data,
+      accessToken: token,
+      token,
+      user: normalizedUser,
+      demoOffline: false,
+    };
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Backend server timed out while signing in as Demo SHO. Please try again.');
+    }
+    if (err instanceof TypeError) {
+      throw new Error('Backend server is unreachable. Please ensure the server is running and try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function loginDemoRole(role = 'citizen') {
-  const normalizedRole = role === 'admin' ? 'admin' : 'citizen';
+  if (role === 'admin' || role === 'officer') {
+    return loginDemoOfficer();
+  }
+
+  const normalizedRole = 'citizen';
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DEMO_LOGIN_TIMEOUT_MS);
 
@@ -248,21 +323,16 @@ export async function loginDemoRole(role = 'citizen') {
       throw new Error(`HTTP ${response.status}`);
     }
     const data = await response.json();
-    if (!data?.accessToken || !data?.user) {
+    const token = data?.accessToken || data?.token;
+    if (!token || !data?.user) {
       throw new Error('Invalid demo response');
     }
-    try {
-      localStorage.removeItem(DEMO_OFFLINE_USER_KEY);
-      sessionStorage.removeItem(DEMO_OFFLINE_USER_KEY);
-    } catch {
-      void 0;
-    }
     setAuthSession({
-      accessToken: data.accessToken,
+      accessToken: token,
       user: { ...data.user, isDemo: true, demoOffline: false },
       rememberMe: false,
     });
-    return { ...data, demoOffline: false };
+    return { ...data, accessToken: token, demoOffline: false };
   } catch {
     const demoUser = buildOfflineDemoUser(normalizedRole);
     if (typeof window !== 'undefined') {

@@ -537,11 +537,17 @@ function AppShell() {
         }));
       }
       showToast(
-        t('demoWelcomeToast', { name: res.user?.fullName || '' }),
+        t('demoWelcomeToast', { name: res.user?.fullName || res.user?.name || '' }),
         'info',
         2600
       );
       scrollPageToTop();
+    } catch (err) {
+      showToast(
+        err?.message || 'Unable to switch demo role. Please check backend connection.',
+        'warning',
+        4000
+      );
     } finally {
       setIsSwitchingDemoRole(false);
     }

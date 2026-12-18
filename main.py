@@ -214,7 +214,7 @@ class LoginRequest(BaseModel):
 
 
 class DemoLoginRequest(BaseModel):
-    role: Literal["citizen", "admin"]
+    role: Literal["citizen", "admin", "officer"]
 
 
 class ComplaintFormPayload(BaseModel):
@@ -637,6 +637,12 @@ def auth_login(request: Request, data: LoginRequest):
 def auth_demo_login(request: Request, data: DemoLoginRequest):
     enforce_rate_limit(request, "demo_login", max_requests=30, window_seconds=300, persistent=True)
     return authenticate_demo_role(data.role)
+
+
+@app.post("/api/auth/demo-officer")
+def auth_demo_officer(request: Request):
+    enforce_rate_limit(request, "demo_login", max_requests=30, window_seconds=300, persistent=True)
+    return authenticate_demo_role("admin")
 
 
 @app.get("/api/auth/me")

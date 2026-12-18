@@ -416,13 +416,16 @@ def require_admin(current_user: dict = Depends(get_current_user)):
         return current_user
     if sub == "demo-sho-01" and current_user.get("isDemo") is True:
         db_user = get_user_by_id("demo-sho-01")
-        if db_user and db_user.get("role") == "admin" and db_user.get("is_verified"):
+        if db_user is None:
+            return current_user
+        if db_user.get("role") == "admin" and db_user.get("is_verified"):
             return current_user
     raise HTTPException(status_code=403, detail="Admin privileges required.")
 
 
 def authenticate_demo_role(role: str):
-    if role == "admin":
+    normalized_role = "admin" if role in ("admin", "officer") else "citizen"
+    if normalized_role == "admin":
         seed_payload = {
             "id": "demo-sho-01",
             "user_code": "DEMO-SHO-01",
@@ -435,7 +438,10 @@ def authenticate_demo_role(role: str):
             "role": "admin",
             "is_verified": True,
         }
-        user_row = ensure_user_record_if_missing(seed_payload)
+        try:
+            user_row = ensure_user_record_if_missing(seed_payload) or seed_payload
+        except Exception:
+            user_row = seed_payload
         public_mobile = ""
     else:
         seed_payload = {
@@ -453,7 +459,7 @@ def authenticate_demo_role(role: str):
         user_row = ensure_user_record_if_missing(seed_payload)
         public_mobile = ""
 
-    user_role = "admin" if role == "admin" else "user"
+    user_role = "admin" if normalized_role == "admin" else "user"
     claims = {
         "sub": user_row["id"],
         "role": user_role,
@@ -465,12 +471,15 @@ def authenticate_demo_role(role: str):
     token = create_access_token(claims, expires_delta=timedelta(days=JWT_EXPIRY_DAYS_DEFAULT))
     return {
         "accessToken": token,
+        "token": token,
         "tokenType": "bearer",
         "user": {
             "id": user_row["id"],
             "userCode": user_row["user_code"],
+            "badge_id": user_row["user_code"],
             "mobile": public_mobile,
             "fullName": user_row["verified_name"],
+            "name": user_row["verified_name"],
             "verifiedDob": user_row["verified_dob"],
             "aadhaarLast4": user_row["aadhaar_last4"],
             "role": user_role,

@@ -97,7 +97,7 @@ function buildSyncErrorMessage({
     return (
       complaintsErr?.message ||
       alertsErr?.message ||
-      'Offline Demo session has no backend connection. Please sign out and log in again to load live records.'
+      'No active backend session token. Please sign out and log in again to load live records.'
     );
   }
 

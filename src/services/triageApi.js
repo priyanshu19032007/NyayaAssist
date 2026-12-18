@@ -159,8 +159,12 @@ function appendLocalAlert(alertEntry, useDemoScope = false) {
   return updated;
 }
 
+function hasRealAuthToken() {
+  return Boolean(getAuthHeaders()?.Authorization);
+}
+
 export function isOfflineDemoMode() {
-  return isOfflineDemoSession();
+  return !hasRealAuthToken() && isOfflineDemoSession();
 }
 
 export function getFallbackComplaints() {
@@ -177,10 +181,10 @@ async function fetchTriageResource({
   readOffline,
   extractData,
 }) {
-  if (isOfflineDemoSession()) {
+  if (!hasRealAuthToken() && isOfflineDemoSession()) {
     if (forceRefresh) {
       const err = new Error(
-        'Offline Demo session has no backend connection. Please sign out and log in again to load live records.'
+        'No active backend session token. Please sign out and log in again to load live records.'
       );
       err.isOfflineDemo = true;
       throw err;
@@ -302,7 +306,7 @@ export async function updateComplaintStatus(trackingId, payload) {
   };
   const useDemoScope = isDemoSession();
 
-  if (isOfflineDemoSession()) {
+  if (!hasRealAuthToken() && isOfflineDemoSession()) {
     return applyOfflineStatusUpdate(trackingId, body, true);
   }
 
@@ -355,7 +359,7 @@ export async function deleteComplaintRecord(trackingId) {
     return { ok: true, deletedTrackingId: trackingId, offlineMode: true };
   };
 
-  if (isOfflineDemoSession()) {
+  if (!hasRealAuthToken() && isOfflineDemoSession()) {
     return deleteLocal();
   }
 
