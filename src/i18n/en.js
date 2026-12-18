@@ -31,6 +31,15 @@ const en = {
   authLoggingInBtn: 'Signing in...',
   authLoginSubmitBtn: 'Sign In',
   authFirstTimeHint: 'First time here?',
+  demoQuickAccessLabel: 'Quick Demo Access',
+  demoCitizenBtn: 'Demo Citizen',
+  demoShoAdminBtn: 'Demo SHO Admin',
+  demoWelcomeToast: 'Signed in to Demo Mode as {name}',
+  demoOfflineToast: 'Server unreachable — using isolated local demo mode.',
+  demoUseSampleSpecimenBtn: 'Use Sample Specimen (Demo)',
+  demoSampleSpecimenLoadedToast: 'Sample specimen (Aarav Sharma) loaded. Verify OTP to test Aadhaar verification.',
+  switchToAdminBtn: 'Switch to SHO Admin',
+  switchToCitizenBtn: 'Switch to Citizen',
   authLoginRequiredError: 'Please enter both Login ID and Date of Birth.',
   authLoginFailedFallback: 'Invalid Login ID or Date of Birth.',
   authWelcomeToast: 'Welcome, {name}',
@@ -179,6 +188,8 @@ const en = {
     'Matched automatically as you write or speak. Tap × to remove or add another section below.',
   bnsNoMatchYet:
     'Start describing your incident above to see matching BNS 2023 legal sections.',
+  bnsCustomPendingHint:
+    'Pending AI / SHO / PartyRock legal classification (all BNS 1–358 cases supported).',
   bnsSectionPrefix: 'Sec',
   bnsSecFullPrefix: 'BNS Sec',
   bnsOldLabel: 'Old',
@@ -250,6 +261,7 @@ const en = {
   firFactCategory: 'Incident Category',
   firFactAccused: 'Suspect / Accused / Vehicle / ID Details',
   firAccusedUnknown: 'Unknown at present',
+  firFilingDateSuffix: 'Filing Date',
   firFactEvidence: 'Supporting Evidence Attached',
   firEvidenceCountText: '{count} digital file(s) attached',
   firAudioAttachedText: 'Voice statement recording attached',
@@ -312,6 +324,10 @@ const en = {
   awsVerifierAllComplete:
     'All key incident details are present. Your FIR draft is ready to submit.',
   awsVerifierDetectedLangLabel: 'Input Language',
+  awsApplyBnsBtn: 'Apply Verified BNS Section(s) to FIR Draft',
+  awsApplyBnsPlaceholder: 'e.g. 291, 125(a) or BNS 318(4)',
+  awsApplyBnsInvalidToast: 'Enter valid BNS 2023 section number(s) between 1 and 358 (e.g. 291, 125(a)).',
+  awsApplyBnsSuccessToast: 'Applied BNS {sections} to your FIR draft!',
   toastAwsSummaryCopied: 'Incident & BNS summary copied! Paste it into AWS PartyRock.',
   awsVerifierAutoCopiedOpen:
     'Incident & BNS summary copied! Opening AWS PartyRock in a new tab.',

@@ -5,10 +5,12 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  FileCheck,
   FileText,
   KeyRound,
   Loader2,
   Lock,
+  Shield,
   ShieldCheck,
   Smartphone,
   UploadCloud,
@@ -17,6 +19,7 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import { useToast } from '../components/Toast';
 import {
+  loginDemoRole,
   loginUnified,
   registerVerifiedCitizen,
   sendSignupOtp,
@@ -41,6 +44,56 @@ function isValidAadhaarFile(file) {
   return typeOk && extOk;
 }
 
+function createSampleSpecimenFile() {
+  return new Promise((resolve) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 680;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      resolve(null);
+      return;
+    }
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+
+    ctx.fillStyle = '#FEE2E2';
+    ctx.fillRect(16, 16, canvas.width - 32, 46);
+    ctx.fillStyle = '#B91C1C';
+    ctx.font = 'bold 20px Arial, sans-serif';
+    ctx.fillText('SAMPLE SPECIMEN - NOT A REAL ID', 145, 46);
+
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 22px Arial, sans-serif';
+    ctx.fillText('GOVERNMENT OF INDIA • UIDAI SPECIMEN', 40, 100);
+
+    ctx.font = '20px Arial, sans-serif';
+    ctx.fillText('Name: Aarav Sharma', 40, 155);
+    ctx.fillText('DOB: 15/08/1998', 40, 198);
+    ctx.fillText('Gender: Male', 40, 241);
+
+    ctx.fillStyle = '#F1F5F9';
+    ctx.fillRect(40, 272, 600, 86);
+    ctx.fillStyle = '#1E293B';
+    ctx.font = 'bold 22px Arial, sans-serif';
+    ctx.fillText('Redacted ID: XXXX-XXXX-5676', 60, 308);
+    ctx.font = '18px Arial, sans-serif';
+    ctx.fillText('Specimen Ref: 0000 1234 5676', 60, 340);
+
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        resolve(null);
+        return;
+      }
+      resolve(new File([blob], 'sample_specimen_aadhaar.png', { type: 'image/png' }));
+    }, 'image/png');
+  });
+}
+
 export default function AuthPage({
   mode = 'login',
   onModeChange,
@@ -54,6 +107,7 @@ export default function AuthPage({
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [demoLoadingRole, setDemoLoadingRole] = useState('');
   const [loginError, setLoginError] = useState('');
 
   const [fullName, setFullName] = useState('');
@@ -104,6 +158,39 @@ export default function AuthPage({
     } finally {
       setIsLoggingIn(false);
     }
+  };
+
+  const handleDemoLogin = async (role) => {
+    setLoginError('');
+    setDemoLoadingRole(role);
+    try {
+      const res = await loginDemoRole(role);
+      showToast(
+        res.demoOffline
+          ? t('demoOfflineToast')
+          : t('demoWelcomeToast', { name: res.user?.fullName || '' }),
+        res.demoOffline ? 'info' : 'success',
+        3000
+      );
+      onAuthSuccess(res.user);
+    } catch (err) {
+      setLoginError(err?.message || t('authLoginFailedFallback'));
+    } finally {
+      setDemoLoadingRole('');
+    }
+  };
+
+  const handleUseSampleSpecimen = async () => {
+    setRegisterError('');
+    const specimenFile = await createSampleSpecimenFile();
+    if (!specimenFile) {
+      setRegisterError(t('authAadhaarFileError'));
+      return;
+    }
+    setAadhaarFile(specimenFile);
+    if (!fullName.trim()) setFullName('Aarav Sharma');
+    if (!dob) setDob('1998-08-15');
+    showToast(t('demoSampleSpecimenLoadedToast'), 'info', 3400);
   };
 
   const handleSendOtp = async () => {
@@ -395,7 +482,7 @@ export default function AuthPage({
 
             <button
               type="submit"
-              disabled={isLoggingIn}
+              disabled={isLoggingIn || Boolean(demoLoadingRole)}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-60 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors"
             >
               {isLoggingIn ? (
@@ -411,7 +498,46 @@ export default function AuthPage({
               )}
             </button>
 
-            <p className="text-center text-xs text-slate-500 dark:text-neutral-400 pt-1">
+            <div className="space-y-2.5 pt-1">
+              <div className="relative flex items-center justify-center">
+                <div className="w-full border-t border-slate-200 dark:border-neutral-800" />
+                <span className="bg-white dark:bg-neutral-950 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-500 whitespace-nowrap">
+                  {t('demoQuickAccessLabel')}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={Boolean(demoLoadingRole) || isLoggingIn}
+                  onClick={() => handleDemoLogin('citizen')}
+                  className="min-w-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/90 dark:bg-black hover:border-[#1D4ED8] hover:bg-blue-50/70 dark:hover:bg-blue-950/40 disabled:opacity-60 px-2.5 py-2.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] transition-colors"
+                >
+                  {demoLoadingRole === 'citizen' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1D4ED8] shrink-0" aria-hidden="true" />
+                  ) : (
+                    <UserCheck className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="truncate">{t('demoCitizenBtn')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={Boolean(demoLoadingRole) || isLoggingIn}
+                  onClick={() => handleDemoLogin('admin')}
+                  className="min-w-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/90 dark:bg-black hover:border-[#EA580C] hover:bg-orange-50/70 dark:hover:bg-orange-950/30 disabled:opacity-60 px-2.5 py-2.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] transition-colors"
+                >
+                  {demoLoadingRole === 'admin' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#EA580C] shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Shield className="h-3.5 w-3.5 text-[#EA580C] dark:text-[#FB923C] shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="truncate">{t('demoShoAdminBtn')}</span>
+                </button>
+              </div>
+            </div>
+
+            <p className="text-center text-xs text-slate-500 dark:text-neutral-400 pt-0.5">
               {t('authFirstTimeHint')}{' '}
               <button
                 type="button"
@@ -549,9 +675,19 @@ export default function AuthPage({
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {t('authAadhaarUploadLabel')} *
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t('authAadhaarUploadLabel')} *
+                </span>
+                <button
+                  type="button"
+                  onClick={handleUseSampleSpecimen}
+                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/50 hover:border-[#1D4ED8] px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-300 transition-colors"
+                >
+                  <FileCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{t('demoUseSampleSpecimenBtn')}</span>
+                </button>
+              </div>
               <label className="cursor-pointer block rounded-xl border-2 border-dashed border-slate-300 dark:border-neutral-800 hover:border-[#1D4ED8] dark:hover:border-blue-500 bg-slate-50/70 dark:bg-black p-3.5 sm:p-4 text-center transition-colors">
                 <input
                   type="file"

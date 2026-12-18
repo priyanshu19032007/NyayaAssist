@@ -11,6 +11,38 @@ export const API_BASE =
 
 const TOKEN_STORAGE_KEY = 'nyaya_auth_token_v1';
 const USER_STORAGE_KEY = 'nyaya_auth_user_v1';
+const DEMO_OFFLINE_USER_KEY = 'nyaya_demo_offline_user_v1';
+const DEMO_NOTIFS_STORAGE_KEY = 'nyaya_demo_notifications_v1';
+const DEMO_LOGIN_TIMEOUT_MS = 5000;
+
+function buildOfflineDemoUser(role) {
+  if (role === 'admin') {
+    return {
+      id: 'demo-sho-01',
+      userCode: 'DEMO-SHO-01',
+      mobile: '',
+      fullName: 'Demo SHO Officer',
+      verifiedDob: '15/08/1990',
+      aadhaarLast4: '0002',
+      role: 'admin',
+      isVerified: true,
+      isDemo: true,
+      demoOffline: true,
+    };
+  }
+  return {
+    id: 'demo-citizen-01',
+    userCode: 'DEMO-CITIZEN-01',
+    mobile: '',
+    fullName: 'Aarav Sharma',
+    verifiedDob: '15/08/1998',
+    aadhaarLast4: '5676',
+    role: 'user',
+    isVerified: true,
+    isDemo: true,
+    demoOffline: true,
+  };
+}
 
 function readFromStorage(key) {
   if (typeof window === 'undefined') return '';
@@ -26,6 +58,14 @@ function getAuthToken() {
 }
 
 export function getStoredUser() {
+  const demoOfflineRaw = readFromStorage(DEMO_OFFLINE_USER_KEY);
+  if (demoOfflineRaw) {
+    try {
+      return JSON.parse(demoOfflineRaw);
+    } catch {
+      return null;
+    }
+  }
   const raw = readFromStorage(USER_STORAGE_KEY);
   if (!raw) return null;
   try {
@@ -33,6 +73,14 @@ export function getStoredUser() {
   } catch {
     return null;
   }
+}
+
+export function isOfflineDemoSession() {
+  return Boolean(getStoredUser()?.demoOffline);
+}
+
+export function isDemoSession() {
+  return Boolean(getStoredUser()?.isDemo);
 }
 
 function isTokenInLocalStorage() {
@@ -71,8 +119,10 @@ export function clearAuthSession() {
   try {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
+    localStorage.removeItem(DEMO_OFFLINE_USER_KEY);
     sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     sessionStorage.removeItem(USER_STORAGE_KEY);
+    sessionStorage.removeItem(DEMO_OFFLINE_USER_KEY);
   } catch {
     return;
   }
@@ -167,6 +217,12 @@ export async function loginUnified({ loginId, password, rememberMe = true }) {
   }
   const data = await response.json();
   if (data?.accessToken && data?.user) {
+    try {
+      localStorage.removeItem(DEMO_OFFLINE_USER_KEY);
+      sessionStorage.removeItem(DEMO_OFFLINE_USER_KEY);
+    } catch {
+      void 0;
+    }
     setAuthSession({
       accessToken: data.accessToken,
       user: data.user,
@@ -176,7 +232,60 @@ export async function loginUnified({ loginId, password, rememberMe = true }) {
   return data;
 }
 
+export async function loginDemoRole(role = 'citizen') {
+  const normalizedRole = role === 'admin' ? 'admin' : 'citizen';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DEMO_LOGIN_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${API_BASE}/api/auth/demo-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: normalizedRole }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const data = await response.json();
+    if (!data?.accessToken || !data?.user) {
+      throw new Error('Invalid demo response');
+    }
+    try {
+      localStorage.removeItem(DEMO_OFFLINE_USER_KEY);
+      sessionStorage.removeItem(DEMO_OFFLINE_USER_KEY);
+    } catch {
+      void 0;
+    }
+    setAuthSession({
+      accessToken: data.accessToken,
+      user: { ...data.user, isDemo: true, demoOffline: false },
+      rememberMe: false,
+    });
+    return { ...data, demoOffline: false };
+  } catch {
+    const demoUser = buildOfflineDemoUser(normalizedRole);
+    if (typeof window !== 'undefined') {
+      try {
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+        sessionStorage.removeItem(USER_STORAGE_KEY);
+        localStorage.setItem(DEMO_OFFLINE_USER_KEY, JSON.stringify(demoUser));
+      } catch {
+        void 0;
+      }
+    }
+    return { accessToken: '', user: demoUser, demoOffline: true };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function fetchCurrentUser() {
+  const stored = getStoredUser();
+  if (stored?.demoOffline) {
+    return stored;
+  }
+
   const token = getAuthToken();
   if (!token) return null;
 
@@ -400,7 +509,35 @@ export async function reverseGeocodeCoords(lat, lon) {
   throw new Error('Unable to resolve address from GPS coordinates.');
 }
 
+function readDemoNotifications() {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(DEMO_NOTIFS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function appendDemoOfflineNotification(entry) {
+  if (typeof window === 'undefined' || !entry) return;
+  const list = [entry, ...readDemoNotifications()].slice(0, 50);
+  try {
+    localStorage.setItem(DEMO_NOTIFS_STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    return;
+  }
+}
+
 export async function fetchNotifications() {
+  const current = getStoredUser();
+  if (current?.demoOffline) {
+    const items = readDemoNotifications();
+    const unreadCount = items.filter((n) => !n.is_read).length;
+    return { notifications: items, unreadCount };
+  }
+
   const token = getAuthToken();
   if (!token) return { notifications: [], unreadCount: 0 };
 
@@ -415,6 +552,18 @@ export async function fetchNotifications() {
 }
 
 export async function markNotificationAsRead(notificationId) {
+  if (isOfflineDemoSession()) {
+    const next = readDemoNotifications().map((n) =>
+      n.id === notificationId ? { ...n, is_read: true } : n
+    );
+    try {
+      localStorage.setItem(DEMO_NOTIFS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      void 0;
+    }
+    return { ok: true, id: notificationId };
+  }
+
   const response = await fetch(
     `${API_BASE}/api/notifications/${encodeURIComponent(notificationId)}/read`,
     {
@@ -429,6 +578,16 @@ export async function markNotificationAsRead(notificationId) {
 }
 
 export async function markAllNotificationsAsRead() {
+  if (isOfflineDemoSession()) {
+    const next = readDemoNotifications().map((n) => ({ ...n, is_read: true }));
+    try {
+      localStorage.setItem(DEMO_NOTIFS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      void 0;
+    }
+    return { ok: true };
+  }
+
   const response = await fetch(`${API_BASE}/api/notifications/read-all`, {
     method: 'PATCH',
     headers: getAuthHeaders(),

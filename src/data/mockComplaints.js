@@ -1,4 +1,5 @@
 const TRIAGE_STORAGE_KEY = 'nyaya_triage_complaints_v1';
+const DEMO_TRIAGE_STORAGE_KEY = 'nyaya_demo_triage_complaints_v1';
 
 const MOCK_COMPLAINTS = [
   {
@@ -148,14 +149,19 @@ const MOCK_COMPLAINTS = [
 
 const DEMO_TRACKING_IDS = new Set(MOCK_COMPLAINTS.map((c) => c.trackingId));
 
-export function readTriageComplaints() {
+function getTriageStorageKey(isDemoScope = false) {
+  return isDemoScope ? DEMO_TRIAGE_STORAGE_KEY : TRIAGE_STORAGE_KEY;
+}
+
+export function readTriageComplaints(isDemoScope = false) {
   if (typeof window === 'undefined') {
     return [...MOCK_COMPLAINTS];
   }
+  const key = getTriageStorageKey(isDemoScope);
   try {
-    const raw = localStorage.getItem(TRIAGE_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(MOCK_COMPLAINTS));
+      localStorage.setItem(key, JSON.stringify(MOCK_COMPLAINTS));
       return [...MOCK_COMPLAINTS];
     }
     const parsed = JSON.parse(raw);
@@ -164,17 +170,17 @@ export function readTriageComplaints() {
         DEMO_TRACKING_IDS.has(item?.trackingId) ? { ...item, isDemo: true } : item
       );
     }
-    localStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(MOCK_COMPLAINTS));
+    localStorage.setItem(key, JSON.stringify(MOCK_COMPLAINTS));
     return [...MOCK_COMPLAINTS];
   } catch {
     return [...MOCK_COMPLAINTS];
   }
 }
 
-export function writeTriageComplaints(list) {
+export function writeTriageComplaints(list, isDemoScope = false) {
   if (typeof window === 'undefined' || !Array.isArray(list)) return;
   try {
-    localStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(list));
+    localStorage.setItem(getTriageStorageKey(isDemoScope), JSON.stringify(list));
   } catch {
     return;
   }

@@ -52,6 +52,7 @@ from services.aadhaar_ocr_service import (
 )
 from services.auth_service import (
     assert_otp_verified,
+    authenticate_demo_role,
     authenticate_unified_login,
     create_access_token,
     get_current_user,
@@ -207,6 +208,10 @@ class LoginRequest(BaseModel):
     remember_me: bool = False
 
 
+class DemoLoginRequest(BaseModel):
+    role: Literal["citizen", "admin"]
+
+
 class ComplaintFormPayload(BaseModel):
     model_config = {"extra": "ignore"}
 
@@ -219,11 +224,14 @@ class ComplaintFormPayload(BaseModel):
     incidentDate: str = Field(default="", max_length=32)
     incidentTime: str = Field(default="", max_length=64)
     location: str = Field(default="", max_length=400)
+    locationSource: str = Field(default="", max_length=16)
+    gpsLocation: str = Field(default="", max_length=400)
     policeStation: str = Field(default="", max_length=200)
     districtState: str = Field(default="", max_length=160)
     accusedDetails: str = Field(default="", max_length=500)
     narrative: str = Field(default="", max_length=5000)
     refinedNarrative: str = Field(default="", max_length=6000)
+    formalStatement: str = Field(default="", max_length=6000)
     hasEditedFirText: bool = False
     selectedSections: list[Any] = Field(default_factory=list, max_length=20)
     evidenceFiles: list[Any] = Field(default_factory=list, max_length=10)
@@ -233,8 +241,9 @@ class ComplaintFormPayload(BaseModel):
         for key in (
             "category", "reporterName", "guardianName", "reporterPhone",
             "reporterEmail", "reporterAddress", "incidentDate", "incidentTime",
-            "location", "policeStation", "districtState", "accusedDetails",
-            "narrative", "refinedNarrative",
+            "location", "locationSource", "gpsLocation", "policeStation",
+            "districtState", "accusedDetails", "narrative", "refinedNarrative",
+            "formalStatement",
         ):
             raw[key] = _clean_text(raw.get(key, ""), max_len=6000)
         return raw
@@ -583,31 +592,41 @@ def auth_login(request: Request, data: LoginRequest):
     )
 
 
+@app.post("/api/auth/demo-login")
+def auth_demo_login(request: Request, data: DemoLoginRequest):
+    enforce_rate_limit(request, "demo_login", max_requests=30, window_seconds=300, persistent=True)
+    return authenticate_demo_role(data.role)
+
+
 @app.get("/api/auth/me")
 def auth_me(current_user: dict = Depends(get_current_user)):
+    is_demo = bool(current_user.get("isDemo"))
     if current_user.get("role") == "admin":
         return {
-            "id": "admin",
+            "id": current_user.get("sub", "admin"),
             "userCode": current_user.get("userCode", ""),
             "mobile": "",
             "fullName": current_user.get("name", "Admin"),
             "role": "admin",
             "isVerified": True,
+            "isDemo": is_demo,
         }
 
     db_user = get_user_by_id(current_user["sub"])
     if not db_user:
         raise HTTPException(status_code=401, detail="User account no longer exists.")
 
+    is_demo_account = is_demo or db_user["id"] == "demo-citizen-01"
     return {
         "id": db_user["id"],
         "userCode": db_user["user_code"],
-        "mobile": db_user["mobile"],
+        "mobile": "" if db_user["id"] == "demo-citizen-01" else db_user["mobile"],
         "fullName": db_user["verified_name"],
         "verifiedDob": db_user["verified_dob"],
         "aadhaarLast4": db_user["aadhaar_last4"],
         "role": db_user.get("role", "user"),
         "isVerified": db_user["is_verified"],
+        "isDemo": is_demo_account,
     }
 
 
@@ -629,6 +648,18 @@ def analyze(
         evidence_count=data.evidenceCount,
     )
 
+    if not result.get("is_valid_complaint", True):
+        rejection = result.get("rejection_reason") or "Please enter a genuine incident description."
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": rejection,
+                "is_valid_complaint": False,
+                "detected_language": result.get("detectedLanguage", "Unknown"),
+                "rejection_reason": rejection,
+            },
+        )
+
     _store_session(
         session_id,
         {
@@ -646,8 +677,14 @@ def analyze(
         "needsFollowUp": bool(questions),
         "questions": questions,
         "refinedNarrative": result.get("refinedNarrative", ""),
+        "formalStatement": result.get("formalStatement", ""),
+        "extractedEntities": result.get("extractedEntities", {}),
         "detectedSections": result.get("detectedSections", []),
+        "requiredDocuments": result.get("requiredDocuments", []),
+        "needsDeepVerification": bool(result.get("needsDeepVerification")),
+        "classificationLabel": result.get("classificationLabel", ""),
         "detectedLanguage": result.get("detectedLanguage", "English"),
+        "aiUsed": bool(result.get("aiUsed")),
     }
 
 
@@ -723,7 +760,13 @@ def followup(
         "needsFollowUp": bool(result.get("needsFollowUp")),
         "questions": result.get("questions", []),
         "refinedNarrative": result.get("refinedNarrative", ""),
+        "formalStatement": result.get("formalStatement", ""),
+        "extractedEntities": result.get("extractedEntities", {}),
         "detectedSections": result.get("detectedSections", []),
+        "requiredDocuments": result.get("requiredDocuments", []),
+        "needsDeepVerification": bool(result.get("needsDeepVerification")),
+        "classificationLabel": result.get("classificationLabel", ""),
+        "aiUsed": bool(result.get("aiUsed")),
     }
 
 
@@ -753,14 +796,19 @@ def finalize(
     language = _clean_text(data.lang or session.get("language") or "en", max_len=16)
 
     narrative = (
-        str(form_data.get("narrative") or "").strip()
+        str(form_data.get("formalStatement") or "").strip()
         or str(form_data.get("refinedNarrative") or "").strip()
-        or str(session.get("analysis", {}).get("refinedNarrative") or "").strip()
+        or str(session.get("analysis", {}).get("formalStatement") or "").strip()
+        or str(form_data.get("narrative") or "").strip()
     )
     fir_text = _clean_text(data.firText or narrative, max_len=12000)
     category = str(form_data.get("category") or "other")
+    session_entities = session.get("analysis", {}).get("extractedEntities") or {}
 
-    location_str = str(form_data.get("location") or "").strip()
+    location_str = (
+        str(session_entities.get("placeOfOccurrence") or "").strip()
+        or str(form_data.get("location") or "").strip()
+    )
     addr_ok, addr_reason = validate_meaningful_address(location_str, "Place / Landmark")
     if not addr_ok:
         return JSONResponse(
@@ -856,6 +904,7 @@ def finalize(
         "user_id": current_user["sub"],
         "userCode": current_user.get("userCode", ""),
         "isDemo": False,
+        "submittedViaDemo": bool(current_user.get("isDemo")),
         "citizenName": citizen_name,
         "complainantName": citizen_name,
         "phone": phone,
@@ -868,6 +917,9 @@ def finalize(
         "bnsSections": bns_records,
         "narrative": narrative or fir_text,
         "firText": fir_text,
+        "incidentDate": str(session_entities.get("incidentDate") or form_data.get("incidentDate") or ""),
+        "incidentTime": str(session_entities.get("incidentTime") or form_data.get("incidentTime") or ""),
+        "accusedDetails": str(session_entities.get("accusedDetails") or form_data.get("accusedDetails") or ""),
         "location": location_str,
         "reporterAddress": res_addr,
         "evidenceFiles": evidence_names,
@@ -948,7 +1000,12 @@ def track(tracking_id: str, current_user: dict = Depends(get_current_user)):
     if complaint is None:
         raise HTTPException(status_code=404, detail="Complaint not found")
 
-    if current_user.get("role") != "admin" and complaint.get("user_id") != current_user.get("sub"):
+    is_public_seed_demo = bool(complaint.get("isDemo") and complaint.get("user_id") == "demo-seed")
+    if (
+        not is_public_seed_demo
+        and current_user.get("role") != "admin"
+        and complaint.get("user_id") != current_user.get("sub")
+    ):
         raise HTTPException(
             status_code=403,
             detail="Access denied: you do not have permission to view another citizen's complaint.",

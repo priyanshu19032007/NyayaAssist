@@ -4,12 +4,14 @@ import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { ToastProvider, useToast } from './components/Toast';
 import Navbar from './components/Navbar';
+import IntroSplash from './components/IntroSplash';
 import AuthPage from './pages/AuthPage';
 import {
   clearAuthSession,
   fetchCurrentUser,
   fetchNotifications,
   getStoredUser,
+  loginDemoRole,
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from './services/authService';
@@ -33,23 +35,17 @@ function PageLoader() {
   );
 }
 
-function getTodayIsoDate() {
-  try {
-    return new Date().toISOString().split('T')[0];
-  } catch {
-    return '';
-  }
-}
-
 const INITIAL_FIR_FORM_DATA = {
   category: '',
   reporterName: '',
   guardianName: '',
   reporterPhone: '',
   reporterAddress: '',
-  incidentDate: getTodayIsoDate(),
+  incidentDate: '',
   incidentTime: '',
   location: '',
+  locationSource: '',
+  gpsLocation: '',
   policeStation: '',
   districtState: '',
   accusedDetails: '',
@@ -58,6 +54,11 @@ const INITIAL_FIR_FORM_DATA = {
   evidenceFiles: [],
   removedSectionIds: [],
   customSectionIds: [],
+  customSectionObjects: [],
+  aiAnalyzedSections: [],
+  extractedEntities: null,
+  formalStatement: '',
+  requiredDocuments: [],
   followUpSessionId: null,
   followUpRound: 0,
   followUpQuestions: [],
@@ -109,6 +110,8 @@ function AppShell() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSubmittingFollowUp, setIsSubmittingFollowUp] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
+  const [isSwitchingDemoRole, setIsSwitchingDemoRole] = useState(false);
+  const [demoSwitchKey, setDemoSwitchKey] = useState(0);
   const [trackPrefillId, setTrackPrefillId] = useState('');
 
   const [notifications, setNotifications] = useState([]);
@@ -242,7 +245,6 @@ function AppShell() {
     if (user?.role === 'user') {
       setFirFormData({
         ...INITIAL_FIR_FORM_DATA,
-        incidentDate: getTodayIsoDate(),
         reporterName: user.fullName || '',
         reporterPhone: user.mobile || '',
       });
@@ -267,10 +269,38 @@ function AppShell() {
     setTrackPrefillId('');
     setFirFormData({
       ...INITIAL_FIR_FORM_DATA,
-      incidentDate: getTodayIsoDate(),
     });
     scrollPageToTop();
   }, []);
+
+  const handleSwitchDemoRole = useCallback(async () => {
+    if (!currentUser?.isDemo || isSwitchingDemoRole) return;
+    const targetRole = currentUser.role === 'admin' ? 'citizen' : 'admin';
+    setIsSwitchingDemoRole(true);
+    try {
+      const res = await loginDemoRole(targetRole);
+      setCurrentUser(res.user);
+      setDemoSwitchKey((k) => k + 1);
+      if (targetRole === 'admin') {
+        setActiveView('triage');
+      } else {
+        setActiveView('file');
+        setFirFormData((prev) => ({
+          ...prev,
+          reporterName: prev.reporterName || res.user?.fullName || '',
+          reporterPhone: prev.reporterPhone || res.user?.mobile || '',
+        }));
+      }
+      showToast(
+        t('demoWelcomeToast', { name: res.user?.fullName || '' }),
+        'info',
+        2600
+      );
+      scrollPageToTop();
+    } finally {
+      setIsSwitchingDemoRole(false);
+    }
+  }, [currentUser, isSwitchingDemoRole, showToast, t]);
 
   const handleSelectCategory = useCallback(
     (categoryId) => {
@@ -301,9 +331,15 @@ function AppShell() {
         response.questions.length > 0;
 
       const mergedSections =
-        firFormData.selectedSections?.length > 0
-          ? firFormData.selectedSections
-          : response.detectedSections || [];
+        response.detectedSections && response.detectedSections.length > 0
+          ? response.detectedSections
+          : [];
+      const customMap = new Map();
+      mergedSections.forEach((s) => customMap.set(s.id, s));
+      (firFormData.customSectionObjects || []).forEach((s) => {
+        if (!customMap.has(s.id)) customMap.set(s.id, s);
+      });
+      const combinedSections = Array.from(customMap.values());
 
       updateFormData({
         followUpSessionId: response.sessionId,
@@ -311,9 +347,13 @@ function AppShell() {
         followUpQuestions: hasFollowUps ? response.questions : [],
         followUpAnswers: {},
         needsFollowUp: hasFollowUps,
+        formalStatement: response.formalStatement || '',
         refinedNarrative: response.refinedNarrative || firFormData.narrative,
-        detectedSections: response.detectedSections || [],
-        selectedSections: mergedSections,
+        extractedEntities: response.extractedEntities || null,
+        requiredDocuments: response.requiredDocuments || [],
+        aiAnalyzedSections: mergedSections,
+        detectedSections: mergedSections,
+        selectedSections: combinedSections,
         hasEditedFirText: false,
       });
 
@@ -322,10 +362,21 @@ function AppShell() {
       } else {
         goToStep(3);
       }
+    } catch (err) {
+      if (err?.isValidationError) {
+        showToast(
+          err.rejectionReason || t('toastValidationInvalidComplaint'),
+          'warning',
+          4600
+        );
+      } else if (err?.isAuthError) {
+        showToast(err.message || 'Session expired. Please login again.', 'warning', 4000);
+        handleLogout();
+      }
     } finally {
       setIsAnalyzing(false);
     }
-  }, [firFormData, lang, updateFormData, goToStep]);
+  }, [firFormData, lang, updateFormData, goToStep, showToast, t, handleLogout]);
 
   const handleSubmitFollowUp = useCallback(
     async ({ skipped = false } = {}) => {
@@ -364,24 +415,48 @@ function AppShell() {
         }
 
         const mergedSections =
-          firFormData.selectedSections?.length > 0
-            ? firFormData.selectedSections
-            : response.detectedSections || [];
+          response.detectedSections && response.detectedSections.length > 0
+            ? response.detectedSections
+            : firFormData.aiAnalyzedSections || [];
+        const combinedMap = new Map();
+        mergedSections.forEach((s) => combinedMap.set(s.id, s));
+        (firFormData.customSectionObjects || []).forEach((s) => {
+          if (!combinedMap.has(s.id)) combinedMap.set(s.id, s);
+        });
+        const combinedSections = Array.from(combinedMap.values());
 
         updateFormData({
           needsFollowUp: false,
           followUpRound: 0,
+          formalStatement: response.formalStatement || firFormData.formalStatement || '',
           refinedNarrative: response.refinedNarrative || firFormData.narrative,
-          detectedSections: response.detectedSections || [],
-          selectedSections: mergedSections,
+          extractedEntities: response.extractedEntities || firFormData.extractedEntities || null,
+          requiredDocuments:
+            response.requiredDocuments?.length > 0
+              ? response.requiredDocuments
+              : firFormData.requiredDocuments || [],
+          aiAnalyzedSections: mergedSections,
+          detectedSections: mergedSections,
+          selectedSections: combinedSections,
           hasEditedFirText: false,
         });
         goToStep(3);
+      } catch (err) {
+        if (err?.isValidationError) {
+          showToast(
+            err.rejectionReason || t('toastValidationInvalidComplaint'),
+            'warning',
+            4600
+          );
+        } else if (err?.isAuthError) {
+          showToast(err.message || 'Session expired. Please login again.', 'warning', 4000);
+          handleLogout();
+        }
       } finally {
         setIsSubmittingFollowUp(false);
       }
     },
-    [firFormData, lang, showToast, t, updateFormData, goToStep]
+    [firFormData, lang, showToast, t, updateFormData, goToStep, handleLogout]
   );
 
   const handleFinalizeComplaint = useCallback(
@@ -456,7 +531,6 @@ function AppShell() {
 
     setFirFormData({
       ...INITIAL_FIR_FORM_DATA,
-      incidentDate: getTodayIsoDate(),
       reporterName: currentUser?.role === 'user' ? currentUser.fullName || '' : '',
       reporterPhone: currentUser?.role === 'user' ? currentUser.mobile || '' : '',
     });
@@ -574,6 +648,8 @@ function AppShell() {
             setIsTourOpen(true);
           }}
           onLogout={handleLogout}
+          onSwitchDemoRole={handleSwitchDemoRole}
+          isSwitchingDemoRole={isSwitchingDemoRole}
           notifications={notifications}
           unreadCount={unreadCount}
           onMarkNotificationRead={async (id) => {
@@ -666,6 +742,7 @@ function AppShell() {
                   {currentStep === 4 && (
                     <AwsAnalyzerPage
                       formData={firFormData}
+                      onUpdateForm={updateFormData}
                       onBack={() => goToStep(3)}
                       onFinalize={handleFinalizeComplaint}
                       onTrackId={handleOpenTrackWithId}
@@ -676,7 +753,7 @@ function AppShell() {
                 </div>
               </>
             ) : activeView === 'triage' && currentUser.role === 'admin' ? (
-              <div key="view-triage" className="animate-step-in">
+              <div key={`view-triage-${demoSwitchKey}`} className="animate-step-in">
                 <TriageDashboard
                   showToast={showToast}
                   onAuthError={handleLogout}
@@ -718,12 +795,15 @@ function AppShell() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <LanguageProvider>
-        <ToastProvider>
-          <AppShell />
-        </ToastProvider>
-      </LanguageProvider>
-    </ThemeProvider>
+    <>
+      <IntroSplash />
+      <ThemeProvider>
+        <LanguageProvider>
+          <ToastProvider>
+            <AppShell />
+          </ToastProvider>
+        </LanguageProvider>
+      </ThemeProvider>
+    </>
   );
 }

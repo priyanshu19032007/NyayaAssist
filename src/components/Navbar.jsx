@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   Bell,
   Check,
   CheckCheck,
@@ -8,6 +9,7 @@ import {
   FileText,
   Globe,
   HelpCircle,
+  Loader2,
   LogOut,
   Moon,
   Search,
@@ -67,6 +69,8 @@ export default function Navbar({
   onChangeView,
   onOpenTour,
   onLogout,
+  onSwitchDemoRole,
+  isSwitchingDemoRole = false,
   notifications = [],
   unreadCount = 0,
   onMarkNotificationRead,
@@ -234,7 +238,25 @@ export default function Navbar({
             </nav>
           )}
 
-          <div className="order-2 lg:order-3 flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="order-2 lg:order-3 flex flex-wrap items-center justify-end gap-1 sm:gap-2 min-w-0">
+            {currentUser?.isDemo && onSwitchDemoRole && (
+              <button
+                type="button"
+                disabled={isSwitchingDemoRole}
+                onClick={onSwitchDemoRole}
+                className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-orange-200 dark:border-orange-900/70 bg-orange-50/80 dark:bg-orange-950/40 hover:border-[#EA580C] disabled:opacity-60 px-2 sm:px-3 text-[11px] sm:text-xs font-bold text-[#EA580C] dark:text-[#FB923C] whitespace-nowrap transition-colors"
+              >
+                {isSwitchingDemoRole ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+                ) : (
+                  <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {isAdmin ? t('switchToCitizenBtn') : t('switchToAdminBtn')}
+                </span>
+              </button>
+            )}
+
             {currentUser && (
               <div className="relative" ref={notifRef}>
                 <button
@@ -506,6 +528,24 @@ export default function Navbar({
                 <Moon className="h-4 w-4 text-[#1D4ED8]" aria-hidden="true" />
               )}
             </button>
+
+            {currentUser?.isDemo && onSwitchDemoRole && (
+              <button
+                type="button"
+                disabled={isSwitchingDemoRole}
+                onClick={onSwitchDemoRole}
+                className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-orange-200 dark:border-orange-900/70 bg-orange-50/80 dark:bg-orange-950/40 hover:border-[#EA580C] disabled:opacity-60 px-2 sm:px-3 text-[11px] sm:text-xs font-bold text-[#EA580C] dark:text-[#FB923C] max-w-[132px] sm:max-w-none transition-colors"
+              >
+                {isSwitchingDemoRole ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+                ) : (
+                  <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span className="truncate">
+                  {isAdmin ? t('switchToCitizenBtn') : t('switchToAdminBtn')}
+                </span>
+              </button>
+            )}
 
             {currentUser && (
               <>

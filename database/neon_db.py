@@ -1008,6 +1008,76 @@ def create_user_record(user_dict):
     return payload
 
 
+def ensure_user_record_if_missing(user_dict):
+    existing = get_user_by_id(user_dict["id"])
+    if existing:
+        return existing
+
+    created_at = user_dict.get("created_at") or datetime.now(timezone.utc).isoformat()
+    payload = {**user_dict, "created_at": created_at}
+
+    if get_storage_backend() == "postgres":
+        try:
+            with get_neon_connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        INSERT INTO users (
+                            id, user_code, mobile, verified_name, verified_dob,
+                            aadhaar_last4, aadhaar_hash, password_hash, role,
+                            is_verified, email, created_at
+                        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (id) DO NOTHING;
+                        """,
+                        (
+                            payload["id"],
+                            payload["user_code"],
+                            payload["mobile"],
+                            payload["verified_name"],
+                            payload["verified_dob"],
+                            payload["aadhaar_last4"],
+                            payload["aadhaar_hash"],
+                            payload["password_hash"],
+                            payload.get("role", "user"),
+                            bool(payload.get("is_verified", True)),
+                            payload.get("email", ""),
+                            created_at,
+                        ),
+                    )
+            found = get_user_by_id(payload["id"])
+            if found:
+                return found
+        except Exception:
+            pass
+
+    with _get_sqlite_connection() as conn:
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO users (
+                id, user_code, mobile, verified_name, verified_dob,
+                aadhaar_last4, aadhaar_hash, password_hash, role,
+                is_verified, email, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                payload["id"],
+                payload["user_code"],
+                payload["mobile"],
+                payload["verified_name"],
+                payload["verified_dob"],
+                payload["aadhaar_last4"],
+                payload["aadhaar_hash"],
+                payload["password_hash"],
+                payload.get("role", "user"),
+                1 if payload.get("is_verified", True) else 0,
+                payload.get("email", ""),
+                created_at,
+            ),
+        )
+        conn.commit()
+    return get_user_by_id(payload["id"]) or payload
+
+
 def _row_to_user_dict(row, is_pg=False):
     if not row:
         return None

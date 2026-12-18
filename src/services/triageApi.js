@@ -2,10 +2,19 @@ import {
   readTriageComplaints,
   writeTriageComplaints,
 } from '../data/mockComplaints.js';
-import { API_BASE, getAuthHeaders } from './authService.js';
+import {
+  API_BASE,
+  appendDemoOfflineNotification,
+  getAuthHeaders,
+  isDemoSession,
+  isOfflineDemoSession,
+} from './authService.js';
 
-const REQUEST_TIMEOUT_MS = 5000;
+const REQUEST_TIMEOUT_MS = 8000;
 const ALERTS_STORAGE_KEY = 'nyaya_sns_alerts_v1';
+const DEMO_ALERTS_STORAGE_KEY = 'nyaya_demo_sns_alerts_v1';
+const TRACKED_STORAGE_KEY = 'nyaya_tracked_complaints';
+const DEMO_TRACKED_STORAGE_KEY = 'nyaya_demo_tracked_complaints_v1';
 
 const URGENCY_WEIGHT = {
   High: 3,
@@ -79,12 +88,21 @@ function sortComplaintsByPriority(list = []) {
   });
 }
 
-function readLocalAlerts() {
+function getAlertStorageKey(useDemoScope = false) {
+  return useDemoScope ? DEMO_ALERTS_STORAGE_KEY : ALERTS_STORAGE_KEY;
+}
+
+function getTrackedStorageKey(useDemoScope = false) {
+  return useDemoScope ? DEMO_TRACKED_STORAGE_KEY : TRACKED_STORAGE_KEY;
+}
+
+function readLocalAlerts(useDemoScope = false) {
   if (typeof window === 'undefined') return [...SEED_ALERTS];
+  const key = getAlertStorageKey(useDemoScope);
   try {
-    const raw = localStorage.getItem(ALERTS_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(ALERTS_STORAGE_KEY, JSON.stringify(SEED_ALERTS));
+      localStorage.setItem(key, JSON.stringify(SEED_ALERTS));
       return [...SEED_ALERTS];
     }
     const parsed = JSON.parse(raw);
@@ -94,12 +112,12 @@ function readLocalAlerts() {
   }
 }
 
-function appendLocalAlert(alertEntry) {
+function appendLocalAlert(alertEntry, useDemoScope = false) {
   if (typeof window === 'undefined') return [alertEntry];
-  const existing = readLocalAlerts();
+  const existing = readLocalAlerts(useDemoScope);
   const updated = [alertEntry, ...existing].slice(0, 50);
   try {
-    localStorage.setItem(ALERTS_STORAGE_KEY, JSON.stringify(updated));
+    localStorage.setItem(getAlertStorageKey(useDemoScope), JSON.stringify(updated));
   } catch {
     return updated;
   }
@@ -107,6 +125,10 @@ function appendLocalAlert(alertEntry) {
 }
 
 export async function fetchComplaints() {
+  const useDemoScope = isDemoSession();
+  if (isOfflineDemoSession()) {
+    return sortComplaintsByPriority(readTriageComplaints(true));
+  }
   try {
     const data = await fetchJsonWithTimeout(`${API_BASE}/api/admin/complaints`, {
       method: 'GET',
@@ -121,8 +143,88 @@ export async function fetchComplaints() {
     if (err?.isAuthError) {
       throw err;
     }
-    return sortComplaintsByPriority(readTriageComplaints());
+    return sortComplaintsByPriority(readTriageComplaints(useDemoScope));
   }
+}
+
+function applyOfflineStatusUpdate(trackingId, body, useDemoScope) {
+  const now = new Date().toISOString();
+  const current = readTriageComplaints(useDemoScope);
+  let updatedItem = null;
+
+  const nextList = current.map((item) => {
+    if (String(item.trackingId || '').toUpperCase() !== String(trackingId || '').toUpperCase()) {
+      return item;
+    }
+    updatedItem = {
+      ...item,
+      status: body.status,
+      currentStageIndex: body.currentStageIndex,
+      policeStation: body.policeStation || item.policeStation,
+      latestNote: body.officerNote ?? item.latestNote,
+      updatedAt: now,
+    };
+    return updatedItem;
+  });
+
+  writeTriageComplaints(nextList, useDemoScope);
+
+  try {
+    const tKey = getTrackedStorageKey(useDemoScope);
+    const rawTracked = localStorage.getItem(tKey);
+    if (rawTracked && updatedItem) {
+      const trackedMap = JSON.parse(rawTracked);
+      if (trackedMap && trackedMap[updatedItem.trackingId]) {
+        trackedMap[updatedItem.trackingId] = {
+          ...trackedMap[updatedItem.trackingId],
+          status: updatedItem.status,
+          currentStageIndex: updatedItem.currentStageIndex,
+          policeStation: updatedItem.policeStation,
+          officerNote: updatedItem.latestNote,
+          lastUpdated: now,
+        };
+        localStorage.setItem(tKey, JSON.stringify(trackedMap));
+      }
+    }
+  } catch {
+    void 0;
+  }
+
+  const newAlert = {
+    id: `SNS-${Math.floor(1000 + Math.random() * 9000)}`,
+    trackingId,
+    citizenName: updatedItem?.citizenName || 'Citizen',
+    channels: ['SMS', 'Email'],
+    phone: updatedItem?.phone || '',
+    email: updatedItem?.email || '',
+    status: body.status,
+    policeStation: updatedItem?.policeStation || body.policeStation || '',
+    message: `NyayaAssist Update: Your complaint ${trackingId} is now "${body.status}" (${
+      updatedItem?.policeStation || 'Police Station'
+    }).`,
+    timestamp: now,
+  };
+
+  appendLocalAlert(newAlert, useDemoScope);
+  if (useDemoScope) {
+    appendDemoOfflineNotification({
+      id: `NOTIF-DEMO-${Date.now()}`,
+      user_id: 'demo-citizen-01',
+      complaint_id: trackingId,
+      event_type: 'COMPLAINT_REVIEWED',
+      title: `Status Updated: ${body.status} (${trackingId})`,
+      message: `Remark: ${updatedItem?.latestNote || 'Updated by Demo SHO.'}`,
+      is_read: false,
+      created_at: now,
+    });
+  }
+
+  return {
+    ok: true,
+    complaint: updatedItem,
+    alert: newAlert,
+    offlineMode: true,
+  };
 }
 
 export async function updateComplaintStatus(trackingId, payload) {
@@ -134,6 +236,11 @@ export async function updateComplaintStatus(trackingId, payload) {
     reviewRemarks: payload.reviewRemarks ?? payload.officerNote,
     notifyChannel: payload.notifyChannel || ['sms', 'email'],
   };
+  const useDemoScope = isDemoSession();
+
+  if (isOfflineDemoSession()) {
+    return applyOfflineStatusUpdate(trackingId, body, true);
+  }
 
   try {
     const data = await fetchJsonWithTimeout(
@@ -153,74 +260,41 @@ export async function updateComplaintStatus(trackingId, payload) {
     if (err?.isAuthError) {
       throw err;
     }
-    const now = new Date().toISOString();
-    const current = readTriageComplaints();
-    let updatedItem = null;
+    return applyOfflineStatusUpdate(trackingId, body, useDemoScope);
+  }
+}
 
-    const nextList = current.map((item) => {
-      if (String(item.trackingId || '').toUpperCase() !== String(trackingId || '').toUpperCase()) {
-        return item;
-      }
-      updatedItem = {
-        ...item,
-        status: body.status,
-        currentStageIndex: body.currentStageIndex,
-        policeStation: body.policeStation || item.policeStation,
-        latestNote: body.officerNote ?? item.latestNote,
-        updatedAt: now,
-      };
-      return updatedItem;
-    });
-
-    writeTriageComplaints(nextList);
+export async function deleteComplaintRecord(trackingId) {
+  const useDemoScope = isDemoSession();
+  const deleteLocal = () => {
+    const target = String(trackingId || '').toUpperCase();
+    const current = readTriageComplaints(useDemoScope);
+    const nextList = current.filter(
+      (item) => String(item.trackingId || '').toUpperCase() !== target
+    );
+    writeTriageComplaints(nextList, useDemoScope);
 
     try {
-      const rawTracked = localStorage.getItem('nyaya_tracked_complaints');
-      if (rawTracked && updatedItem) {
+      const tKey = getTrackedStorageKey(useDemoScope);
+      const rawTracked = localStorage.getItem(tKey);
+      if (rawTracked) {
         const trackedMap = JSON.parse(rawTracked);
-        if (trackedMap && trackedMap[updatedItem.trackingId]) {
-          trackedMap[updatedItem.trackingId] = {
-            ...trackedMap[updatedItem.trackingId],
-            status: updatedItem.status,
-            currentStageIndex: updatedItem.currentStageIndex,
-            policeStation: updatedItem.policeStation,
-            officerNote: updatedItem.latestNote,
-            lastUpdated: now,
-          };
-          localStorage.setItem('nyaya_tracked_complaints', JSON.stringify(trackedMap));
+        if (trackedMap && trackedMap[trackingId]) {
+          delete trackedMap[trackingId];
+          localStorage.setItem(tKey, JSON.stringify(trackedMap));
         }
       }
     } catch {
       void 0;
     }
 
-    const newAlert = {
-      id: `SNS-${Math.floor(1000 + Math.random() * 9000)}`,
-      trackingId,
-      citizenName: updatedItem?.citizenName || 'Citizen',
-      channels: ['SMS', 'Email'],
-      phone: updatedItem?.phone || '',
-      email: updatedItem?.email || '',
-      status: body.status,
-      policeStation: updatedItem?.policeStation || body.policeStation || '',
-      message: `NyayaAssist Update: Your complaint ${trackingId} is now "${body.status}" (${
-        updatedItem?.policeStation || 'Police Station'
-      }).`,
-      timestamp: now,
-    };
+    return { ok: true, deletedTrackingId: trackingId, offlineMode: true };
+  };
 
-    appendLocalAlert(newAlert);
-
-    return {
-      ok: true,
-      complaint: updatedItem,
-      alert: newAlert,
-      offlineMode: true,
-    };
+  if (isOfflineDemoSession()) {
+    return deleteLocal();
   }
-}
 
-export async function deleteComplaintRecord(trackingId) {
   try {
     return await fetchJsonWithTimeout(
       `${API_BASE}/api/complaints/${encodeURIComponent(trackingId)}`,
@@ -230,31 +304,15 @@ export async function deleteComplaintRecord(trackingId) {
     if (err?.isAuthError) {
       throw err;
     }
-    const target = String(trackingId || '').toUpperCase();
-    const current = readTriageComplaints();
-    const nextList = current.filter(
-      (item) => String(item.trackingId || '').toUpperCase() !== target
-    );
-    writeTriageComplaints(nextList);
-
-    try {
-      const rawTracked = localStorage.getItem('nyaya_tracked_complaints');
-      if (rawTracked) {
-        const trackedMap = JSON.parse(rawTracked);
-        if (trackedMap && trackedMap[trackingId]) {
-          delete trackedMap[trackingId];
-          localStorage.setItem('nyaya_tracked_complaints', JSON.stringify(trackedMap));
-        }
-      }
-    } catch {
-      void 0;
-    }
-
-    return { ok: true, deletedTrackingId: trackingId, offlineMode: true };
+    return deleteLocal();
   }
 }
 
 export async function fetchAlertLogs() {
+  const useDemoScope = isDemoSession();
+  if (isOfflineDemoSession()) {
+    return readLocalAlerts(true);
+  }
   try {
     const data = await fetchJsonWithTimeout(`${API_BASE}/api/alerts/logs`, {
       method: 'GET',
@@ -268,6 +326,6 @@ export async function fetchAlertLogs() {
     if (err?.isAuthError) {
       throw err;
     }
-    return readLocalAlerts();
+    return readLocalAlerts(useDemoScope);
   }
 }

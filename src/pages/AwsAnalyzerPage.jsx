@@ -28,11 +28,17 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { INCIDENT_CATEGORIES, getRequiredDocumentsForCategory } from '../data/bnsDatabase';
+import {
+  INCIDENT_CATEGORIES,
+  PENDING_CLASSIFICATION_LABEL,
+  getRequiredDocumentsForCategory,
+  parseCustomBnsInput,
+} from '../data/bnsDatabase';
 import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
 import { useToast } from '../components/Toast';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import { verifyComplaintSummary } from '../services/api';
+import { resolveFirDraftFields } from '../utils/firDraftFields';
 
 const DEFAULT_PARTYROCK_URL =
   'https://partyrock.aws/u/priyanshu19032007/rQdj8EA0G-tY/NyayaAssist%3A-BNS-Legal-Section-Verifier';
@@ -131,6 +137,7 @@ function VerifiedSectionItem({ section, t }) {
 
 export default function AwsAnalyzerPage({
   formData,
+  onUpdateForm,
   onBack,
   onFinalize,
   onTrackId,
@@ -148,8 +155,30 @@ export default function AwsAnalyzerPage({
   const [isVerifying, setIsVerifying] = useState(true);
   const [verificationResult, setVerificationResult] = useState(null);
   const [submitError, setSubmitError] = useState('');
+  const [manualBnsInput, setManualBnsInput] = useState('');
 
-  const rawNarrative = formData.refinedNarrative || formData.narrative || '';
+  const resolvedFields = useMemo(
+    () =>
+      resolveFirDraftFields(
+        verificationResult?.extractedEntities
+          ? {
+              ...formData,
+              extractedEntities: {
+                ...(formData.extractedEntities || {}),
+                ...verificationResult.extractedEntities,
+              },
+            }
+          : formData,
+        {
+          districtFallback: t('firDistrictFallback'),
+          accusedUnknown: t('firAccusedUnknown'),
+          filingDateSuffix: t('firFilingDateSuffix'),
+        }
+      ),
+    [formData, verificationResult?.extractedEntities, t]
+  );
+
+  const rawNarrative = resolvedFields.detailedStatement;
   const translatedNarrative = useDynamicText(rawNarrative);
 
   const categoryMeta = useMemo(
@@ -179,28 +208,37 @@ export default function AwsAnalyzerPage({
   }, [lang, formData.selectedSections, translateDynamic]);
 
   const awsSummaryText = useMemo(() => {
-    const sections = formData.selectedSections || [];
+    const sections =
+      verificationResult?.verified_sections?.length > 0
+        ? verificationResult.verified_sections
+        : formData.selectedSections || [];
     const sectionLines =
       sections.length > 0
         ? sections
             .map(
               (s) =>
-                `- ${t('bnsSectionPrefix')} ${s.bnsSection}: ${
+                `- ${t('bnsSectionPrefix')} ${s.bnsSection || s.bns}: ${
                   translatedSectionTitles[s.id] || s.title
-                } (${s.ipcEquivalent})`
+                } (${s.ipcEquivalent || s.ipc || 'BNS 2023'})`
             )
             .join('\n')
-        : `- ${t('firSubjectGeneric')}`;
+        : `- ${PENDING_CLASSIFICATION_LABEL}`;
+
+    const evidenceFiles = formData.evidenceFiles || [];
+    const evidenceText =
+      evidenceFiles.length > 0
+        ? evidenceFiles.map((f) => f.name || String(f)).join(', ')
+        : t('firNoEvidenceText');
 
     return [
       t('awsSummaryPromptHeader'),
       '',
       `${t('firFactCategory')}: ${t(categoryMeta.titleKey)}`,
-      `${t('firFactDateTime')}: ${
-        [formData.incidentDate, formData.incidentTime].filter(Boolean).join(', ') || '-'
-      }`,
-      `${t('firFactPlace')}: ${formData.location || formData.districtState || '-'}`,
+      `${t('firFactDateTime')}: ${resolvedFields.dateTimeDisplay || '-'}`,
+      `${t('firFactPlace')}: ${resolvedFields.placeOfOccurrence || '-'}`,
       `${t('firPoliceStationPrefix')} ${formData.policeStation || t('firPoliceStationFallback')}`,
+      `${t('firFactAccused')}: ${resolvedFields.accusedDetails}`,
+      `${t('firFactEvidence')}: ${evidenceText}`,
       '',
       `${t('firNarrativeSectionTitle')}:`,
       translatedNarrative || t('awsSummaryNoNarrative'),
@@ -208,7 +246,17 @@ export default function AwsAnalyzerPage({
       `${t('firTableTitle')}:`,
       sectionLines,
     ].join('\n');
-  }, [formData, categoryMeta.titleKey, translatedNarrative, translatedSectionTitles, t]);
+  }, [
+    formData.selectedSections,
+    formData.policeStation,
+    formData.evidenceFiles,
+    verificationResult?.verified_sections,
+    resolvedFields,
+    categoryMeta.titleKey,
+    translatedNarrative,
+    translatedSectionTitles,
+    t,
+  ]);
 
   const runInAppVerification = useCallback(async () => {
     setIsVerifying(true);
@@ -283,6 +331,43 @@ export default function AwsAnalyzerPage({
     }
   };
 
+  const handleApplyPartyRockSections = (e) => {
+    e.preventDefault();
+    const { sections: parsed, invalidTokens } = parseCustomBnsInput(manualBnsInput);
+    if (parsed.length === 0) {
+      showToast(t('awsApplyBnsInvalidToast'), 'warning', 3200);
+      return;
+    }
+    if (onUpdateForm) {
+      onUpdateForm((prev) => {
+        const current = Array.isArray(prev.selectedSections) ? prev.selectedSections : [];
+        const existingCustoms = Array.isArray(prev.customSectionObjects)
+          ? prev.customSectionObjects
+          : [];
+        const map = new Map();
+        current.forEach((s) => map.set(String(s.bnsSection || '').toLowerCase(), s));
+        parsed.forEach((s) => map.set(String(s.bnsSection || '').toLowerCase(), s));
+        const customMap = new Map();
+        existingCustoms.forEach((s) => customMap.set(String(s.bnsSection || '').toLowerCase(), s));
+        parsed.forEach((s) => customMap.set(String(s.bnsSection || '').toLowerCase(), s));
+        return {
+          selectedSections: Array.from(map.values()),
+          aiAnalyzedSections: Array.from(map.values()),
+          customSectionObjects: Array.from(customMap.values()),
+        };
+      });
+    }
+    setManualBnsInput('');
+    const suffix = invalidTokens.length > 0 ? ` (Skipped invalid: ${invalidTokens.join(', ')})` : '';
+    showToast(
+      `${t('awsApplyBnsSuccessToast', {
+        sections: parsed.map((s) => s.bnsSection).join(', '),
+      })}${suffix}`,
+      'success',
+      3200
+    );
+  };
+
   const handleCopyTrackingId = async () => {
     const id = formData.trackingResult?.trackingId;
     if (!id) return;
@@ -297,6 +382,7 @@ export default function AwsAnalyzerPage({
   const severityLevel = verificationResult?.severity?.level || 'Medium';
   const checklistDocs =
     verificationResult?.required_documents ||
+    formData.requiredDocuments ||
     getRequiredDocumentsForCategory(formData.category);
 
   return (
@@ -460,15 +546,47 @@ export default function AwsAnalyzerPage({
                   {t('awsVerifierSectionsLabel')} (
                   {(verificationResult.verified_sections || []).length})
                 </h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {(verificationResult.verified_sections || []).map((sec, idx) => (
-                    <VerifiedSectionItem
-                      key={`${sec.id || sec.bnsSection || idx}`}
-                      section={sec}
-                      t={t}
+                {(verificationResult.verified_sections || []).length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-amber-300 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 p-3 text-xs sm:text-sm font-semibold text-amber-800 dark:text-amber-300">
+                    <DynamicTextSpan
+                      text={verificationResult.classificationLabel || PENDING_CLASSIFICATION_LABEL}
                     />
-                  ))}
-                </div>
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {(verificationResult.verified_sections || []).map((sec, idx) => (
+                      <VerifiedSectionItem
+                        key={`${sec.id || sec.bnsSection || idx}`}
+                        section={sec}
+                        t={t}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {onUpdateForm && (
+                  <form
+                    onSubmit={handleApplyPartyRockSections}
+                    className="rounded-xl border border-blue-200/80 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-3 flex flex-col sm:flex-row sm:items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={manualBnsInput}
+                      onChange={(e) => setManualBnsInput(e.target.value)}
+                      placeholder={t('awsApplyBnsPlaceholder')}
+                      aria-label={t('awsApplyBnsBtn')}
+                      className="flex-1 min-w-0 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] px-3 py-1.5 text-xs sm:text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                    />
+                    <button
+                      type="submit"
+                      className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors"
+                    >
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t('awsApplyBnsBtn')}</span>
+                    </button>
+                  </form>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">

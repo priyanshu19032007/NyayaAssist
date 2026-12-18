@@ -1,6 +1,7 @@
 import json
 import re
 import unicodedata
+from datetime import datetime, timedelta, timezone
 
 from config import (
     AWS_REGION,
@@ -21,6 +22,8 @@ try:
     import httpx
 except ImportError:
     httpx = None
+
+PENDING_CLASSIFICATION_LABEL = "Pending SHO / PartyRock BNS Classification (Section 173 BNSS, 2023)"
 
 CATEGORY_DOCUMENT_CHECKLISTS = {
     "theft": [
@@ -49,9 +52,9 @@ CATEGORY_DOCUMENT_CHECKLISTS = {
         "Threat audio/chat evidence and eyewitness details if available",
     ],
     "other": [
-        "Photos or video showing property damage, trespass, or nuisance",
-        "Property ownership / rent agreement or forged document copy",
-        "Repair estimate, previous written notices, or witness details",
+        "Photos, video, or CCTV clip clearly showing the incident or impact",
+        "Relevant ownership, tenancy, service agreement, medical, or billing records",
+        "Written notices, chat screenshots, or eyewitness contact details",
     ],
 }
 
@@ -64,9 +67,10 @@ BNS_CATALOG = [
         "category": "theft",
         "cognizable": True,
         "keywords": [
-            "theft", "stolen", "stole", "steal", "chori", "chor", "mobile", "phone",
-            "wallet", "purse", "bag", "bike", "scooter", "bicycle", "laptop", "pickpocket", "gayab", "missing",
-            "चोरी", "चोर", "मोबाइल", "फोन", "बाइक", "स्कूटर", "बटुआ", "बैग", "गायब",
+            "theft", "stolen", "stole", "steal", "stealing", "chori", "chor", "chura", "churaya",
+            "pickpocket", "jeb kat", "phone stolen", "mobile stolen", "bike stolen", "vehicle stolen",
+            "wallet stolen", "purse stolen", "bag stolen", "laptop stolen", "chori ho",
+            "चोरी", "चोर", "जेबकतरी",
         ],
         "legalSummary": (
             "Dishonestly taking movable property (such as a phone, bag, cash, or vehicle) "
@@ -81,9 +85,10 @@ BNS_CATALOG = [
         "category": "theft",
         "cognizable": True,
         "keywords": [
-            "snatch", "snatching", "snatched", "jhaapta", "chheena", "chhina", "chheen", "chain",
-            "gold chain", "mangalsutra", "earring", "phone snatch", "bike rider", "pulled away", "grabbed", "lutera",
-            "झपट्टा", "छीन", "छीना", "चेन", "मंगलसूत्र", "लुटेरा",
+            "snatch", "snatching", "snatched", "jhaapta", "jhapatta", "chheena", "chhina", "chheen",
+            "chain snatch", "gold chain snatch", "mangalsutra snatch", "phone snatch",
+            "bag snatched", "pulled away", "grabbed phone", "grabbed bag", "grabbed chain",
+            "झपट्टा", "छीन", "छीना",
         ],
         "legalSummary": (
             "Suddenly or forcefully grabbing a phone, gold chain, bag, or valuables from a "
@@ -98,9 +103,9 @@ BNS_CATALOG = [
         "category": "fraud",
         "cognizable": True,
         "keywords": [
-            "extortion", "blackmail", "vasooli", "rangdari", "ransom", "hafta",
-            "threaten for money", "demand money", "video leak", "nude call", "sextortion",
-            "paise maang", "forced payment", "coercion", "वसूली", "रंगदारी", "ब्लैकमेल",
+            "extortion", "extort", "blackmail", "vasooli", "rangdari", "ransom", "hafta",
+            "threaten for money", "demand money", "video leak", "sextortion",
+            "paise maang", "forced payment", "वसूली", "रंगदारी", "ब्लैकमेल",
         ],
         "legalSummary": (
             "Putting someone in fear of injury, reputation harm, or leaked photos/videos to "
@@ -115,9 +120,9 @@ BNS_CATALOG = [
         "category": "theft",
         "cognizable": True,
         "keywords": [
-            "robbery", "robbed", "loot", "looted", "dakaiti", "weapon", "knife", "chaku",
-            "gun", "pistol", "held at knifepoint", "beaten and robbed", "bandook", "highway robbery", "cash loot",
-            "लूट", "डकैती", "चाकू", "बंदूक",
+            "robbery", "robbed", "loot", "looted", "dakaiti", "dacoity", "held at knifepoint",
+            "at gunpoint", "beaten and robbed", "highway robbery", "cash loot", "armed robbery",
+            "लूट", "डकैती",
         ],
         "legalSummary": (
             "Theft or extortion accompanied by violence, weapons, physical injury, or "
@@ -133,8 +138,9 @@ BNS_CATALOG = [
         "cognizable": True,
         "keywords": [
             "breach of trust", "amanat", "entrusted", "kept my money", "refused to return",
-            "wapas nahi", "goldsmith", "tenant kept", "employer fraud", "deposit",
-            "misappropriated", "partner cheated", "bharosa toda", "pledged", "अमानत", "वापस नहीं",
+            "wapas nahi", "tenant kept", "employer fraud", "security deposit withheld",
+            "deposit not returned", "misappropriated", "partner cheated", "bharosa toda",
+            "अमानत", "वापस नहीं",
         ],
         "legalSummary": (
             "When someone entrusted with your money, gold, vehicle, or goods dishonestly "
@@ -149,9 +155,11 @@ BNS_CATALOG = [
         "category": "fraud",
         "cognizable": True,
         "keywords": [
-            "cheating", "fraud", "scam", "scammer", "upi", "utr", "paytm", "phonepe", "gpay", "otp",
-            "dhoka", "thagi", "cyber", "kyc", "fake link", "phishing", "olx",
-            "bank fraud", "account hacked", "qr code", "ठगी", "धोखा", "धोखाधड़ी", "साइबर", "ओटीपी",
+            "cheating", "cheated", "fraud", "scam", "scammed", "scammer", "upi fraud", "upi scam",
+            "fake upi", "unauthorized debit", "money debited", "otp scam", "otp fraud",
+            "kyc scam", "kyc fraud", "cyber fraud", "cyber crime", "fake link", "phishing",
+            "olx scam", "bank fraud", "account hacked", "qr code scam", "dhoka", "dhokhadhadi",
+            "thagi", "thag", "ठगी", "धोखा", "धोखाधड़ी", "साइबर ठगी",
         ],
         "legalSummary": (
             "Deceiving a person through fake promises, digital/UPI links, OTP tricks, "
@@ -167,8 +175,9 @@ BNS_CATALOG = [
         "cognizable": False,
         "keywords": [
             "forgery", "forged", "fake signature", "nakli sign", "fake document", "farzi",
-            "jaali", "stamp paper", "fake certificate", "property papers", "altered cheque",
-            "fabricated", "impersonated signature", "kagaz", "फर्जी", "जाली", "नकली हस्ताक्षर",
+            "jaali", "fake certificate", "forged property papers", "fake stamp paper",
+            "altered cheque", "fabricated document", "impersonated signature",
+            "फर्जी", "जाली", "नकली हस्ताक्षर",
         ],
         "legalSummary": (
             "Making or altering a false document, digital record, receipt, or signature with "
@@ -183,9 +192,9 @@ BNS_CATALOG = [
         "category": "harassment",
         "cognizable": False,
         "keywords": [
-            "defamation", "defame", "badnaam", "maanhani", "izzat", "false rumour",
-            "fake post", "social media slander", "whatsapp group", "reputation",
-            "false accusation", "character assassination", "morphed image", "मानहानि", "बदनाम",
+            "defamation", "defame", "defamed", "badnaam", "maanhani", "false rumour",
+            "fake post", "social media slander", "false accusation", "character assassination",
+            "morphed image", "morphed photo", "मानहानि", "बदनाम",
         ],
         "legalSummary": (
             "Publishing or spreading false statements, posts, or images intended to harm a "
@@ -200,13 +209,28 @@ BNS_CATALOG = [
         "category": "assault",
         "cognizable": False,
         "keywords": [
-            "threat", "threatened", "dhamki", "jaan se marne", "kill me", "intimidation",
-            "scare", "darana", "warning", "harm family", "abusive call", "goonda", "bully", "blackmail threat",
-            "धमकी", "जान से मारने", "डराना",
+            "criminal intimidation", "intimidation", "threat", "threats", "threaten", "threatened",
+            "threatening", "death threat", "dhamki", "jaan se marne", "kill me",
+            "harm family", "darana", "blackmail threat", "धमकी", "जान से मारने", "डराना",
         ],
         "legalSummary": (
             "Threatening a person with physical injury, property damage, or harm to their "
             "family or reputation to cause fear or force action."
+        ),
+    },
+    {
+        "id": "bns-352",
+        "bnsSection": "352",
+        "title": "Intentional Insult to Provoke Breach of Peace",
+        "ipcEquivalent": "IPC 504",
+        "category": "assault",
+        "cognizable": False,
+        "keywords": [
+            "intentional insult", "abused publicly", "humiliated publicly", "verbal abuse",
+            "gali galoch", "filthy abuse", "provoke breach of peace", "गाली गलौज",
+        ],
+        "legalSummary": (
+            "Intentionally insulting or provoking a person with abusive language likely to disrupt public peace."
         ),
     },
     {
@@ -217,9 +241,10 @@ BNS_CATALOG = [
         "category": "assault",
         "cognizable": False,
         "keywords": [
-            "hurt", "slap", "slapped", "hit", "beaten", "marpeet", "maara", "thappad",
-            "punch", "punched", "assault", "fight", "jhagda", "bruise", "pain", "pushed",
-            "मारपीट", "मारा", "थप्पड़", "चोट", "हमला",
+            "voluntarily causing hurt", "slap", "slapped", "punch", "punched", "beaten",
+            "beating", "assault", "assaulted", "attacked", "physical attack", "marpeet",
+            "maara", "thappad", "bruise", "beat me", "pushed me", "manhandled",
+            "मारपीट", "मारा", "थप्पड़", "हमला",
         ],
         "legalSummary": (
             "Intentionally slapping, punching, hitting, or causing physical pain or minor "
@@ -234,9 +259,10 @@ BNS_CATALOG = [
         "category": "assault",
         "cognizable": True,
         "keywords": [
-            "grievous", "fracture", "broken bone", "haddi toot", "blood", "bleeding",
-            "khoon", "hospital", "stitches", "head injury", "rod", "lathi", "iron rod",
-            "severe injury", "tooth broken", "unconscious", "खून", "फ्रैक्चर", "गंभीर चोट", "अस्पताल",
+            "grievous", "fracture", "fractured", "broken bone", "haddi toot", "bleeding heavily",
+            "severe bleeding", "khoon baha", "stitches", "head injury", "hit with rod",
+            "lathi blow", "iron rod attack", "severe injury", "tooth broken", "unconscious",
+            "फ्रैक्चर", "गंभीर चोट",
         ],
         "legalSummary": (
             "Causing serious bodily harm such as bone fracture, deep cuts, loss of "
@@ -251,9 +277,10 @@ BNS_CATALOG = [
         "category": "assault",
         "cognizable": True,
         "keywords": [
-            "stopped me", "blocked way", "rasta roka", "restraint", "locked in",
-            "band kar diya", "prevented from leaving", "held hostage", "gherav",
-            "gate locked", "obstructed", "not letting go", "confined", "रास्ता रोका", "बंद कर दिया",
+            "wrongful restraint", "stopped me", "blocked way", "blocked my way", "rasta roka",
+            "locked in", "locked inside", "band kar diya", "prevented from leaving",
+            "held hostage", "gherav", "not letting go", "wrongfully confined",
+            "रास्ता रोका", "बंद कर दिया",
         ],
         "legalSummary": (
             "Illegally blocking someone's path or preventing a citizen from moving freely "
@@ -268,9 +295,10 @@ BNS_CATALOG = [
         "category": "traffic",
         "cognizable": True,
         "keywords": [
-            "rash driving", "overspeeding", "tez gaadi", "hit and run", "accident",
-            "takkar", "car hit", "truck", "bus", "auto", "wrong side", "drunk driving",
-            "reckless", "highway", "negligent driving", "टक्कर", "दुर्घटना", "एक्सीडेंट",
+            "rash driving", "overspeeding", "tez gaadi", "hit and run", "road accident",
+            "car accident", "bike accident", "vehicular collision", "takkar", "car hit",
+            "truck hit", "bus hit", "auto hit", "wrong side driving", "drunk driving",
+            "reckless driving", "negligent driving", "टक्कर", "सड़क दुर्घटना",
         ],
         "legalSummary": (
             "Driving any vehicle on a public road in a rash or negligent manner that "
@@ -285,13 +313,31 @@ BNS_CATALOG = [
         "category": "traffic",
         "cognizable": True,
         "keywords": [
-            "injured in accident", "pedestrian hit", "cyclist hit", "neglect",
-            "laparwahi", "unsafe", "electric wire", "open pit", "construction fall",
-            "simple injury accident", "collision", "crash injury", "hurt by vehicle", "लापरवाही",
+            "injured in accident", "pedestrian hit", "cyclist hit", "negligent act",
+            "laparwahi", "exposed electric wire", "live electric wire", "open pit",
+            "construction fall", "crash injury", "hurt by vehicle", "endangering life",
+            "लापरवाही से चोट",
         ],
         "legalSummary": (
             "Causing hurt to a person through a rash or negligent act (including road "
             "collisions or unsafe construction) that endangers human life."
+        ),
+    },
+    {
+        "id": "bns-291",
+        "bnsSection": "291",
+        "title": "Negligent Conduct with Respect to Animal",
+        "ipcEquivalent": "IPC 289",
+        "category": "other",
+        "cognizable": True,
+        "keywords": [
+            "dog bite", "dog bit", "bit by dog", "pet dog attacked", "animal attack",
+            "unleashed dog", "ferocious dog", "negligent pet owner", "dog mauled",
+            "कुत्ते ने काटा", "पालतू कुत्ते ने हमला",
+        ],
+        "legalSummary": (
+            "Knowingly or negligently failing to control an animal in one's possession, "
+            "resulting in probable danger to human life or grievous hurt."
         ),
     },
     {
@@ -302,10 +348,10 @@ BNS_CATALOG = [
         "category": "harassment",
         "cognizable": True,
         "keywords": [
-            "dowry", "dahej", "husband", "in-laws", "sasural", "pati",
-            "domestic violence", "cruelty", "gharelu hinsa", "harassed for money",
-            "thrown out of house", "marital abuse", "torture at home", "stridhan",
-            "दहेज", "घरेलू हिंसा", "ससुराल",
+            "dowry", "dahej", "domestic violence", "domestic cruelty", "gharelu hinsa",
+            "harassed for dowry", "harassed for money", "thrown out of house",
+            "marital abuse", "torture by in-laws", "torture by husband", "stridhan",
+            "दहेज", "घरेलू हिंसा",
         ],
         "legalSummary": (
             "Physical or mental cruelty by a husband or his relatives, including "
@@ -320,9 +366,9 @@ BNS_CATALOG = [
         "category": "harassment",
         "cognizable": True,
         "keywords": [
-            "modesty", "touched inappropriately", "groped", "molest", "chhedkhani",
-            "chedchad", "bad touch", "pulled dupatta", "grabbed hand", "woman assaulted",
-            "bus harassment", "metro touch", "indecent assault", "छेड़छाड़", "छेड़खानी",
+            "modesty", "touched inappropriately", "groped", "molest", "molested", "molestation",
+            "chhedkhani", "chedchad", "bad touch", "pulled dupatta", "grabbed hand",
+            "indecent assault", "छेड़छाड़", "छेड़खानी",
         ],
         "legalSummary": (
             "Using criminal force or unwelcome physical contact against a woman with "
@@ -337,8 +383,8 @@ BNS_CATALOG = [
         "category": "harassment",
         "cognizable": True,
         "keywords": [
-            "sexual harassment", "lewd", "obscene", "ashleel", "gande messages",
-            "dirty photos", "workplace harassment", "boss", "unwelcome advances",
+            "sexual harassment", "lewd remark", "obscene message", "ashleel", "gande messages",
+            "dirty photos", "workplace sexual harassment", "unwelcome sexual advances",
             "sexual favour", "catcalling", "eve teasing", "sexually explicit", "अश्लील",
         ],
         "legalSummary": (
@@ -354,9 +400,9 @@ BNS_CATALOG = [
         "category": "harassment",
         "cognizable": True,
         "keywords": [
-            "stalking", "stalk", "following me", "peecha", "pichha", "waiting outside",
-            "tracking", "repeated calls", "fake instagram", "cyber stalking",
-            "watching home", "harassing online", "blocked number", "पीछा",
+            "stalking", "stalk", "stalked", "following me", "kept following", "peecha",
+            "pichha", "waiting outside", "repeated unwanted calls", "fake instagram",
+            "cyber stalking", "watching my house", "harassing online", "पीछा",
         ],
         "legalSummary": (
             "Repeatedly following a woman physically or monitoring/contacting her via "
@@ -371,9 +417,10 @@ BNS_CATALOG = [
         "category": "property",
         "cognizable": True,
         "keywords": [
-            "trespass", "entered house", "ghus gaya", "ghuspaith", "broke lock",
-            "taala toda", "illegal entry", "kabza", "land grab", "forcibly entered",
-            "shop break in", "boundary wall", "plot occupied", "intruder", "घुसपैठ", "ताला तोड़ा", "कब्जा",
+            "trespass", "trespassed", "entered house", "entered my house", "ghus gaya",
+            "ghuspaith", "broke lock", "taala toda", "illegal entry", "kabza", "land grab",
+            "forcibly entered", "shop break in", "plot occupied",
+            "घुसपैठ", "ताला तोड़ा", "जबरदस्ती घुसा", "कब्जा",
         ],
         "legalSummary": (
             "Illegally entering someone's house, shop, or fenced property without "
@@ -388,9 +435,10 @@ BNS_CATALOG = [
         "category": "property",
         "cognizable": False,
         "keywords": [
-            "damage", "damaged", "vandalism", "todphod", "tod diya", "broke car",
-            "windshield", "mirror broken", "burnt", "aag lagayi", "destroyed",
-            "nuksan", "crop damaged", "gate broken", "glass shattered", "तोड़फोड़", "नुकसान",
+            "property damage", "damaged my", "vandalism", "vandalized", "todphod", "tod diya",
+            "broke car", "windshield", "mirror broken", "set fire", "aag lagayi", "arson",
+            "destroyed property", "crop damaged", "gate broken", "glass shattered",
+            "तोड़फोड़", "नुकसान पहुंचाया",
         ],
         "legalSummary": (
             "Intentionally destroying or damaging someone's vehicle, house, crop, "
@@ -405,9 +453,10 @@ BNS_CATALOG = [
         "category": "property",
         "cognizable": False,
         "keywords": [
-            "nuisance", "loudspeaker", "noise", "shor", "blocked road", "garbage",
-            "kachra", "drainage", "illegal parking", "smoke", "pollution",
-            "drunk in public", "hangama", "creating scene", "neighbourhood disturbance", "हंगामा", "शोर",
+            "public nuisance", "loudspeaker nuisance", "late night loudspeaker",
+            "blocked public road", "dumping garbage", "blocked drainage", "illegal parking",
+            "drunk in public", "hangama", "creating scene", "neighbourhood disturbance",
+            "हंगामा", "सार्वजनिक उपद्रव",
         ],
         "legalSummary": (
             "Any illegal act or omission causing common injury, danger, obstruction, "
@@ -438,39 +487,13 @@ _KEYBOARD_MASH_PATTERNS = (
 )
 
 _EXPLICIT_FAKE_OR_TEST_PHRASES = (
-    "just testing",
-    "only testing",
-    "testing 123",
-    "test 123",
-    "test fir",
-    "test complaint",
-    "fake complaint",
-    "fake fir",
-    "just checking",
-    "only checking",
-    "checking the app",
-    "checking app",
-    "lorem ipsum",
-    "just a prank",
-    "this is a prank",
-    "prank hai",
-    "just a joke",
-    "joke tha",
-    "mazak tha",
-    "mazak kar raha",
-    "mazaak kar raha",
-    "ye sirf test",
-    "sirf test hai",
-    "test kar raha",
-    "check kar raha",
-    "timepass",
-    "time pass",
-    "केवल टेस्ट",
-    "सिर्फ टेस्ट",
-    "मजाक कर रहा",
-    "मज़ाक कर रहा",
-    "फेक शिकायत",
-    "यह परीक्षण है",
+    "just testing", "only testing", "testing 123", "test 123", "test fir",
+    "test complaint", "fake complaint", "fake fir", "just checking", "only checking",
+    "checking the app", "checking app", "lorem ipsum", "just a prank", "this is a prank",
+    "prank hai", "just a joke", "joke tha", "mazak tha", "mazak kar raha",
+    "mazaak kar raha", "ye sirf test", "sirf test hai", "test kar raha", "check kar raha",
+    "timepass", "time pass", "केवल टेस्ट", "सिर्फ टेस्ट", "मजाक कर रहा",
+    "मज़ाक कर रहा", "फेक शिकायत", "यह परीक्षण है",
 )
 
 _INCIDENT_INDICATORS = {
@@ -488,15 +511,21 @@ _INCIDENT_INDICATORS = {
     "money", "cash", "rupee", "rs", "inr", "bank", "account", "phone", "mobile", "iphone",
     "laptop", "bike", "scooter", "car", "vehicle", "chain", "gold", "jewel", "wallet",
     "purse", "bag", "watch", "document", "property", "house", "shop", "wall", "gate",
+    "bite", "bitten", "bit", "dog", "animal", "pet", "neighbour", "neighbor", "landlord",
+    "tenant", "builder", "contractor", "employer", "salary", "unpaid", "dues", "rent",
+    "water", "electricity", "supply", "refuse", "refused", "blocked", "insult", "abuse",
+    "abused", "defame", "defamed", "lock", "locked", "poison", "fire", "burn", "burnt",
+    "scratched", "biker", "driver", "online", "order", "parcel", "courier", "doctor",
     "chori", "chor", "chheen", "chhina", "jhaapta", "lut", "loot", "dhoka", "thagi",
     "vasooli", "dhamki", "marpeet", "maara", "thappad", "khoon", "takkar", "chhedkhani",
     "chedchad", "peecha", "pichha", "dahej", "ghus", "taala", "kabza", "todphod", "nuksan",
     "shor", "kachra", "gayab", "paise", "paisa", "gaadi", "dukaan", "farzi", "nakli",
+    "kaat", "kaata", "kutta", "kutte", "paani", "bijli", "kiraya", "malik", "gali", "jhagda",
     "police", "fir", "complaint", "incident", "victim", "suspect", "accused", "cctv",
-    "choriye", "chheena", "chot", "chaku", "bandook", "katal",
+    "chot", "chaku", "bandook", "katal",
     "चोरी", "चोर", "छीन", "लूट", "ठगी", "धोखा", "धमकी", "मारपीट", "चोट", "खून", "टक्कर",
     "दुर्घटना", "छेड़छाड़", "पीछा", "दहेज", "कब्जा", "तोड़फोड़", "नुकसान", "हंगामा", "गुम", "गायब",
-    "पुलिस", "शिकायत", "अपराध", "मोबाइल", "बाइक", "गाड़ी", "पैसे", "बैंक",
+    "पुलिस", "शिकायत", "अपराध", "मोबाइल", "बाइक", "गाड़ी", "पैसे", "बैंक", "काटा", "कुत्ता",
 }
 
 _CASUAL_OR_TEST_WORDS = {
@@ -508,6 +537,25 @@ _CASUAL_OR_TEST_WORDS = {
     "movie", "song", "sleep", "bored", "timepass", "bakwas", "faltu", "mazaak", "mazak",
     "kya", "haal", "chal", "sab", "badhiya", "theek", "mausam", "accha", "pi", "rahe",
 }
+
+_DUMMY_ADDRESS_WORDS = {
+    "home", "house", "ghar", "abc", "abcd", "asdf", "asdfgh", "qwerty", "xyz",
+    "test", "testing", "sample", "none", "nothing", "na", "unknown", "address",
+    "nil", "null", "fake", "demo",
+}
+
+_VALID_RTO_PREFIXES = {
+    "AN", "AP", "AR", "AS", "BR", "CG", "CH", "DD", "DL", "DN", "GA", "GJ", "HP", "HR",
+    "JH", "JK", "KA", "KL", "LA", "LD", "MH", "ML", "MN", "MP", "MZ", "NL", "OD", "OR",
+    "PB", "PY", "RJ", "SK", "TN", "TR", "TS", "UK", "UP", "WB",
+}
+
+_EMAIL_DOMAINS = {
+    "gmail.com", "yahoo.com", "yahoo.in", "outlook.com", "hotmail.com", "icloud.com",
+    "protonmail.com", "rediffmail.com", "live.com", "example.in", "example.com",
+}
+
+_IST_TZ = timezone(timedelta(hours=5, minutes=30))
 
 
 def _tokenize_multilingual(text):
@@ -581,10 +629,8 @@ def detect_language_label(text):
     tokens = [tok.lower() for tok in _tokenize_multilingual(raw)]
     if any(tok in _HINGLISH_MARKERS for tok in tokens):
         return "Hinglish"
-
     if latin_count > 0:
         return "English"
-
     return "Unknown"
 
 
@@ -597,9 +643,7 @@ def _has_gibberish_latin_mash(tokens):
     long_consonant_heavy = 0
     for tok in latin_tokens:
         if len(tok) >= 6:
-            if not re.search(r"[aeiouy]", tok):
-                long_consonant_heavy += 1
-            elif re.search(r"[bcdfghjklmnpqrstvwxz]{5,}", tok):
+            if not re.search(r"[aeiouy]", tok) or re.search(r"[bcdfghjklmnpqrstvwxz]{5,}", tok):
                 long_consonant_heavy += 1
 
     return long_consonant_heavy >= max(1, (len(latin_tokens) + 1) // 2)
@@ -616,33 +660,21 @@ def _run_heuristic_validation(text):
             "rejection_reason": "Complaint description is empty. Please describe the actual incident.",
         }
 
-    letters_and_marks = [
-        ch for ch in raw
-        if unicodedata.category(ch)[0] in ("L", "M")
-    ]
-    meaningful_chars = [
-        ch for ch in raw
-        if unicodedata.category(ch)[0] in ("L", "M", "N")
-    ]
+    letters_and_marks = [ch for ch in raw if unicodedata.category(ch)[0] in ("L", "M")]
+    meaningful_chars = [ch for ch in raw if unicodedata.category(ch)[0] in ("L", "M", "N")]
 
     if len(letters_and_marks) < 8:
         return {
             "is_valid_complaint": False,
             "detected_language": detected_lang,
-            "rejection_reason": (
-                "Input contains mostly numbers, symbols, or emojis. "
-                "Please write your complaint in words."
-            ),
+            "rejection_reason": "Input contains mostly numbers, symbols, or emojis. Please write your complaint in words.",
         }
 
     if len(meaningful_chars) < 15:
         return {
             "is_valid_complaint": False,
             "detected_language": detected_lang,
-            "rejection_reason": (
-                "Complaint description is too short (minimum 15 meaningful characters). "
-                "Please clearly explain what happened."
-            ),
+            "rejection_reason": "Complaint description is too short (minimum 15 meaningful characters). Please clearly explain what happened.",
         }
 
     words = [tok for tok in _tokenize_multilingual(raw) if _word_has_letter(tok)]
@@ -650,9 +682,7 @@ def _run_heuristic_validation(text):
         return {
             "is_valid_complaint": False,
             "detected_language": detected_lang,
-            "rejection_reason": (
-                "Please write at least 3 meaningful words describing what happened, where, and when."
-            ),
+            "rejection_reason": "Please write at least 3 meaningful words describing what happened, where, and when.",
         }
 
     compact = re.sub(r"\s+", "", raw.lower())
@@ -660,9 +690,7 @@ def _run_heuristic_validation(text):
         return {
             "is_valid_complaint": False,
             "detected_language": detected_lang,
-            "rejection_reason": (
-                "Repeated character spam detected. Please enter a genuine incident description."
-            ),
+            "rejection_reason": "Repeated character spam detected. Please enter a genuine incident description.",
         }
 
     unique_letters = {ch.lower() for ch in letters_and_marks if unicodedata.category(ch).startswith("L")}
@@ -670,9 +698,7 @@ def _run_heuristic_validation(text):
         return {
             "is_valid_complaint": False,
             "detected_language": detected_lang,
-            "rejection_reason": (
-                "Input appears to be repetitive text rather than a real complaint."
-            ),
+            "rejection_reason": "Input appears to be repetitive text rather than a real complaint.",
         }
 
     unique_words = {w.lower() for w in words}
@@ -680,26 +706,17 @@ def _run_heuristic_validation(text):
         return {
             "is_valid_complaint": False,
             "detected_language": detected_lang,
-            "rejection_reason": (
-                "Repeated word spam detected. Please describe the real incident clearly."
-            ),
+            "rejection_reason": "Repeated word spam detected. Please describe the real incident clearly.",
         }
 
     if any(pat in compact for pat in _KEYBOARD_MASH_PATTERNS) or _has_gibberish_latin_mash(words):
         return {
             "is_valid_complaint": False,
             "detected_language": detected_lang,
-            "rejection_reason": (
-                "Gibberish or random keyboard input detected. "
-                "Please describe the actual incident in English, Hinglish, or an Indian language."
-            ),
+            "rejection_reason": "Gibberish or random keyboard input detected. Please describe the actual incident in English, Hinglish, or an Indian language.",
         }
 
-    return {
-        "is_valid_complaint": True,
-        "detected_language": detected_lang,
-        "rejection_reason": "",
-    }
+    return {"is_valid_complaint": True, "detected_language": detected_lang, "rejection_reason": ""}
 
 
 def _has_incident_signal(text):
@@ -721,9 +738,7 @@ def _local_semantic_guardrail(text, detected_lang):
         return {
             "is_valid_complaint": False,
             "detected_language": detected_lang,
-            "rejection_reason": (
-                "Test, prank, or joke entries cannot be submitted as an official FIR complaint."
-            ),
+            "rejection_reason": "Test, prank, or joke entries cannot be submitted as an official FIR complaint.",
         }
 
     tokens = [tok.lower() for tok in _tokenize_multilingual(normalized) if _word_has_letter(tok)]
@@ -733,34 +748,16 @@ def _local_semantic_guardrail(text, detected_lang):
             return {
                 "is_valid_complaint": False,
                 "detected_language": detected_lang,
-                "rejection_reason": (
-                    "This looks like a test message, greeting, or casual chat rather than a police complaint. "
-                    "Please describe the real incident, loss, threat, or dispute."
-                ),
+                "rejection_reason": "This looks like a test message, greeting, or casual chat rather than a police complaint. Please describe the real incident, loss, threat, or dispute.",
             }
-
         if detected_lang in ("English", "Hinglish"):
             return {
                 "is_valid_complaint": False,
                 "detected_language": detected_lang,
-                "rejection_reason": (
-                    "No actionable incident, offence, loss, or threat was detected. "
-                    "Please clearly describe what happened so an FIR draft can be created."
-                ),
+                "rejection_reason": "No actionable incident, offence, loss, or threat was detected. Please clearly describe what happened so an FIR draft can be created.",
             }
 
-    return {
-        "is_valid_complaint": True,
-        "detected_language": detected_lang,
-        "rejection_reason": "",
-    }
-
-
-_DUMMY_ADDRESS_WORDS = {
-    "home", "house", "ghar", "abc", "abcd", "asdf", "asdfgh", "qwerty", "xyz",
-    "test", "testing", "sample", "none", "nothing", "na", "unknown", "address",
-    "nil", "null", "fake", "demo",
-}
+    return {"is_valid_complaint": True, "detected_language": detected_lang, "rejection_reason": ""}
 
 
 def validate_meaningful_address(address_str="", field_label="Address"):
@@ -768,38 +765,119 @@ def validate_meaningful_address(address_str="", field_label="Address"):
     if not raw:
         return False, f"{field_label} is required."
 
-    meaningful_chars = [
-        ch for ch in raw
-        if unicodedata.category(ch)[0] in ("L", "M", "N")
-    ]
+    meaningful_chars = [ch for ch in raw if unicodedata.category(ch)[0] in ("L", "M", "N")]
     if len(meaningful_chars) < 2:
-        return (
-            False,
-            f"{field_label} must be at least 2 characters (e.g. a village, town, or landmark).",
-        )
+        return False, f"{field_label} must be at least 2 characters (e.g. a village, town, or landmark)."
 
     words = [tok for tok in _tokenize_multilingual(raw) if _word_has_letter(tok)]
     if len(words) < 1:
-        return (
-            False,
-            f"{field_label} must include at least one valid place or town name.",
-        )
+        return False, f"{field_label} must include at least one valid place or town name."
 
     compact = re.sub(r"\s+", "", raw.lower())
     if re.search(r"(.)\1{4,}", compact) or any(pat in compact for pat in _KEYBOARD_MASH_PATTERNS):
-        return (
-            False,
-            f"{field_label} appears invalid. Please enter a real village, town, street, or landmark.",
-        )
+        return False, f"{field_label} appears invalid. Please enter a real village, town, street, or landmark."
 
     non_dummy_words = [w for w in words if w.lower() not in _DUMMY_ADDRESS_WORDS]
     if not non_dummy_words:
-        return (
-            False,
-            f"{field_label} cannot be placeholder text like 'home', 'abc', or 'asdf'.",
-        )
+        return False, f"{field_label} cannot be placeholder text like 'home', 'abc', or 'asdf'."
 
     return True, ""
+
+
+def _parse_json_object(raw_text):
+    text = str(raw_text or "").strip()
+    if not text:
+        raise ValueError("Empty LLM response")
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.DOTALL).strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        start = text.find("{")
+        end = text.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(text[start : end + 1])
+        raise
+
+
+def get_bedrock_client():
+    if boto3 is None:
+        raise ImportError("boto3 is not installed")
+    return boto3.client(service_name="bedrock-runtime", region_name=AWS_REGION)
+
+
+def _invoke_llm_json(prompt, max_tokens=1400, timeout_sec=10.0):
+    if has_aws_credentials() and BEDROCK_MODEL_ID and boto3 is not None:
+        try:
+            client = get_bedrock_client()
+            resp = client.converse(
+                modelId=BEDROCK_MODEL_ID,
+                messages=[{"role": "user", "content": [{"text": prompt}]}],
+                inferenceConfig={"maxTokens": max_tokens, "temperature": 0.1},
+            )
+            txt = resp["output"]["message"]["content"][0]["text"]
+            if txt:
+                return txt
+        except Exception:
+            pass
+
+    if GROQ_API_KEY and httpx is not None:
+        for model_name in ("llama-3.3-70b-versatile", "llama-3.1-8b-instant"):
+            try:
+                with httpx.Client(timeout=timeout_sec) as client:
+                    resp = client.post(
+                        "https://api.groq.com/openai/v1/chat/completions",
+                        headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+                        json={
+                            "model": model_name,
+                            "messages": [{"role": "user", "content": prompt}],
+                            "temperature": 0.1,
+                            "response_format": {"type": "json_object"},
+                        },
+                    )
+                if resp.status_code == 200:
+                    return resp.json()["choices"][0]["message"]["content"]
+            except Exception:
+                continue
+
+    if GEMINI_API_KEY and httpx is not None:
+        try:
+            url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
+            with httpx.Client(timeout=timeout_sec) as client:
+                resp = client.post(
+                    url,
+                    headers={"x-goog-api-key": GEMINI_API_KEY},
+                    json={
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {
+                            "temperature": 0.1,
+                            "responseMimeType": "application/json",
+                        },
+                    },
+                )
+            if resp.status_code == 200:
+                return resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+        except Exception:
+            pass
+
+    if OLLAMA_BASE_URL and httpx is not None:
+        try:
+            with httpx.Client(timeout=timeout_sec) as client:
+                resp = client.post(
+                    f"{OLLAMA_BASE_URL.rstrip('/')}/api/chat",
+                    json={
+                        "model": OLLAMA_MODEL,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "stream": False,
+                        "format": "json",
+                    },
+                )
+            if resp.status_code == 200:
+                return resp.json()["message"]["content"]
+        except Exception:
+            pass
+
+    return None
 
 
 def validate_complaint_semantics(form_data=None, fir_text="", language="en"):
@@ -827,7 +905,7 @@ def validate_complaint_semantics(form_data=None, fir_text="", language="en"):
     guardrail_prompt = f"""
 You are a strict semantic intake validator for an Indian citizen police complaint (FIR) system.
 Inputs may be in English, Hinglish (Romanized Indian words), or any of the 22 official Indian languages.
-Determine whether the text describes a real citizen grievance, crime, loss, accident, threat, or dispute.
+Determine whether the text describes ANY genuine citizen grievance, offence, injury, animal attack, civic/property dispute, cyber fraud, threat, loss, or safety issue.
 Reject test inputs ("hi", "testing 123"), pranks, jokes, casual small talk, gibberish, or fake/non-incident text.
 
 Complaint text:
@@ -840,22 +918,7 @@ Respond strictly as JSON:
   "rejection_reason": ""
 }}
 """
-    llm_raw = None
-    if has_aws_credentials() and BEDROCK_MODEL_ID and boto3 is not None:
-        try:
-            client = get_bedrock_client()
-            resp = client.converse(
-                modelId=BEDROCK_MODEL_ID,
-                messages=[{"role": "user", "content": [{"text": guardrail_prompt}]}],
-                inferenceConfig={"maxTokens": 300, "temperature": 0.0},
-            )
-            llm_raw = resp["output"]["message"]["content"][0]["text"]
-        except Exception:
-            llm_raw = None
-
-    if llm_raw is None:
-        llm_raw = _call_free_llm(guardrail_prompt)
-
+    llm_raw = _invoke_llm_json(guardrail_prompt, max_tokens=260, timeout_sec=6.0)
     if llm_raw:
         try:
             parsed = _parse_json_object(llm_raw)
@@ -877,54 +940,116 @@ Respond strictly as JSON:
         except Exception:
             pass
 
-    return {
-        "is_valid_complaint": True,
-        "detected_language": detected_lang,
-        "rejection_reason": "",
-    }
+    return {"is_valid_complaint": True, "detected_language": detected_lang, "rejection_reason": ""}
+
+
+def _keyword_matches(normalized: str, tokens: set[str], kw: str) -> int:
+    lk = kw.lower().strip()
+    if not lk:
+        return 0
+    if " " in lk:
+        if re.search(rf"(?<!\w){re.escape(lk)}(?!\w)", normalized):
+            return 4
+        return 0
+    if lk in tokens:
+        return 3
+    if not lk.isascii() and lk in normalized:
+        return 3
+    return 0
 
 
 def detect_bns_sections(narrative_text="", selected_category=""):
-    normalized = str(narrative_text or "").lower()
+    normalized = str(narrative_text or "").lower().strip()
     tokens = {tok.lower() for tok in _tokenize_multilingual(normalized)}
+    cat = str(selected_category or "").lower().strip()
     scored = []
 
     for section in BNS_CATALOG:
-        score = 0
+        kw_score = 0
         matched_kw = 0
-        cat = str(selected_category or "")
-        if cat and cat != "other" and (
-            section["category"] == cat or (cat == "assault" and section["id"] == "bns-329")
-        ):
-            score += 4 if section["category"] == cat else 2
-
         for kw in section["keywords"]:
-            lk = kw.lower()
-            if " " in lk:
-                if lk in normalized:
-                    score += 4
-                    matched_kw += 1
-            elif lk in tokens:
-                score += 3
-                matched_kw += 1
-            elif len(lk) >= 4 and lk in normalized:
-                score += 2
+            pts = _keyword_matches(normalized, tokens, kw)
+            if pts > 0:
+                kw_score += pts
                 matched_kw += 1
 
-        if score > 0:
-            scored.append((score, matched_kw, int(section["cognizable"]), section))
+        if normalized:
+            if matched_kw == 0:
+                continue
+            cat_bonus = 2 if (cat and cat != "other" and section["category"] == cat) else 0
+            scored.append((kw_score + cat_bonus, matched_kw, int(section["cognizable"]), section))
+        elif cat and cat != "other" and section["category"] == cat:
+            scored.append((2, 0, int(section["cognizable"]), section))
 
     scored.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
-    if scored:
-        strong = [item[3] for item in scored if item[1] > 0]
-        picks = strong[:4] if strong else [item[3] for item in scored[:3]]
-    else:
-        picks = BNS_CATALOG[:3]
+    picks = [item[3] for item in scored[:4]]
+    return [{k: v for k, v in s.items() if k != "keywords"} for s in picks]
 
-    return [
-        {k: v for k, v in s.items() if k != "keywords"}
-        for s in picks
-    ]
+
+def _extract_section_number(code_str: str):
+    match = re.search(r"(\d{1,3})", str(code_str or ""))
+    return int(match.group(1)) if match else None
+
+
+def _normalize_ai_bns_sections(raw_sections):
+    normalized = []
+    seen_codes = set()
+    for item in raw_sections or []:
+        if isinstance(item, dict):
+            raw_code = str(item.get("bns") or item.get("bnsSection") or item.get("section") or "").strip()
+            raw_code = re.sub(r"^(?:BNS|Section|Sec\.?)\s*", "", raw_code, flags=re.IGNORECASE).strip()
+            sec_num = _extract_section_number(raw_code)
+            if not raw_code or sec_num is None or sec_num < 1 or sec_num > 358:
+                continue
+            low = raw_code.lower()
+            if low in seen_codes:
+                continue
+            seen_codes.add(low)
+            cat_match = _BNS_BY_CODE.get(low)
+            title = str(item.get("title") or (cat_match["title"] if cat_match else f"BNS Section {raw_code}")).strip()
+            ipc = str(item.get("ipc") or item.get("ipcEquivalent") or (cat_match["ipcEquivalent"] if cat_match else "BNS 2023")).strip()
+            applicability = str(
+                item.get("applicability")
+                or item.get("legalSummary")
+                or (cat_match["legalSummary"] if cat_match else "")
+            ).strip()
+            cognizable = bool(item.get("cognizable", cat_match["cognizable"] if cat_match else True))
+            normalized.append(
+                {
+                    "id": (cat_match["id"] if cat_match else f"bns-{re.sub(r'[^a-z0-9]+', '-', low)}"),
+                    "bnsSection": raw_code,
+                    "title": title,
+                    "ipcEquivalent": ipc,
+                    "cognizable": cognizable,
+                    "legalSummary": applicability or (cat_match["legalSummary"] if cat_match else title),
+                    "applicability": applicability or (cat_match["legalSummary"] if cat_match else title),
+                }
+            )
+        elif isinstance(item, str) and item.strip():
+            raw_code = re.sub(r"^(?:BNS|Section|Sec\.?)\s*", "", item.strip(), flags=re.IGNORECASE).strip()
+            sec_num = _extract_section_number(raw_code)
+            if not raw_code or sec_num is None or sec_num < 1 or sec_num > 358:
+                continue
+            low = raw_code.lower()
+            if low in seen_codes:
+                continue
+            seen_codes.add(low)
+            cat_match = _BNS_BY_CODE.get(low)
+            if cat_match:
+                normalized.append({k: v for k, v in cat_match.items() if k != "keywords"})
+            else:
+                normalized.append(
+                    {
+                        "id": f"bns-{re.sub(r'[^a-z0-9]+', '-', low)}",
+                        "bnsSection": raw_code,
+                        "title": f"Section {raw_code} BNS, 2023",
+                        "ipcEquivalent": "BNS 2023",
+                        "cognizable": True,
+                        "legalSummary": f"Statutory provision under Section {raw_code} of Bharatiya Nyaya Sanhita (BNS), 2023.",
+                        "applicability": "Statutory provision selected for SHO legal review.",
+                    }
+                )
+    return normalized[:5]
 
 
 def build_bns_records_from_codes(codes_or_objects):
@@ -957,37 +1082,116 @@ def build_bns_records_from_codes(codes_or_objects):
     return records
 
 
-def _build_refined_narrative(form_data, extra_answers=None):
+def extract_universal_entities_fallback(narrative="", form_data=None):
     fd = form_data if isinstance(form_data, dict) else {}
+    text = str(narrative or "").strip()
+    now_ist = datetime.now(_IST_TZ).date()
+
+    extracted_date = None
+    iso_match = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", text)
+    dmy_match = re.search(r"\b(\d{1,2}[/\-.]\d{1,2}[/\-.]20\d{2})\b", text)
+    if iso_match:
+        extracted_date = iso_match.group(1)
+    elif dmy_match:
+        raw_dmy = dmy_match.group(1).replace(".", "/").replace("-", "/")
+        for fmt in ("%d/%m/%Y", "%d/%m/%y"):
+            try:
+                extracted_date = datetime.strptime(raw_dmy, fmt).date().isoformat()
+                break
+            except ValueError:
+                continue
+    else:
+        low = text.lower()
+        if re.search(r"\b(day before yesterday|parso)\b", low):
+            extracted_date = (now_ist - timedelta(days=2)).isoformat()
+        elif re.search(r"\b(yesterday|last night|kal)\b", low):
+            extracted_date = (now_ist - timedelta(days=1)).isoformat()
+        elif re.search(r"\b(today|this morning|tonight|aaj)\b", low):
+            extracted_date = now_ist.isoformat()
+
+    extracted_time = None
+    time_match = re.search(r"\b(\d{1,2}(?::\d{2})?\s?(?:am|pm|a\.m\.|p\.m\.))\b", text, re.IGNORECASE)
+    if not time_match:
+        time_match = re.search(r"\b(\d{1,2})\s*baje\b", text, re.IGNORECASE)
+        if time_match:
+            extracted_time = f"{time_match.group(1)} baje"
+    else:
+        extracted_time = re.sub(r"\s+", " ", time_match.group(1)).upper()
+
+    clue_parts = []
+    seen_clues = set()
+
+    for m in re.finditer(r"\b([A-Za-z]{2})[\s\-]?(\d{1,2})[\s\-]?([A-Za-z]{1,3})[\s\-]?(\d{4})\b", text):
+        prefix = m.group(1).upper()
+        if prefix in _VALID_RTO_PREFIXES:
+            plate = f"{prefix}-{m.group(2).zfill(2)}-{m.group(3).upper()}-{m.group(4)}"
+            if plate not in seen_clues:
+                seen_clues.add(plate)
+                clue_parts.append(f"Vehicle {plate}")
+
+    for m in re.finditer(r"\b([A-Za-z0-9.\-_]{2,40}@[a-zA-Z]{2,20})\b", text):
+        candidate = m.group(1)
+        domain = candidate.split("@", 1)[1].lower()
+        if domain not in _EMAIL_DOMAINS and candidate not in seen_clues:
+            seen_clues.add(candidate)
+            clue_parts.append(f"UPI ID {candidate}")
+
+    reporter_phone = re.sub(r"\D", "", str(fd.get("reporterPhone") or ""))
+    for m in re.finditer(r"(?<!\d)(?:\+91[\s\-]?|0)?([6-9]\d{9})(?!\d)", text):
+        num = m.group(1)
+        if num != reporter_phone and num not in seen_clues:
+            seen_clues.add(num)
+            clue_parts.append(f"Phone {num}")
+
+    return {
+        "incidentDate": extracted_date,
+        "incidentTime": extracted_time,
+        "placeOfOccurrence": None,
+        "accusedDetails": ", ".join(clue_parts) if clue_parts else None,
+    }
+
+
+def _clean_nullable_field(val, max_len=300):
+    if val is None:
+        return None
+    s = str(val).strip()
+    if not s or s.lower() in ("null", "none", "n/a", "na", "unspecified", "not mentioned"):
+        return None
+    return s[:max_len]
+
+
+def _build_refined_narrative(form_data, extra_answers=None, extracted_entities=None):
+    fd = form_data if isinstance(form_data, dict) else {}
+    ent = extracted_entities if isinstance(extracted_entities, dict) else {}
     name = (fd.get("reporterName") or "").strip() or "the complainant"
-    date = (fd.get("incidentDate") or "").strip() or "the reported date"
-    time_val = (fd.get("incidentTime") or "").strip()
+    date_val = (ent.get("incidentDate") or fd.get("incidentDate") or "").strip() or "the reported date"
+    time_val = (ent.get("incidentTime") or fd.get("incidentTime") or "").strip()
     time_part = f" at approximately {time_val}" if time_val else ""
-    location = (fd.get("location") or "").strip() or "the reported location"
+    location = (ent.get("placeOfOccurrence") or fd.get("location") or "").strip() or "the reported location"
     base_narrative = (fd.get("narrative") or "").strip()
 
-    answer_lines = [
-        str(val or "").strip()
-        for val in (extra_answers or {}).values()
-        if str(val or "").strip()
-    ]
+    answer_lines = [str(v or "").strip() for v in (extra_answers or {}).values() if str(v or "").strip()]
     extra_str = f" Additional details: {' '.join(answer_lines)}" if answer_lines else ""
 
     if base_narrative:
         return f"{base_narrative}{extra_str}"
 
-    accused = (fd.get("accusedDetails") or "").strip()
+    accused = (ent.get("accusedDetails") or fd.get("accusedDetails") or "").strip()
     accused_str = f" Suspect / vehicle / account details: {accused}." if accused else ""
-    return f"On {date}{time_part} at {location}, {name} states:{extra_str}{accused_str}".strip()
+    return f"On {date_val}{time_part} at {location}, {name} states:{extra_str}{accused_str}".strip()
 
 
-def _build_contextual_questions(form_data, has_audio=False, evidence_count=0):
+def _build_contextual_questions(form_data, has_audio=False, evidence_count=0, extracted_entities=None):
     fd = form_data if isinstance(form_data, dict) else {}
+    ent = extracted_entities if isinstance(extracted_entities, dict) else {}
     narrative = str(fd.get("narrative") or "").strip()
     category = str(fd.get("category") or "")
     questions = []
 
-    if not str(fd.get("incidentTime") or "").strip():
+    effective_time = str(ent.get("incidentTime") or fd.get("incidentTime") or "").strip()
+    effective_accused = str(ent.get("accusedDetails") or fd.get("accusedDetails") or "").strip()
+
+    if not effective_time:
         questions.append(
             {
                 "id": "q_time",
@@ -996,7 +1200,7 @@ def _build_contextual_questions(form_data, has_audio=False, evidence_count=0):
             }
         )
 
-    if not str(fd.get("accusedDetails") or "").strip():
+    if not effective_accused:
         if category == "fraud":
             questions.append(
                 {
@@ -1018,34 +1222,25 @@ def _build_contextual_questions(form_data, has_audio=False, evidence_count=0):
                 {
                     "id": "q_accused",
                     "question": "Do you know the suspect's name, appearance, vehicle number, or any identifying clue?",
-                    "placeholder": "e.g. Two men on a black Pulsar bike wearing dark jackets",
+                    "placeholder": "e.g. Name of person/entity, address, or any contact/vehicle clue",
                 }
             )
 
     if evidence_count == 0 and not has_audio and len(questions) < 2:
-        if category == "theft":
-            questions.append(
-                {
-                    "id": "q_evidence",
-                    "question": "What is the approximate value of lost items, and are there CCTV cameras or bills/IMEI numbers available?",
-                    "placeholder": "e.g. Phone worth Rs. 24,000, IMEI available, metro gate CCTV nearby",
-                }
-            )
-        else:
-            questions.append(
-                {
-                    "id": "q_evidence",
-                    "question": "Do you have any screenshots, medical reports, witnesses, or nearby CCTV cameras that recorded this?",
-                    "placeholder": "e.g. Payment screenshot saved, shop CCTV right across the street",
-                }
-            )
+        questions.append(
+            {
+                "id": "q_evidence",
+                "question": "Do you have any supporting photos, bills, medical slips, messages, or nearby witnesses/CCTV?",
+                "placeholder": "e.g. Hospital slip, photo, WhatsApp chat, or neighbour witness",
+            }
+        )
 
     if len(narrative) < 90 and len(questions) < 2:
         questions.append(
             {
                 "id": "q_sequence",
                 "question": "Please briefly mention what happened right before and right after the incident.",
-                "placeholder": "e.g. I tried calling 112 immediately and informed the nearby security guard",
+                "placeholder": "e.g. Informed 112 immediately or visited the clinic/hospital",
             }
         )
 
@@ -1076,154 +1271,177 @@ def _normalize_llm_questions(raw_questions):
     return normalized
 
 
-def _parse_json_object(raw_text):
-    text = str(raw_text or "").strip()
-    if text.startswith("```"):
-        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.DOTALL).strip()
-    return json.loads(text)
-
-
-def _call_free_llm(prompt):
-    if GROQ_API_KEY and httpx is not None:
-        try:
-            with httpx.Client(timeout=6.0) as client:
-                resp = client.post(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
-                    json={
-                        "model": "llama-3.1-8b-instant",
-                        "messages": [{"role": "user", "content": prompt}],
-                        "temperature": 0.2,
-                        "response_format": {"type": "json_object"},
-                    },
-                )
-            if resp.status_code == 200:
-                return resp.json()["choices"][0]["message"]["content"]
-        except Exception:
-            pass
-
-    if GEMINI_API_KEY and httpx is not None:
-        try:
-            url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
-            with httpx.Client(timeout=6.0) as client:
-                resp = client.post(
-                    url,
-                    headers={"x-goog-api-key": GEMINI_API_KEY},
-                    json={
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {
-                            "temperature": 0.2,
-                            "responseMimeType": "application/json",
-                        },
-                    },
-                )
-            if resp.status_code == 200:
-                return resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-        except Exception:
-            pass
-
-    if OLLAMA_BASE_URL and httpx is not None:
-        try:
-            with httpx.Client(timeout=6.0) as client:
-                resp = client.post(
-                    f"{OLLAMA_BASE_URL.rstrip('/')}/api/chat",
-                    json={
-                        "model": OLLAMA_MODEL,
-                        "messages": [{"role": "user", "content": prompt}],
-                        "stream": False,
-                        "format": "json",
-                    },
-                )
-            if resp.status_code == 200:
-                return resp.json()["message"]["content"]
-        except Exception:
-            pass
-
-    return None
-
-
-def get_bedrock_client():
-    if boto3 is None:
-        raise ImportError("boto3 is not installed")
-    return boto3.client(service_name="bedrock-runtime", region_name=AWS_REGION)
-
-
 def analyze_complaint(complaint, language="en", has_audio=False, evidence_count=0):
     fd = complaint if isinstance(complaint, dict) else {"narrative": str(complaint or "")}
     narrative = str(fd.get("narrative") or "").strip()
-    category = str(fd.get("category") or "")
+    category = str(fd.get("category") or "other").strip() or "other"
 
-    detected_sections = detect_bns_sections(narrative, category)
-    default_narrative = _build_refined_narrative(fd)
-    default_questions = _build_contextual_questions(fd, has_audio=has_audio, evidence_count=evidence_count)
+    now_ist = datetime.now(_IST_TZ).date()
+    today_iso = now_ist.isoformat()
+    yesterday_iso = (now_ist - timedelta(days=1)).isoformat()
+    day_before_iso = (now_ist - timedelta(days=2)).isoformat()
+
+    fallback_entities = extract_universal_entities_fallback(narrative, fd)
+    fallback_sections = detect_bns_sections(narrative, category)
     detected_language = detect_language_label(narrative)
 
-    needs_followup_rule = len(default_questions) > 0 and (
-        len(narrative) < 140
-        or not str(fd.get("incidentTime") or "").strip()
-        or not str(fd.get("accusedDetails") or "").strip()
-    )
-
     prompt = f"""
-You are an assistant helping an Indian citizen structure a factual police complaint under BNS 2023.
-The citizen may write in English, Hinglish, or any of the 22 official Indian languages.
-Analyze the details below and respond strictly as JSON:
-Complaint: {json.dumps(fd, ensure_ascii=False)}
-Language: {language}
+You are a senior Indian criminal law assistant helping a citizen prepare a formal police FIR application under Bharatiya Nyaya Sanhita (BNS), 2023 (Sections 1 to 358 only) and BNSS, 2023.
+The citizen may write in English, Hinglish (Romanized Hindi/Indian words), or any of the 22 official Indian languages.
+Today's IST date is {today_iso} (yesterday = {yesterday_iso}, day before yesterday = {day_before_iso}).
 
-Return JSON with keys:
+Inputs:
+- Category hint: {json.dumps(category)}
+- Manual incident date input: {json.dumps(fd.get("incidentDate") or "")}
+- Manual incident time input: {json.dumps(fd.get("incidentTime") or "")}
+- Manual place/landmark input (note: may have come from device GPS): {json.dumps(fd.get("location") or "")}
+- Manual accused input: {json.dumps(fd.get("accusedDetails") or "")}
+- Target UI language code: {json.dumps(language)}
+- Citizen narrative:
+{json.dumps(narrative, ensure_ascii=False)}
+
+STRICT RULES:
+1. Reject gibberish, spam, jokes, pranks, or non-incident chat cleanly (`is_valid_complaint: false` + clear `rejection_reason`). Support all genuine complaints across ALL of BNS 2023 (Sections 1-358), including custom civic/safety/animal/property/consumer/cyber issues.
+2. `incident_date`: Extract date from the narrative in YYYY-MM-DD (resolving Hinglish/English relative terms like "kal" or "last night" -> {yesterday_iso}, "parso" -> {day_before_iso}, "aaj"/"today" -> {today_iso}). Use `null` if no date is mentioned in narrative.
+3. `incident_time`: Extract time/period mentioned in narrative (e.g. "08:30 PM", "morning around 9 AM"), or `null` if absent.
+4. `place_of_occurrence`: Extract ONLY the specific incident spot, landmark, road, shop, or city explicitly stated in the narrative. NEVER copy complainant residential/GPS address unless no place exists in narrative and manual place is distinct. Return `null` if no spot is mentioned in narrative.
+5. `accused_details`: Extract named person(s), shop/company/entity, suspect description, phone numbers, UPI/bank IDs, or vehicle numbers from narrative, or `null` if absent.
+6. `formal_statement`: Write one clean, crisp, factual formal police statement paragraph suitable for an SHO FIR application (convert Hinglish/colloquial wording into polished formal English or the selected Indian script if target language is non-English; NEVER copy raw Hinglish verbatim and NEVER invent facts).
+7. `bns_sections`: Array of 1-4 exact BNS 2023 sections (section numbers strictly within 1 to 358 — NEVER cite IPC numbers 379/420/506 in the `bns` field!). Include `bns`, `ipc`, `title`, `cognizable` (boolean), and 1-sentence `applicability`.
+8. `required_documents`: 3-4 concise evidence items specifically tailored to these facts.
+9. `needs_deep_verification`: true for rare, multi-offence, civil-criminal boundary, or ambiguous complaints; otherwise false.
+10. `questions`: At most 2 short clarifying questions ONLY for genuinely missing facts (skip asking what the narrative already answers).
+
+Respond STRICTLY as valid JSON matching this schema:
 {{
-  "refinedNarrative": "clean factual summary without inventing details",
-  "questions": [
-    {{"id": "q_1", "question": "short clarifying question", "placeholder": "short example"}}
+  "is_valid_complaint": true,
+  "detected_language": "English",
+  "rejection_reason": "",
+  "incident_date": null,
+  "incident_time": null,
+  "place_of_occurrence": null,
+  "accused_details": null,
+  "formal_statement": "...",
+  "bns_sections": [
+    {{
+      "bns": "291",
+      "ipc": "IPC 289",
+      "title": "...",
+      "cognizable": true,
+      "applicability": "..."
+    }}
   ],
-  "suggested_sections": ["303(2)"]
+  "required_documents": ["...", "..."],
+  "needs_deep_verification": false,
+  "questions": []
 }}
-Limit questions to at most 2.
 """
-
-    llm_raw = None
-    if has_aws_credentials() and BEDROCK_MODEL_ID and boto3 is not None:
-        try:
-            client = get_bedrock_client()
-            response = client.converse(
-                modelId=BEDROCK_MODEL_ID,
-                messages=[{"role": "user", "content": [{"text": prompt}]}],
-                inferenceConfig={"maxTokens": 1200, "temperature": 0.2},
-            )
-            llm_raw = response["output"]["message"]["content"][0]["text"]
-        except Exception:
-            llm_raw = None
-
-    if llm_raw is None:
-        llm_raw = _call_free_llm(prompt)
-
-    refined_narrative = default_narrative
-    questions = default_questions if needs_followup_rule else []
+    llm_raw = _invoke_llm_json(prompt, max_tokens=1400, timeout_sec=10.0)
+    ai_used = False
+    ai_entities = dict(fallback_entities)
+    detected_sections = list(fallback_sections)
+    formal_statement = ""
+    required_documents = CATEGORY_DOCUMENT_CHECKLISTS.get(category, CATEGORY_DOCUMENT_CHECKLISTS["other"])
+    needs_deep_verification = len(fallback_sections) == 0
+    is_valid_complaint = True
+    rejection_reason = ""
+    ai_questions = []
 
     if llm_raw:
         try:
             parsed = _parse_json_object(llm_raw)
-            if parsed.get("refinedNarrative") or parsed.get("draft") or parsed.get("summary"):
-                refined_narrative = str(
-                    parsed.get("refinedNarrative") or parsed.get("draft") or parsed.get("summary")
-                ).strip()
+            ai_used = True
+            if isinstance(parsed.get("is_valid_complaint"), bool):
+                is_valid_complaint = parsed["is_valid_complaint"]
+                rejection_reason = str(parsed.get("rejection_reason") or "").strip()
+            if parsed.get("detected_language"):
+                detected_language = str(parsed["detected_language"]).strip()
+
+            ai_entities = {
+                "incidentDate": _clean_nullable_field(parsed.get("incident_date"), 32) or fallback_entities["incidentDate"],
+                "incidentTime": _clean_nullable_field(parsed.get("incident_time"), 64) or fallback_entities["incidentTime"],
+                "placeOfOccurrence": _clean_nullable_field(parsed.get("place_of_occurrence"), 240),
+                "accusedDetails": _clean_nullable_field(parsed.get("accused_details"), 300) or fallback_entities["accusedDetails"],
+            }
+
+            candidate_stmt = str(
+                parsed.get("formal_statement")
+                or parsed.get("refinedNarrative")
+                or parsed.get("summary")
+                or ""
+            ).strip()
+            if candidate_stmt:
+                formal_statement = candidate_stmt
+
+            parsed_sections = _normalize_ai_bns_sections(
+                parsed.get("bns_sections") or parsed.get("suggested_sections")
+            )
+            if parsed_sections:
+                detected_sections = parsed_sections
+
+            if isinstance(parsed.get("required_documents"), list):
+                cleaned_docs = [str(d).strip() for d in parsed["required_documents"] if str(d).strip()]
+                if cleaned_docs:
+                    required_documents = cleaned_docs[:5]
+
+            if isinstance(parsed.get("needs_deep_verification"), bool):
+                needs_deep_verification = parsed["needs_deep_verification"] or len(detected_sections) == 0
+            else:
+                needs_deep_verification = len(detected_sections) == 0
+
             ai_questions = _normalize_llm_questions(parsed.get("questions"))
-            if ai_questions and needs_followup_rule:
-                questions = ai_questions
         except Exception:
-            pass
+            ai_used = False
+
+    if not formal_statement:
+        formal_statement = _build_refined_narrative(fd, extracted_entities=ai_entities)
+
+    default_questions = _build_contextual_questions(
+        fd,
+        has_audio=has_audio,
+        evidence_count=evidence_count,
+        extracted_entities=ai_entities,
+    )
+    effective_time = ai_entities.get("incidentTime") or fd.get("incidentTime")
+    effective_accused = ai_entities.get("accusedDetails") or fd.get("accusedDetails")
+    needs_followup_rule = is_valid_complaint and (
+        len(narrative) < 120
+        or not str(effective_time or "").strip()
+        or not str(effective_accused or "").strip()
+    )
+
+    if ai_used:
+        questions = ai_questions if ai_questions else (default_questions if needs_followup_rule else [])
+    else:
+        questions = default_questions if needs_followup_rule else []
+
+    if not is_valid_complaint:
+        questions = []
+
+    classification_label = (
+        PENDING_CLASSIFICATION_LABEL
+        if not detected_sections
+        else ", ".join(f"Sec {s['bnsSection']}" for s in detected_sections)
+    )
 
     return {
-        "summary": refined_narrative,
+        "is_valid_complaint": is_valid_complaint,
+        "rejection_reason": rejection_reason,
+        "summary": formal_statement,
+        "formalStatement": formal_statement,
+        "refinedNarrative": formal_statement,
+        "draft": formal_statement,
+        "extractedEntities": ai_entities,
         "missing_information": [q["id"] for q in questions],
         "questions": questions,
         "suggested_sections": [s["bnsSection"] for s in detected_sections],
-        "draft": refined_narrative,
-        "refinedNarrative": refined_narrative,
         "detectedSections": detected_sections,
+        "requiredDocuments": required_documents,
+        "needsDeepVerification": needs_deep_verification,
+        "classificationLabel": classification_label,
         "detectedLanguage": detected_language,
         "needsFollowUp": len(questions) > 0,
+        "aiUsed": ai_used,
     }
 
 
@@ -1235,8 +1453,6 @@ def process_followup(form_data, answers=None, skipped=False, round_num=1, langua
     merged_text = " ".join(
         [str(fd.get("narrative") or "")] + [str(v or "") for v in effective_answers.values()]
     ).strip()
-    refined_narrative = _build_refined_narrative(fd, effective_answers)
-    detected_sections = detect_bns_sections(merged_text, str(fd.get("category") or ""))
 
     has_any_answer = any(str(v or "").strip() for v in effective_answers.values())
     should_ask_round_two = not skipped and int(round_num or 1) < 2 and not has_any_answer
@@ -1252,70 +1468,153 @@ def process_followup(form_data, answers=None, skipped=False, round_num=1, langua
         else []
     )
 
+    if effective_answers:
+        enriched_fd = {**fd, "narrative": merged_text}
+        reanalyzed = analyze_complaint(enriched_fd, language=language)
+        return {
+            "needsFollowUp": should_ask_round_two,
+            "questions": round_two_questions,
+            "refinedNarrative": reanalyzed["refinedNarrative"],
+            "formalStatement": reanalyzed["formalStatement"],
+            "detectedSections": reanalyzed["detectedSections"],
+            "extractedEntities": reanalyzed["extractedEntities"],
+            "requiredDocuments": reanalyzed["requiredDocuments"],
+            "needsDeepVerification": reanalyzed["needsDeepVerification"],
+            "classificationLabel": reanalyzed["classificationLabel"],
+            "aiUsed": reanalyzed["aiUsed"],
+        }
+
+    existing_entities = fd.get("extractedEntities") or extract_universal_entities_fallback(
+        str(fd.get("narrative") or ""), fd
+    )
+    refined_narrative = str(fd.get("refinedNarrative") or "").strip() or _build_refined_narrative(
+        fd, effective_answers, extracted_entities=existing_entities
+    )
+    detected_sections = fd.get("detectedSections") or detect_bns_sections(
+        merged_text, str(fd.get("category") or "")
+    )
     return {
         "needsFollowUp": should_ask_round_two,
         "questions": round_two_questions,
         "refinedNarrative": refined_narrative,
+        "formalStatement": refined_narrative,
         "detectedSections": detected_sections,
+        "extractedEntities": existing_entities,
+        "requiredDocuments": fd.get("requiredDocuments")
+        or CATEGORY_DOCUMENT_CHECKLISTS.get(str(fd.get("category") or "other"), CATEGORY_DOCUMENT_CHECKLISTS["other"]),
+        "needsDeepVerification": len(detected_sections) == 0,
+        "classificationLabel": PENDING_CLASSIFICATION_LABEL if not detected_sections else "",
+        "aiUsed": False,
     }
 
 
 def verify_complaint_summary(form_data=None, summary_text="", selected_sections=None, language="en"):
     fd = form_data if isinstance(form_data, dict) else {}
     narrative = str(fd.get("narrative") or fd.get("refinedNarrative") or summary_text or "").strip()
-    category = str(fd.get("category") or "")
+    category = str(fd.get("category") or "other").strip() or "other"
 
     validation = validate_complaint_semantics(fd, fir_text=summary_text, language=language)
+    fallback_entities = extract_universal_entities_fallback(narrative, fd)
+    stored_entities = fd.get("extractedEntities") if isinstance(fd.get("extractedEntities"), dict) else {}
+    merged_entities = {
+        "incidentDate": stored_entities.get("incidentDate") or fallback_entities.get("incidentDate"),
+        "incidentTime": stored_entities.get("incidentTime") or fallback_entities.get("incidentTime"),
+        "placeOfOccurrence": stored_entities.get("placeOfOccurrence"),
+        "accusedDetails": stored_entities.get("accusedDetails") or fallback_entities.get("accusedDetails"),
+    }
+
+    chosen_sections = _normalize_ai_bns_sections(selected_sections)
     detected = detect_bns_sections(narrative, category)
-
-    chosen_sections = []
-    if selected_sections:
-        for item in selected_sections:
-            if isinstance(item, dict) and (item.get("bnsSection") or item.get("bns")):
-                code = str(item.get("bnsSection") or item.get("bns")).strip()
-                cat_match = _BNS_BY_CODE.get(code.lower())
-                chosen_sections.append(
-                    {
-                        "id": item.get("id") or (cat_match["id"] if cat_match else f"bns-{code}"),
-                        "bnsSection": code,
-                        "title": item.get("title") or (cat_match["title"] if cat_match else f"Section {code}"),
-                        "ipcEquivalent": item.get("ipcEquivalent") or item.get("ipc") or (cat_match["ipcEquivalent"] if cat_match else "BNS 2023"),
-                        "cognizable": bool(item.get("cognizable", cat_match["cognizable"] if cat_match else True)),
-                        "legalSummary": item.get("legalSummary") or (cat_match["legalSummary"] if cat_match else ""),
-                    }
-                )
-            elif isinstance(item, str) and item.strip():
-                cat_match = _BNS_BY_CODE.get(item.strip().lower())
-                if cat_match:
-                    chosen_sections.append({k: v for k, v in cat_match.items() if k != "keywords"})
-
     verified_list = chosen_sections or detected
+    required_documents = (
+        fd.get("requiredDocuments")
+        if isinstance(fd.get("requiredDocuments"), list) and fd.get("requiredDocuments")
+        else CATEGORY_DOCUMENT_CHECKLISTS.get(category, CATEGORY_DOCUMENT_CHECKLISTS["other"])
+    )
+    needs_deep_verification = bool(fd.get("needsDeepVerification")) or len(verified_list) == 0
+
+    if validation["is_valid_complaint"] and narrative:
+        verify_prompt = f"""
+Review this Indian citizen FIR draft under BNS 2023 (Sections 1 to 358 only) and BNSS 2023.
+Citizen category: {json.dumps(category)}
+Selected sections so far: {json.dumps([s.get("bnsSection") for s in verified_list])}
+Extracted entities: {json.dumps(merged_entities, ensure_ascii=False)}
+Narrative:
+{json.dumps(narrative, ensure_ascii=False)}
+
+Return strict JSON:
+{{
+  "verified_sections": [
+    {{
+      "bns": "291",
+      "ipc": "IPC 289",
+      "title": "...",
+      "cognizable": true,
+      "applicability": "1-sentence rationale tied directly to facts"
+    }}
+  ],
+  "missing_details": ["only cite facts missing from BOTH the narrative and form inputs"],
+  "required_documents": ["3-4 evidence items tailored to this incident"],
+  "severity_level": "High|Medium|Low",
+  "severity_rationale": "1 concise sentence",
+  "needs_deep_verification": false
+}}
+Preserve user-selected valid BNS sections (1-358) if applicable, or clarify exact BNS 1-358 sections. Never output BNS > 358.
+"""
+        llm_raw = _invoke_llm_json(verify_prompt, max_tokens=1100, timeout_sec=9.0)
+        if llm_raw:
+            try:
+                parsed = _parse_json_object(llm_raw)
+                ai_sections = _normalize_ai_bns_sections(parsed.get("verified_sections"))
+                if chosen_sections:
+                    by_code = {s["bnsSection"].lower(): s for s in ai_sections}
+                    verified_list = [by_code.get(c["bnsSection"].lower(), c) for c in chosen_sections]
+                elif ai_sections:
+                    verified_list = ai_sections
+                if isinstance(parsed.get("required_documents"), list):
+                    docs = [str(d).strip() for d in parsed["required_documents"] if str(d).strip()]
+                    if docs:
+                        required_documents = docs[:5]
+                if isinstance(parsed.get("missing_details"), list):
+                    ai_missing = [str(m).strip() for m in parsed["missing_details"] if str(m).strip()]
+                else:
+                    ai_missing = None
+                if isinstance(parsed.get("needs_deep_verification"), bool):
+                    needs_deep_verification = parsed["needs_deep_verification"] or len(verified_list) == 0
+                ai_sev = str(parsed.get("severity_level") or "").strip()
+                ai_sev_reason = str(parsed.get("severity_rationale") or "").strip()
+            except Exception:
+                ai_missing = None
+                ai_sev = ""
+                ai_sev_reason = ""
+        else:
+            ai_missing = None
+            ai_sev = ""
+            ai_sev_reason = ""
+    else:
+        ai_missing = None
+        ai_sev = ""
+        ai_sev_reason = ""
+
     has_cognizable = any(bool(s.get("cognizable")) for s in verified_list)
 
     missing_details = []
-    if not str(fd.get("incidentTime") or "").strip():
-        missing_details.append("Exact or approximate time of the incident helps align station records and CCTV timelines.")
-    if not str(fd.get("policeStation") or "").strip():
-        missing_details.append("Specify your nearest Police Station (you can still file a Zero-FIR at any station under Sec 173 BNSS).")
-    if not str(fd.get("accusedDetails") or "").strip():
-        if category == "fraud":
-            missing_details.append("Add UTR transaction number, scammer UPI ID, phone number, or bank account reference.")
-        elif category == "traffic":
-            missing_details.append("Include offending vehicle registration plate, model/colour, or escape direction if recalled.")
-        else:
-            missing_details.append("Note any suspect description, CCTV location, or witness contact details if available.")
+    effective_time = str(merged_entities.get("incidentTime") or fd.get("incidentTime") or "").strip()
+    effective_accused = str(merged_entities.get("accusedDetails") or fd.get("accusedDetails") or "").strip()
 
-    evidence_files = fd.get("evidenceFiles") or []
-    if len(evidence_files) == 0:
-        if category == "theft":
-            missing_details.append("Carry purchase invoice, device IMEI (for phones), or RC copy when visiting the station.")
-        elif category == "fraud":
-            missing_details.append("Keep bank statement, UPI screenshot, and SMS/call logs ready; report promptly on 1930.")
-        else:
-            missing_details.append("Attach supporting photos, screenshots, medical slip (MLC), or call logs if available.")
-
-    if len(narrative) < 80:
-        missing_details.append("Expand the chronological narrative with exact sequence of events and estimated financial loss.")
+    if ai_missing is not None:
+        missing_details = ai_missing
+    else:
+        if not effective_time:
+            missing_details.append("Exact or approximate time of the incident helps align station records and CCTV timelines.")
+        if not str(fd.get("policeStation") or "").strip():
+            missing_details.append("Specify your nearest Police Station (you can still file a Zero-FIR at any station under Sec 173 BNSS).")
+        if not effective_accused:
+            missing_details.append("Note any suspect description, vehicle plate, UPI/phone clue, CCTV location, or witness contact details.")
+        if len(fd.get("evidenceFiles") or []) == 0:
+            missing_details.append("Attach supporting photos, screenshots, bills, or medical slip (MLC) if available.")
+        if len(narrative) < 80:
+            missing_details.append("Expand the chronological narrative with exact sequence of events and estimated loss or injury.")
 
     norm_lower = narrative.lower()
     if not validation["is_valid_complaint"]:
@@ -1323,35 +1622,40 @@ def verify_complaint_summary(form_data=None, summary_text="", selected_sections=
         severity_rationale = validation["rejection_reason"]
         legal_status = "Needs Valid Incident Details"
         legal_summary = validation["rejection_reason"]
+    elif ai_sev in ("High", "Medium", "Low") and ai_sev_reason:
+        severity_level = ai_sev
+        severity_rationale = ai_sev_reason
+        if has_cognizable:
+            legal_status = "Cognizable Zero-FIR Eligible (Sec 173 BNSS)"
+            legal_summary = "Mapped offences include cognizable BNS 2023 provisions. Police must record FIR without territorial refusal."
+        elif not verified_list:
+            legal_status = PENDING_CLASSIFICATION_LABEL
+            legal_summary = "Incident falls outside basic keyword presets; Station SHO / PartyRock review determines exact BNS classification under Sec 173 BNSS."
+        else:
+            legal_status = "Non-Cognizable / Police Diary Report"
+            legal_summary = "Section 174 BNSS applies to non-cognizable complaints; station duty officer records an NCR."
+    elif not verified_list:
+        severity_level = "Medium"
+        severity_rationale = "Custom complaint awaiting AI / Station SHO legal section classification."
+        legal_status = PENDING_CLASSIFICATION_LABEL
+        legal_summary = "No exact preset BNS match found offline; run online verification / PartyRock or submit for Station SHO classification under Sec 173 BNSS."
     elif category in ("harassment", "traffic", "fraud") or any(
-        w in norm_lower for w in ("snatch", "robbery", "weapon", "knife", "fracture", "blood", "assault", "accident")
+        w in norm_lower for w in ("snatch", "robbery", "weapon", "knife", "fracture", "blood", "assault", "accident", "dog bite", "mauled")
     ):
         severity_level = "High"
-        severity_rationale = (
-            "Involves urgent personal safety, cyber financial trace window, street snatching, or physical harm requiring prompt station action."
-        )
+        severity_rationale = "Involves personal safety, bodily injury, cyber trace window, or street snatching requiring prompt station action."
         legal_status = "Cognizable Zero-FIR Eligible (Sec 173 BNSS)"
-        legal_summary = (
-            "Matched offences include cognizable BNS 2023 provisions. Police cannot refuse FIR registration on territorial jurisdiction grounds."
-        )
+        legal_summary = "Mapped offences include cognizable BNS 2023 provisions. Police cannot refuse FIR registration on territorial grounds."
     elif has_cognizable:
         severity_level = "Medium"
         severity_rationale = "Cognizable offence mapped under BNS 2023; eligible for direct FIR registration and investigation."
         legal_status = "Cognizable Zero-FIR Eligible (Sec 173 BNSS)"
-        legal_summary = (
-            "At least one mapped section is cognizable under BNSS 2023, requiring immediate FIR registration and a free copy to the informant."
-        )
+        legal_summary = "At least one mapped section is cognizable under BNSS 2023, requiring immediate FIR registration and a free copy to the informant."
     else:
         severity_level = "Low"
         severity_rationale = "Mapped provisions appear non-cognizable (NCR); station duty officer may record a Non-Cognizable Report or preventive inquiry."
         legal_status = "Non-Cognizable / Police Diary Report"
-        legal_summary = (
-            "Section 174 BNSS applies to non-cognizable complaints; consult the station officer if aggravated circumstances apply."
-        )
-
-    required_documents = CATEGORY_DOCUMENT_CHECKLISTS.get(
-        category, CATEGORY_DOCUMENT_CHECKLISTS["other"]
-    )
+        legal_summary = "Section 174 BNSS applies to non-cognizable complaints; consult the station officer if aggravated circumstances apply."
 
     return {
         "is_valid_complaint": validation["is_valid_complaint"],
@@ -1360,7 +1664,9 @@ def verify_complaint_summary(form_data=None, summary_text="", selected_sections=
         "verified_sections": [
             {
                 **sec,
-                "applicability": "Primary statutory fit under BNS 2023 based on citizen statement.",
+                "applicability": sec.get("applicability")
+                or sec.get("legalSummary")
+                or "Primary statutory fit under BNS 2023 based on citizen statement.",
             }
             for sec in verified_list
         ],
@@ -1375,5 +1681,8 @@ def verify_complaint_summary(form_data=None, summary_text="", selected_sections=
         },
         "missing_details": missing_details[:4],
         "required_documents": required_documents,
+        "extractedEntities": merged_entities,
+        "needsDeepVerification": needs_deep_verification,
+        "classificationLabel": PENDING_CLASSIFICATION_LABEL if not verified_list else "",
         "provider": "NyayaAssist BNS 2023 Legal Verifier",
     }

@@ -1,5 +1,6 @@
 import {
   BNS_SECTIONS,
+  PENDING_CLASSIFICATION_LABEL,
   detectBnsSections,
   getRequiredDocumentsForCategory,
 } from '../data/bnsDatabase.js';
@@ -48,15 +49,21 @@ const INCIDENT_INDICATORS = new Set([
   'money', 'cash', 'rupee', 'rs', 'inr', 'bank', 'account', 'phone', 'mobile', 'iphone',
   'laptop', 'bike', 'scooter', 'car', 'vehicle', 'chain', 'gold', 'jewel', 'wallet',
   'purse', 'bag', 'watch', 'document', 'property', 'house', 'shop', 'wall', 'gate',
+  'bite', 'bitten', 'bit', 'dog', 'animal', 'pet', 'neighbour', 'neighbor', 'landlord',
+  'tenant', 'builder', 'contractor', 'employer', 'salary', 'unpaid', 'dues', 'rent',
+  'water', 'electricity', 'supply', 'refuse', 'refused', 'blocked', 'insult', 'abuse',
+  'abused', 'defame', 'defamed', 'lock', 'locked', 'poison', 'fire', 'burn', 'burnt',
+  'scratched', 'biker', 'driver', 'online', 'order', 'parcel', 'courier', 'doctor',
   'chori', 'chor', 'chheen', 'chhina', 'jhaapta', 'lut', 'dhoka', 'thagi',
   'vasooli', 'dhamki', 'marpeet', 'maara', 'thappad', 'khoon', 'takkar', 'chhedkhani',
   'chedchad', 'peecha', 'pichha', 'dahej', 'ghus', 'taala', 'kabza', 'todphod', 'nuksan',
   'shor', 'kachra', 'gayab', 'paise', 'paisa', 'gaadi', 'dukaan', 'farzi', 'nakli',
+  'kaat', 'kaata', 'kutta', 'kutte', 'paani', 'bijli', 'kiraya', 'malik', 'gali', 'jhagda',
   'police', 'fir', 'complaint', 'incident', 'victim', 'suspect', 'accused', 'cctv',
   'chot', 'chaku', 'bandook', 'katal',
   'चोरी', 'चोर', 'छीन', 'लूट', 'ठगी', 'धोखा', 'धमकी', 'मारपीट', 'चोट', 'खून', 'टक्कर',
   'दुर्घटना', 'छेड़छाड़', 'पीछा', 'दहेज', 'कब्जा', 'तोड़फोड़', 'नुकसान', 'हंगामा', 'गुम', 'गायब',
-  'पुलिस', 'शिकायत', 'अपराध', 'मोबाइल', 'बाइक', 'गाड़ी', 'पैसे', 'बैंक',
+  'पुलिस', 'शिकायत', 'अपराध', 'मोबाइल', 'बाइक', 'गाड़ी', 'पैसे', 'बैंक', 'काटा', 'कुत्ता',
 ]);
 
 const CASUAL_OR_TEST_WORDS = new Set([
@@ -68,6 +75,121 @@ const CASUAL_OR_TEST_WORDS = new Set([
   'movie', 'song', 'sleep', 'bored', 'timepass', 'bakwas', 'faltu', 'mazaak', 'mazak',
   'kya', 'haal', 'chal', 'sab', 'badhiya', 'theek', 'mausam', 'accha', 'pi', 'rahe',
 ]);
+
+const VALID_RTO_PREFIXES = new Set([
+  'AN', 'AP', 'AR', 'AS', 'BR', 'CG', 'CH', 'DD', 'DL', 'DN', 'GA', 'GJ', 'HP', 'HR',
+  'JH', 'JK', 'KA', 'KL', 'LA', 'LD', 'MH', 'ML', 'MN', 'MP', 'MZ', 'NL', 'OD', 'OR',
+  'PB', 'PY', 'RJ', 'SK', 'TN', 'TR', 'TS', 'UK', 'UP', 'WB',
+]);
+
+const EMAIL_DOMAINS = new Set([
+  'gmail.com', 'yahoo.com', 'yahoo.in', 'outlook.com', 'hotmail.com', 'icloud.com',
+  'protonmail.com', 'rediffmail.com', 'live.com', 'example.in', 'example.com',
+]);
+
+function getIstTodayDate() {
+  const now = new Date();
+  const istMs = now.getTime() + 5.5 * 60 * 60 * 1000;
+  return new Date(istMs);
+}
+
+function formatDateOffsetIso(daysOffset) {
+  const d = getIstTodayDate();
+  d.setUTCDate(d.getUTCDate() + daysOffset);
+  return d.toISOString().split('T')[0];
+}
+
+export function extractUniversalEntitiesOffline(narrative = '', formData = {}) {
+  const text = String(narrative || '').trim();
+  if (!text) {
+    return {
+      incidentDate: null,
+      incidentTime: null,
+      placeOfOccurrence: null,
+      accusedDetails: null,
+    };
+  }
+
+  let incidentDate = null;
+  const isoMatch = text.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+  const dmyMatch = text.match(/\b(\d{1,2})[/\-.](\d{1,2})[/\-.](20\d{2})\b/);
+  if (isoMatch) {
+    incidentDate = isoMatch[1];
+  } else if (dmyMatch) {
+    const day = Number(dmyMatch[1]);
+    const month = Number(dmyMatch[2]);
+    const year = Number(dmyMatch[3]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      incidentDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+  } else {
+    const low = text.toLowerCase();
+    if (/\b(day before yesterday|parso)\b/.test(low)) {
+      incidentDate = formatDateOffsetIso(-2);
+    } else if (/\b(yesterday|last night|kal)\b/.test(low)) {
+      incidentDate = formatDateOffsetIso(-1);
+    } else if (/\b(today|this morning|tonight|aaj)\b/.test(low)) {
+      incidentDate = formatDateOffsetIso(0);
+    }
+  }
+
+  let incidentTime = null;
+  const timeAmPm = text.match(/\b(\d{1,2}(?::\d{2})?\s?(?:am|pm|a\.m\.|p\.m\.))\b/i);
+  const bajeMatch = text.match(/\b(\d{1,2})\s*baje\b/i);
+  if (timeAmPm) {
+    incidentTime = timeAmPm[1].replace(/\s+/g, ' ').toUpperCase();
+  } else if (bajeMatch) {
+    incidentTime = `${bajeMatch[1]} baje`;
+  }
+
+  const clues = [];
+  const seen = new Set();
+
+  const plateRx = /\b([A-Za-z]{2})[\s-]?(\d{1,2})[\s-]?([A-Za-z]{1,3})[\s-]?(\d{4})\b/g;
+  let plateMatch = plateRx.exec(text);
+  while (plateMatch) {
+    const prefix = plateMatch[1].toUpperCase();
+    if (VALID_RTO_PREFIXES.has(prefix)) {
+      const formatted = `${prefix}-${plateMatch[2].padStart(2, '0')}-${plateMatch[3].toUpperCase()}-${plateMatch[4]}`;
+      if (!seen.has(formatted)) {
+        seen.add(formatted);
+        clues.push(`Vehicle ${formatted}`);
+      }
+    }
+    plateMatch = plateRx.exec(text);
+  }
+
+  const upiRx = /\b([A-Za-z0-9.\-_]{2,40}@[a-zA-Z]{2,20})\b/g;
+  let upiMatch = upiRx.exec(text);
+  while (upiMatch) {
+    const candidate = upiMatch[1];
+    const domain = candidate.split('@')[1]?.toLowerCase() || '';
+    if (!EMAIL_DOMAINS.has(domain) && !seen.has(candidate)) {
+      seen.add(candidate);
+      clues.push(`UPI ID ${candidate}`);
+    }
+    upiMatch = upiRx.exec(text);
+  }
+
+  const reporterDigits = String(formData?.reporterPhone || '').replace(/\D/g, '');
+  const phoneRx = /(?<!\d)(?:\+91[\s-]?|0)?([6-9]\d{9})(?!\d)/g;
+  let phoneMatch = phoneRx.exec(text);
+  while (phoneMatch) {
+    const num = phoneMatch[1];
+    if (num !== reporterDigits && !seen.has(num)) {
+      seen.add(num);
+      clues.push(`Phone ${num}`);
+    }
+    phoneMatch = phoneRx.exec(text);
+  }
+
+  return {
+    incidentDate,
+    incidentTime,
+    placeOfOccurrence: null,
+    accusedDetails: clues.length > 0 ? clues.join(', ') : null,
+  };
+}
 
 function tokenizeMultilingual(text) {
   return String(text || '')
@@ -330,8 +452,12 @@ export function buildLocalDeepVerification({ formData = {}, summaryText = '', se
   const narrative = String(
     formData.narrative || formData.refinedNarrative || summaryText || ''
   ).trim();
-  const category = String(formData.category || '');
+  const category = String(formData.category || 'other');
   const validation = validateComplaintInput(narrative);
+  const extracted = {
+    ...extractUniversalEntitiesOffline(narrative, formData),
+    ...(formData.extractedEntities || {}),
+  };
 
   const sectionMap = new Map(BNS_SECTIONS.map((s) => [s.bnsSection.toLowerCase(), s]));
   const normalizedSelected = (selectedSections || [])
@@ -345,25 +471,31 @@ export function buildLocalDeepVerification({ formData = {}, summaryText = '', se
           bnsSection: code,
         };
       }
-      return sectionMap.get(String(item || '').toLowerCase());
+      const code = String(item || '').trim();
+      return sectionMap.get(code.toLowerCase()) || (code ? {
+        id: `bns-${code}`,
+        bnsSection: code,
+        title: `Section ${code} BNS, 2023`,
+        ipcEquivalent: 'BNS 2023',
+        cognizable: true,
+        legalSummary: '',
+      } : null);
     })
     .filter(Boolean);
 
-  const verifiedList =
-    normalizedSelected.length > 0
-      ? normalizedSelected
-      : detectBnsSections(narrative, category);
-
+  const detected = detectBnsSections(narrative, category);
+  const verifiedList = normalizedSelected.length > 0 ? normalizedSelected : detected;
   const hasCognizable = verifiedList.some((s) => Boolean(s.cognizable));
+  const needsDeepVerification = verifiedList.length === 0;
   const missingDetails = [];
 
-  if (!String(formData.incidentTime || '').trim()) {
+  if (!String(extracted.incidentTime || formData.incidentTime || '').trim()) {
     missingDetails.push('Exact or approximate incident time helps align station logs and CCTV footage.');
   }
   if (!String(formData.policeStation || '').trim()) {
     missingDetails.push('Specify nearest Police Station (Zero-FIR can still be filed at any station under Sec 173 BNSS).');
   }
-  if (!String(formData.accusedDetails || '').trim()) {
+  if (!String(extracted.accusedDetails || formData.accusedDetails || '').trim()) {
     missingDetails.push(
       category === 'fraud'
         ? 'Add UTR transaction ID, scammer UPI ID, or bank account reference.'
@@ -371,19 +503,25 @@ export function buildLocalDeepVerification({ formData = {}, summaryText = '', se
     );
   }
   if (!(formData.evidenceFiles || []).length) {
-    missingDetails.push('Attach bills, IMEI invoice, UPI screenshots, or photos when filing at the station.');
+    missingDetails.push('Attach bills, IMEI invoice, UPI screenshots, medical slips, or photos when filing at the station.');
   }
 
   let severity = {
     level: 'Medium',
-    rationale: 'Cognizable offence matched under BNS 2023; eligible for direct FIR registration.',
+    rationale: verifiedList.length === 0
+      ? 'Custom incident awaiting AI / Station SHO legal section classification.'
+      : 'Cognizable offence matched under BNS 2023; eligible for direct FIR registration.',
   };
   let legalValidity = {
-    status: hasCognizable
+    status: verifiedList.length === 0
+      ? PENDING_CLASSIFICATION_LABEL
+      : hasCognizable
       ? 'Cognizable Zero-FIR Eligible (Sec 173 BNSS)'
       : 'Non-Cognizable / Police Diary Report',
     zero_fir_eligible: hasCognizable && validation.isValid,
-    summary: hasCognizable
+    summary: verifiedList.length === 0
+      ? 'No preset keyword match found offline. Use AWS PartyRock or submit directly for Station SHO classification under Section 173 BNSS, 2023.'
+      : hasCognizable
       ? 'Matched offences include cognizable BNS 2023 provisions. Police must record FIR regardless of jurisdiction.'
       : 'Section 174 BNSS applies to non-cognizable complaints; station duty officer records an NCR.',
   };
@@ -399,13 +537,13 @@ export function buildLocalDeepVerification({ formData = {}, summaryText = '', se
     category === 'harassment' ||
     category === 'traffic' ||
     category === 'fraud' ||
-    /(snatch|robbery|weapon|knife|fracture|blood|assault|accident)/.test(narrative.toLowerCase())
+    /(snatch|robbery|weapon|knife|fracture|blood|assault|accident|dog bite|mauled)/.test(narrative.toLowerCase())
   ) {
     severity = {
       level: 'High',
       rationale: 'Involves personal safety, cyber financial trace window, street snatching, or bodily injury requiring urgent attention.',
     };
-  } else if (!hasCognizable) {
+  } else if (verifiedList.length > 0 && !hasCognizable) {
     severity = {
       level: 'Low',
       rationale: 'Non-cognizable dispute or minor property mischief; duty officer may record a Non-Cognizable Report.',
@@ -418,12 +556,18 @@ export function buildLocalDeepVerification({ formData = {}, summaryText = '', se
     rejection_reason: validation.rejectionReason,
     verified_sections: verifiedList.map((sec) => ({
       ...sec,
-      applicability: 'Primary statutory fit under BNS 2023 based on citizen statement.',
+      applicability: sec.applicability || 'Primary statutory fit under BNS 2023 based on citizen statement.',
     })),
     legal_validity: legalValidity,
     severity,
     missing_details: missingDetails.slice(0, 4),
-    required_documents: getRequiredDocumentsForCategory(category),
+    required_documents:
+      Array.isArray(formData.requiredDocuments) && formData.requiredDocuments.length > 0
+        ? formData.requiredDocuments
+        : getRequiredDocumentsForCategory(category),
+    extractedEntities: extracted,
+    needsDeepVerification,
+    classificationLabel: needsDeepVerification ? PENDING_CLASSIFICATION_LABEL : '',
     provider: 'NyayaAssist BNS 2023 Legal Verifier (Offline Engine)',
     offlineMode: true,
   };

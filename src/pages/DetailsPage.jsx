@@ -20,6 +20,7 @@ import {
 import {
   BNS_SECTIONS,
   INCIDENT_CATEGORIES,
+  PENDING_CLASSIFICATION_LABEL,
   detectBnsSections,
   getRequiredDocumentsForCategory,
 } from '../data/bnsDatabase';
@@ -289,9 +290,17 @@ export default function DetailsPage({
     const removedSet = new Set(formData.removedSectionIds || []);
     const customSet = new Set(formData.customSectionIds || []);
     const hasNarrative = Boolean((formData.narrative || '').trim());
+    const aiAnalyzed = Array.isArray(formData.aiAnalyzedSections)
+      ? formData.aiAnalyzedSections
+      : [];
+    const customObjects = Array.isArray(formData.customSectionObjects)
+      ? formData.customSectionObjects
+      : [];
 
     const autoItems =
-      hasNarrative || formData.category
+      aiAnalyzed.length > 0
+        ? aiAnalyzed.filter((item) => !removedSet.has(item.id))
+        : hasNarrative || formData.category
         ? liveDetected.filter((item) => !removedSet.has(item.id))
         : [];
 
@@ -299,7 +308,13 @@ export default function DetailsPage({
     autoItems.forEach((item) => map.set(item.id, item));
 
     BNS_SECTIONS.forEach((item) => {
-      if (customSet.has(item.id) && !map.has(item.id)) {
+      if (customSet.has(item.id) && !removedSet.has(item.id) && !map.has(item.id)) {
+        map.set(item.id, item);
+      }
+    });
+
+    customObjects.forEach((item) => {
+      if (item?.id && !removedSet.has(item.id) && !map.has(item.id)) {
         map.set(item.id, item);
       }
     });
@@ -307,6 +322,8 @@ export default function DetailsPage({
     return Array.from(map.values());
   }, [
     liveDetected,
+    formData.aiAnalyzedSections,
+    formData.customSectionObjects,
     formData.removedSectionIds,
     formData.customSectionIds,
     formData.narrative,
@@ -338,8 +355,11 @@ export default function DetailsPage({
   );
 
   const requiredDocs = useMemo(
-    () => getRequiredDocumentsForCategory(formData.category),
-    [formData.category]
+    () =>
+      Array.isArray(formData.requiredDocuments) && formData.requiredDocuments.length > 0
+        ? formData.requiredDocuments
+        : getRequiredDocumentsForCategory(formData.category),
+    [formData.requiredDocuments, formData.category]
   );
 
   const stopRecording = () => {
@@ -521,6 +541,7 @@ export default function DetailsPage({
     onUpdateForm((prev) => ({
       removedSectionIds: Array.from(new Set([...(prev.removedSectionIds || []), sectionId])),
       customSectionIds: (prev.customSectionIds || []).filter((id) => id !== sectionId),
+      customSectionObjects: (prev.customSectionObjects || []).filter((s) => s.id !== sectionId),
     }));
   };
 
@@ -574,10 +595,14 @@ export default function DetailsPage({
               .filter((v, idx, arr) => v && arr.indexOf(v) === idx)
               .join(', ');
 
-            const patch = {
-              [fieldTarget === 'residential' ? 'reporterAddress' : 'location']:
-                res.formattedAddress,
-            };
+            const patch =
+              fieldTarget === 'residential'
+                ? { reporterAddress: res.formattedAddress }
+                : {
+                    location: res.formattedAddress,
+                    gpsLocation: res.formattedAddress,
+                    locationSource: 'gps',
+                  };
             if (distState && (fieldTarget === 'incident' || !formData.districtState?.trim())) {
               patch.districtState = distState;
             }
@@ -924,7 +949,7 @@ export default function DetailsPage({
                 value={formData.location}
                 onChange={(e) => {
                   if (validationError) setValidationError('');
-                  onUpdateForm({ location: e.target.value });
+                  onUpdateForm({ location: e.target.value, locationSource: 'manual' });
                 }}
                 placeholder={t('locationPlaceholder')}
                 className={INPUT_CLASS}
@@ -1172,7 +1197,12 @@ export default function DetailsPage({
                 value={formData.narrative}
                 onChange={(e) => {
                   if (validationError) setValidationError('');
-                  onUpdateForm({ narrative: e.target.value });
+                  onUpdateForm({
+                    narrative: e.target.value,
+                    aiAnalyzedSections: [],
+                    formalStatement: '',
+                    extractedEntities: null,
+                  });
                 }}
                 placeholder={t('narrativePlaceholder')}
                 className={`w-full rounded-2xl border bg-slate-50/70 dark:bg-[#0B1120] px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] ${
@@ -1235,9 +1265,18 @@ export default function DetailsPage({
           </div>
 
           {activeSections.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400 italic py-2">
-              {t('bnsNoMatchYet')}
-            </p>
+            <div className="rounded-xl border border-dashed border-slate-200 dark:border-[#1E293B] bg-slate-50/60 dark:bg-[#0B1120] p-3 space-y-1">
+              <p className="text-xs font-semibold text-[#1D4ED8] dark:text-blue-400">
+                {(formData.narrative || '').trim().length >= 15
+                  ? PENDING_CLASSIFICATION_LABEL
+                  : t('bnsNoMatchYet')}
+              </p>
+              {(formData.narrative || '').trim().length >= 15 && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {t('bnsCustomPendingHint')}
+                </p>
+              )}
+            </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
               {activeSections.map((sec) => (

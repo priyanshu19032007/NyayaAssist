@@ -27,7 +27,9 @@ from config import (
     get_jwt_secret,
 )
 from database.neon_db import (
+    ensure_user_record_if_missing,
     get_otp_record,
+    get_user_by_id,
     get_user_by_login_id,
     update_otp_state,
     upsert_otp_record,
@@ -407,6 +409,72 @@ def get_current_user(
 
 
 def require_admin(current_user: dict = Depends(get_current_user)):
-    if current_user.get("role") != "admin" or current_user.get("sub") != "admin":
+    if current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin privileges required.")
-    return current_user
+    sub = current_user.get("sub")
+    if sub == "admin":
+        return current_user
+    if sub == "demo-sho-01" and current_user.get("isDemo") is True:
+        db_user = get_user_by_id("demo-sho-01")
+        if db_user and db_user.get("role") == "admin" and db_user.get("is_verified"):
+            return current_user
+    raise HTTPException(status_code=403, detail="Admin privileges required.")
+
+
+def authenticate_demo_role(role: str):
+    if role == "admin":
+        seed_payload = {
+            "id": "demo-sho-01",
+            "user_code": "DEMO-SHO-01",
+            "mobile": "DEMO-SHO-01",
+            "verified_name": "Demo SHO Officer",
+            "verified_dob": "15/08/1990",
+            "aadhaar_last4": "0002",
+            "aadhaar_hash": hash_aadhaar_number("DEMO-SHO-01-INTERNAL"),
+            "password_hash": "disabled_demo_only",
+            "role": "admin",
+            "is_verified": True,
+        }
+        user_row = ensure_user_record_if_missing(seed_payload)
+        public_mobile = ""
+    else:
+        seed_payload = {
+            "id": "demo-citizen-01",
+            "user_code": "DEMO-CITIZEN-01",
+            "mobile": "DEMO-CIT-01",
+            "verified_name": "Aarav Sharma",
+            "verified_dob": "15/08/1998",
+            "aadhaar_last4": "5676",
+            "aadhaar_hash": hash_aadhaar_number("DEMO-CITIZEN-01-INTERNAL"),
+            "password_hash": "disabled_demo_only",
+            "role": "user",
+            "is_verified": True,
+        }
+        user_row = ensure_user_record_if_missing(seed_payload)
+        public_mobile = ""
+
+    user_role = "admin" if role == "admin" else "user"
+    claims = {
+        "sub": user_row["id"],
+        "role": user_role,
+        "userCode": user_row["user_code"],
+        "mobile": public_mobile,
+        "name": user_row["verified_name"],
+        "isDemo": True,
+    }
+    token = create_access_token(claims, expires_delta=timedelta(days=JWT_EXPIRY_DAYS_DEFAULT))
+    return {
+        "accessToken": token,
+        "tokenType": "bearer",
+        "user": {
+            "id": user_row["id"],
+            "userCode": user_row["user_code"],
+            "mobile": public_mobile,
+            "fullName": user_row["verified_name"],
+            "verifiedDob": user_row["verified_dob"],
+            "aadhaarLast4": user_row["aadhaar_last4"],
+            "role": user_role,
+            "isVerified": True,
+            "isDemo": True,
+        },
+    }

@@ -21,10 +21,11 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { INCIDENT_CATEGORIES } from '../data/bnsDatabase';
+import { INCIDENT_CATEGORIES, PENDING_CLASSIFICATION_LABEL } from '../data/bnsDatabase';
 import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
 import { useToast } from '../components/Toast';
 import { validateComplaintInput } from '../utils/complaintValidation';
+import { resolveFirDraftFields } from '../utils/firDraftFields';
 
 function isSafeMediaUrl(url) {
   if (!url || typeof url !== 'string') return false;
@@ -90,17 +91,6 @@ export default function DraftPage({
   const trackingCardRef = useRef(null);
 
   const selectedSections = formData.selectedSections || [];
-  const rawNarrative = formData.refinedNarrative || formData.narrative || '';
-  const translatedNarrative = useDynamicText(rawNarrative);
-  const translatedAccused = useDynamicText(
-    formData.accusedDetails?.trim() ? formData.accusedDetails : ''
-  );
-
-  const categoryMeta = useMemo(
-    () => INCIDENT_CATEGORIES.find((c) => c.id === formData.category) || INCIDENT_CATEGORIES[5],
-    [formData.category]
-  );
-
   const formattedDate = useMemo(() => {
     try {
       return new Date().toLocaleDateString('en-IN', {
@@ -112,6 +102,32 @@ export default function DraftPage({
       return formData.incidentDate || '';
     }
   }, [formData.incidentDate]);
+
+  const resolvedFields = useMemo(
+    () =>
+      resolveFirDraftFields(formData, {
+        filingDate: formattedDate,
+        districtFallback: t('firDistrictFallback'),
+        accusedUnknown: t('firAccusedUnknown'),
+        filingDateSuffix: t('firFilingDateSuffix'),
+      }),
+    [formData, formattedDate, t]
+  );
+
+  const rawNarrative = resolvedFields.detailedStatement;
+  const translatedNarrative = useDynamicText(rawNarrative);
+  const translatedAccused = useDynamicText(
+    resolvedFields.accusedDetails !== t('firAccusedUnknown')
+      ? resolvedFields.accusedDetails
+      : ''
+  );
+  const translatedPlace = useDynamicText(resolvedFields.placeOfOccurrence);
+  const translatedPendingClassification = useDynamicText(PENDING_CLASSIFICATION_LABEL);
+
+  const categoryMeta = useMemo(
+    () => INCIDENT_CATEGORIES.find((c) => c.id === formData.category) || INCIDENT_CATEGORIES[5],
+    [formData.category]
+  );
 
   useEffect(() => {
     let active = true;
@@ -177,10 +193,9 @@ export default function DraftPage({
       formData.guardianName?.trim() || t('firGuardianFallback');
     const address = formData.reporterAddress?.trim() || t('firAddressFallback');
     const phone = formData.reporterPhone?.trim() || t('firPhoneFallback');
-    const dateTime = [formData.incidentDate, formData.incidentTime]
-      .filter(Boolean)
-      .join(', ');
-    const accused = translatedAccused || t('firAccusedUnknown');
+    const dateTime = resolvedFields.dateTimeDisplay || `${formattedDate} (${t('firFilingDateSuffix')})`;
+    const placeText = translatedPlace || resolvedFields.placeOfOccurrence || districtState;
+    const accused = translatedAccused || resolvedFields.accusedDetails || t('firAccusedUnknown');
 
     const provisionsLines =
       selectedSections.length > 0
@@ -192,7 +207,7 @@ export default function DraftPage({
               return `- ${t('bnsSectionPrefix')} ${sec.bnsSection} (${ipc}): ${title}`;
             })
             .join('\n')
-        : `- ${t('firSubjectGeneric')}`;
+        : `- ${translatedPendingClassification || PENDING_CLASSIFICATION_LABEL}`;
 
     return [
       t('firPaperBadge'),
@@ -215,8 +230,8 @@ export default function DraftPage({
       }),
       '',
       `${t('firFactsHeading').toUpperCase()}:`,
-      `- ${t('firFactDateTime')}: ${dateTime || formattedDate}`,
-      `- ${t('firFactPlace')}: ${formData.location || districtState}`,
+      `- ${t('firFactDateTime')}: ${dateTime}`,
+      `- ${t('firFactPlace')}: ${placeText}`,
       `- ${t('firFactCategory')}: ${t(categoryMeta.titleKey)}`,
       `- ${t('firFactAccused')}: ${accused}`,
       `- ${t('firFactEvidence')}: ${evidenceSummaryText}`,
@@ -239,8 +254,11 @@ export default function DraftPage({
   }, [
     formData,
     formattedDate,
+    resolvedFields,
     subjectLine,
+    translatedPlace,
     translatedAccused,
+    translatedPendingClassification,
     evidenceSummaryText,
     translatedNarrative,
     selectedSections,
@@ -845,8 +863,8 @@ export default function DraftPage({
                     {t('firFactDateTime')}
                   </dt>
                   <dd className="font-medium mt-0.5">
-                    {[formData.incidentDate, formData.incidentTime].filter(Boolean).join(', ') ||
-                      formattedDate}
+                    {resolvedFields.dateTimeDisplay ||
+                      `${formattedDate} (${t('firFilingDateSuffix')})`}
                   </dd>
                 </div>
 
@@ -855,7 +873,7 @@ export default function DraftPage({
                     {t('firFactPlace')}
                   </dt>
                   <dd className="font-medium mt-0.5">
-                    {formData.location?.trim() || t('firDistrictFallback')}
+                    {translatedPlace || resolvedFields.placeOfOccurrence || t('firDistrictFallback')}
                   </dd>
                 </div>
 
@@ -871,7 +889,7 @@ export default function DraftPage({
                     {t('firFactAccused')}
                   </dt>
                   <dd className="font-medium mt-0.5">
-                    {translatedAccused || t('firAccusedUnknown')}
+                    {translatedAccused || resolvedFields.accusedDetails || t('firAccusedUnknown')}
                   </dd>
                 </div>
 
@@ -893,7 +911,7 @@ export default function DraftPage({
               </p>
             </div>
 
-            {selectedSections.length > 0 && (
+            {selectedSections.length > 0 ? (
               <div className="space-y-2 print-avoid-break">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-[#1E293B] pb-1">
                   {t('firTableTitle')}
@@ -920,6 +938,15 @@ export default function DraftPage({
                     </tbody>
                   </table>
                 </div>
+              </div>
+            ) : (
+              <div className="space-y-2 print-avoid-break">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-[#1E293B] pb-1">
+                  {t('firTableTitle')}
+                </h2>
+                <p className="rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#1D4ED8] dark:text-blue-400">
+                  {translatedPendingClassification || PENDING_CLASSIFICATION_LABEL}
+                </p>
               </div>
             )}
 
