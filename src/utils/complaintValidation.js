@@ -17,12 +17,18 @@ const HINGLISH_MARKERS = new Set([
   'hai', 'hain', 'tha', 'thi', 'hoon', 'hu', 'par', 'mein', 'bhi', 'aur', 'bahut',
 ]);
 
-const KEYBOARD_MASH_PATTERNS = [
-  'asdf', 'sdfg', 'dfgh', 'fghj', 'ghjk', 'hjkl',
-  'qwer', 'wert', 'erty', 'rtyu', 'tyui', 'yuio', 'uiop',
-  'zxcv', 'xcvb', 'cvbn', 'vbnm',
-  'qazw', 'wsxe', 'edcr', 'qwerty', 'asdfgh', 'zxcvbn', '123456', 'abcdef',
+const LONG_KEYBOARD_MASH_PATTERNS = [
+  'asdfg', 'sdfgh', 'dfghj', 'fghjk', 'ghjkl',
+  'qwert', 'werty', 'ertyu', 'rtyui', 'tyuio', 'yuiop',
+  'zxcvb', 'xcvbn', 'cvbnm',
+  'qazws', 'wsxed', 'edcrf',
+  'qwerty', 'asdfgh', 'zxcvbn', '123456', 'abcdef',
 ];
+
+const COMPACT_MASH_PATTERNS = ['qwerty', 'asdfgh', 'zxcvbn', '123456', 'abcdef'];
+
+const PURE_MASH_TOKEN_RX =
+  /^(?:asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwer|wert|erty|rtyu|tyui|yuio|uiop|zxcv|xcvb|cvbn|vbnm|qazw|wsxe|edcr)+$/i;
 
 const EXPLICIT_FAKE_OR_TEST_PHRASES = [
   'just testing', 'only testing', 'testing 123', 'test 123', 'test fir',
@@ -193,8 +199,30 @@ export function extractUniversalEntitiesOffline(narrative = '', formData = {}) {
 
 function tokenizeMultilingual(text) {
   return String(text || '')
-    .split(/[\s,.;:!?()[\]{}"'“”‘’/\\|<>~`@#$%^&*_+=—–-]+/)
+    .split(/[\s,.;:!?()[\]{}"'“”‘’/\\|<>~`@#$%^&*_+=—–।॥-]+/)
     .filter(Boolean);
+}
+
+function hasKeyboardMash(rawText = '') {
+  const raw = String(rawText || '');
+  const compact = raw.toLowerCase().replace(/\s+/g, '');
+  if (COMPACT_MASH_PATTERNS.some((pat) => compact.includes(pat))) {
+    return true;
+  }
+
+  const tokens = tokenizeMultilingual(raw);
+  for (const tok of tokens) {
+    const asciiAlnum = tok.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!asciiAlnum) continue;
+    if (LONG_KEYBOARD_MASH_PATTERNS.some((pat) => asciiAlnum.includes(pat))) {
+      return true;
+    }
+    const alphaOnly = asciiAlnum.replace(/[^a-z]/g, '');
+    if (alphaOnly.length >= 4 && PURE_MASH_TOKEN_RX.test(alphaOnly)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function detectComplaintLanguage(text) {
@@ -291,16 +319,34 @@ const DUMMY_ADDRESS_WORDS = new Set([
   'nil', 'null', 'fake', 'demo',
 ]);
 
-export function validateMeaningfulAddress(addressStr = '', fieldLabel = 'Address') {
+export function validateMeaningfulAddress(
+  addressStr = '',
+  fieldLabel = 'Address',
+  options = {}
+) {
+  const { optional = false } = options || {};
   const raw = String(addressStr || '').trim();
   if (!raw) {
-    return { isValid: false, reason: `${fieldLabel} is required.` };
+    if (optional) {
+      return { isValid: true, reason: '', code: '' };
+    }
+    return { isValid: false, reason: `${fieldLabel} is required.`, code: 'REQUIRED' };
+  }
+
+  const pinCandidate = raw.replace(/\s+/g, '');
+  if (/^\d{6}$/.test(pinCandidate)) {
+    return {
+      isValid: false,
+      code: 'PIN_ONLY',
+      reason: "Tap 'By PIN' to pick your area, or add your village/colony name.",
+    };
   }
 
   const meaningful = raw.match(/[\p{L}\p{M}\p{N}]/gu) || [];
   if (meaningful.length < 2) {
     return {
       isValid: false,
+      code: 'TOO_SHORT',
       reason: `${fieldLabel} must be at least 2 characters (e.g. a village, town, or landmark).`,
     };
   }
@@ -309,14 +355,16 @@ export function validateMeaningfulAddress(addressStr = '', fieldLabel = 'Address
   if (words.length < 1) {
     return {
       isValid: false,
+      code: 'NO_PLACE_NAME',
       reason: `${fieldLabel} must include at least one valid place or town name.`,
     };
   }
 
   const compact = raw.toLowerCase().replace(/\s+/g, '');
-  if (/(.)\1{4,}/u.test(compact) || KEYBOARD_MASH_PATTERNS.some((p) => compact.includes(p))) {
+  if (/(\p{L})\1{4,}/u.test(compact) || hasKeyboardMash(raw)) {
     return {
       isValid: false,
+      code: 'INVALID_PATTERN',
       reason: `${fieldLabel} appears invalid. Please enter a real village, town, street, or landmark.`,
     };
   }
@@ -325,11 +373,157 @@ export function validateMeaningfulAddress(addressStr = '', fieldLabel = 'Address
   if (nonDummy.length === 0) {
     return {
       isValid: false,
+      code: 'DUMMY_TEXT',
       reason: `${fieldLabel} cannot be placeholder text like "home", "abc", or "asdf".`,
     };
   }
 
-  return { isValid: true, reason: '' };
+  return { isValid: true, reason: '', code: '' };
+}
+
+export function validateFullName(nameStr = '') {
+  const raw = String(nameStr || '').trim();
+  if (!raw) {
+    return {
+      isValid: false,
+      code: 'REQUIRED',
+      title: 'Full Name Required',
+      message: 'Please enter your full name.',
+    };
+  }
+
+  const letters = raw.match(/\p{L}/gu) || [];
+  const compact = raw.toLowerCase().replace(/\s+/g, '');
+  if (letters.length < 2) {
+    return {
+      isValid: false,
+      code: 'INVALID_NAME',
+      title: 'Valid Full Name Required',
+      message: 'Please enter your real name (at least 2 letters).',
+    };
+  }
+
+  if (/(\p{L})\1{4,}/u.test(compact) || hasKeyboardMash(raw)) {
+    return {
+      isValid: false,
+      code: 'INVALID_NAME',
+      title: 'Valid Full Name Required',
+      message: 'Please enter your real full name without random keyboard characters.',
+    };
+  }
+
+  return { isValid: true, code: '', title: '', message: '' };
+}
+
+export function validateMobileNumber(mobileStr = '', options = {}) {
+  const { optional = true } = options || {};
+  const raw = String(mobileStr || '').trim();
+  if (!raw) {
+    if (optional) {
+      return { isValid: true, code: '', title: '', message: '' };
+    }
+    return {
+      isValid: false,
+      code: 'REQUIRED',
+      title: 'Mobile Number Required',
+      message: 'Please enter your 10-digit mobile number.',
+    };
+  }
+
+  const digits = raw.replace(/\D/g, '');
+  if (!/^[6-9]\d{9}$/.test(digits)) {
+    return {
+      isValid: false,
+      code: 'INVALID_MOBILE',
+      title: 'Valid Mobile Number Required',
+      message:
+        'Please enter a valid 10-digit Indian mobile number starting with 6–9, or leave it blank.',
+    };
+  }
+
+  return { isValid: true, code: '', title: '', message: '' };
+}
+
+export function validateDetailsForm(formData = {}, options = {}) {
+  const errors = {};
+  const ordered = [];
+  const pushError = (entry) => {
+    errors[entry.field] = entry;
+    ordered.push(entry);
+  };
+
+  const nameCheck = validateFullName(formData.reporterName);
+  if (!nameCheck.isValid) {
+    pushError({
+      field: 'fullName',
+      title: nameCheck.title,
+      message: nameCheck.message,
+      code: nameCheck.code,
+    });
+  }
+
+  const mobileCheck = validateMobileNumber(formData.reporterPhone, { optional: true });
+  if (!mobileCheck.isValid) {
+    pushError({
+      field: 'mobile',
+      title: mobileCheck.title,
+      message: mobileCheck.message,
+      code: mobileCheck.code,
+    });
+  }
+
+  const residentialRaw = String(formData.reporterAddress || '').trim();
+  if (residentialRaw) {
+    const resCheck = validateMeaningfulAddress(residentialRaw, 'Residential Address', {
+      optional: true,
+    });
+    if (!resCheck.isValid) {
+      pushError({
+        field: 'residentialAddress',
+        title:
+          resCheck.code === 'PIN_ONLY'
+            ? 'Select Area or Add Address'
+            : 'Valid Residential Address Required',
+        message: resCheck.reason,
+        code: resCheck.code,
+      });
+    }
+  }
+
+  const locRaw = String(formData.location || '').trim();
+  const locCheck = validateMeaningfulAddress(locRaw, 'Place / Landmark', { optional: false });
+  if (!locCheck.isValid) {
+    pushError({
+      field: 'incidentLocation',
+      title:
+        locCheck.code === 'REQUIRED'
+          ? 'Place / Landmark Required'
+          : locCheck.code === 'PIN_ONLY'
+          ? 'Select Area or Add Place / Landmark'
+          : 'Valid Place / Landmark Required',
+      message:
+        locCheck.code === 'REQUIRED'
+          ? 'Please enter the incident place, village, street, or landmark.'
+          : locCheck.reason,
+      code: locCheck.code,
+    });
+  }
+
+  const descCheck = validateComplaintInput(formData.narrative);
+  if (!descCheck.isValid) {
+    pushError({
+      field: 'description',
+      title: options.descriptionErrorTitle || 'Valid Incident Description Required',
+      message: descCheck.rejectionReason,
+      code: 'INVALID_DESCRIPTION',
+    });
+  }
+
+  return {
+    isValid: ordered.length === 0,
+    errors,
+    firstError: ordered[0] || null,
+  };
 }
 
 function buildInvalidValidation(detectedLanguage, reason) {
@@ -406,7 +600,7 @@ export function validateComplaintInput(text) {
   }
 
   if (
-    KEYBOARD_MASH_PATTERNS.some((pat) => compact.includes(pat)) ||
+    hasKeyboardMash(raw) ||
     hasGibberishLatinMash(words)
   ) {
     return buildInvalidValidation(

@@ -29,13 +29,14 @@ import { useToast } from '../components/Toast';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import {
   detectComplaintLanguage,
-  validateComplaintInput,
+  validateDetailsForm,
   validateMeaningfulAddress,
 } from '../utils/complaintValidation';
 import {
   formatDistrictState,
   formatIncidentLocation,
   formatMediumAccuracyFallback,
+  formatPostalOfficeAddress,
   formatResidentialAddress,
   getBestDeviceLocation,
   lookupIndianPincode,
@@ -230,56 +231,179 @@ function LocationFieldControls({
   );
 }
 
+function FieldErrorAlert({ error, onDismiss, closeLabel, large = false }) {
+  const translatedTitle = useDynamicText(error?.title || '');
+  const translatedMessage = useDynamicText(error?.message || '');
+
+  return (
+    <div
+      role="alert"
+      className={`${
+        large ? 'rounded-2xl p-3.5 text-xs sm:text-sm' : 'mt-1.5 rounded-xl p-2.5 sm:p-3 text-xs'
+      } border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/40 flex items-start justify-between gap-2.5 text-rose-800 dark:text-rose-200`}
+    >
+      <div className="flex items-start gap-2 min-w-0">
+        <AlertTriangle
+          className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"
+          aria-hidden="true"
+        />
+        <div className="min-w-0">
+          <p className="font-bold leading-snug">{translatedTitle || error.title}</p>
+          <p className="mt-0.5 leading-relaxed">{translatedMessage || error.message}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label={closeLabel}
+        className="p-0.5 rounded-lg text-rose-500 hover:text-rose-800 dark:hover:text-rose-200 shrink-0"
+      >
+        <X className={large ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
+      </button>
+    </div>
+  );
+}
+
+function LocationHintBanner({ hint }) {
+  const translatedMessage = useDynamicText(hint?.message || '');
+  return (
+    <p
+      className={`text-[11px] mt-1.5 leading-snug ${
+        hint.tone === 'info'
+          ? 'text-slate-600 dark:text-slate-300'
+          : 'text-amber-700 dark:text-amber-300'
+      }`}
+    >
+      {translatedMessage || hint.message}
+    </p>
+  );
+}
+
 function LocationFieldExtras({
   fieldKey,
   pinTargetField,
   pinInput,
+  pinInputRef,
   onPinChange,
   onLookupPin,
+  onDismissPin,
   isLookingUpPin,
+  pinOffices,
+  pinLookupCode,
+  onSelectPinOffice,
   locationHint,
   t,
 }) {
+  const showOffices =
+    pinTargetField === fieldKey &&
+    Array.isArray(pinOffices) &&
+    pinOffices.length > 0 &&
+    pinLookupCode === pinInput;
+
   return (
     <>
       {pinTargetField === fieldKey && (
-        <div className="mt-1.5 flex items-center gap-1.5">
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={6}
-            value={pinInput}
-            onChange={(e) => onPinChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder={t('pinInputPlaceholder')}
-            className="w-28 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0B1120] px-2.5 py-1 text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
-          />
-          <button
-            type="button"
-            disabled={isLookingUpPin || pinInput.length !== 6}
-            onClick={() => onLookupPin(fieldKey)}
-            className="rounded-lg bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-50 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"
-          >
-            {isLookingUpPin ? '...' : t('pinApplyBtn')}
-          </button>
+        <div className="mt-2 space-y-2 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/80 dark:bg-[#0B1120] p-2.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <input
+              ref={pinInputRef}
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              aria-label={t('pinInputPlaceholder')}
+              value={pinInput}
+              onChange={(e) => onPinChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (!isLookingUpPin && pinInput.length === 6) {
+                    onLookupPin(fieldKey);
+                  }
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  onDismissPin();
+                }
+              }}
+              placeholder={t('pinInputPlaceholder')}
+              className="w-28 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] px-2.5 py-1 text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+            />
+            <button
+              type="button"
+              disabled={isLookingUpPin || pinInput.length !== 6}
+              onClick={() => onLookupPin(fieldKey)}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-50 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"
+            >
+              {isLookingUpPin && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+              <span>{isLookingUpPin ? 'Looking up...' : t('pinApplyBtn')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onDismissPin}
+              aria-label={t('closeBtn')}
+              className="ms-auto p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {showOffices && (
+            <div className="space-y-1.5 pt-1.5 border-t border-slate-200/80 dark:border-[#1E293B]">
+              <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Select your town / village for PIN {pinLookupCode}:
+              </p>
+              <div
+                role="listbox"
+                aria-label={`Post offices for PIN ${pinLookupCode}`}
+                className="max-h-40 overflow-y-auto flex flex-wrap gap-1.5 pe-0.5"
+              >
+                {pinOffices.map((office) => {
+                  const isMainOffice = /head|sub/i.test(office.branchType || '');
+                  const showBlock =
+                    office.block &&
+                    office.block.toLowerCase() !== office.name.toLowerCase();
+                  const key = `${office.pincode}-${office.name}-${office.block}-${office.branchType}`;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => onSelectPinOffice(fieldKey, office)}
+                      title={`${office.name}${showBlock ? `, ${office.block}` : ''}, ${office.district}, ${office.state} (${office.branchType})`}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-start text-[11px] transition-colors ${
+                        isMainOffice
+                          ? 'border-blue-300 dark:border-blue-800 bg-blue-50/90 dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-200 font-semibold hover:bg-blue-100 dark:hover:bg-blue-900/60'
+                          : 'border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-200 font-medium hover:border-[#1D4ED8] hover:text-[#1D4ED8] dark:hover:text-blue-300'
+                      }`}
+                    >
+                      <span>{office.name}</span>
+                      {showBlock && (
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                          · {office.block}
+                        </span>
+                      )}
+                      {isMainOffice && (
+                        <span className="rounded bg-blue-100 dark:bg-blue-900/70 px-1 text-[9px] font-bold uppercase text-[#1D4ED8] dark:text-blue-300">
+                          {office.branchType.toLowerCase().includes('head') ? 'HPO' : 'Main'}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
-      {locationHint?.field === fieldKey && (
-        <p
-          className={`text-[11px] mt-1 ${
-            locationHint.tone === 'info'
-              ? 'text-slate-600 dark:text-slate-300'
-              : 'text-amber-700 dark:text-amber-300'
-          }`}
-        >
-          {locationHint.message}
-        </p>
-      )}
+      {locationHint?.field === fieldKey && <LocationHintBanner hint={locationHint} />}
     </>
   );
 }
 
-const INPUT_CLASS =
-  'w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]';
+const INPUT_BASE_CLASS =
+  'w-full rounded-xl border bg-slate-50/70 dark:bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2';
+
+const INPUT_CLASS = `${INPUT_BASE_CLASS} border-slate-200 dark:border-[#1E293B] focus:ring-[#1D4ED8]`;
+
+const INPUT_ERROR_CLASS = `${INPUT_BASE_CLASS} border-rose-400 dark:border-rose-600 focus:ring-rose-500`;
 
 const LABEL_CLASS =
   'block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5';
@@ -306,15 +430,21 @@ export default function DetailsPage({
   const [isCustomPickerOpen, setIsCustomPickerOpen] = useState(false);
   const [bnsQuery, setBnsQuery] = useState('');
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
-  const [validationError, setValidationError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [extractingField, setExtractingField] = useState(null);
   const [locationHint, setLocationHint] = useState(null);
   const [pinTargetField, setPinTargetField] = useState(null);
   const [pinInput, setPinInput] = useState('');
   const [isLookingUpPin, setIsLookingUpPin] = useState(false);
+  const [pinOffices, setPinOffices] = useState([]);
+  const [pinLookupCode, setPinLookupCode] = useState('');
 
+  const fullNameInputRef = useRef(null);
+  const mobileInputRef = useRef(null);
   const residentialInputRef = useRef(null);
   const incidentLocationInputRef = useRef(null);
+  const narrativeInputRef = useRef(null);
+  const pinInputRef = useRef(null);
 
   const mediaRecorderRef = useRef(null);
   const mediaStreamRef = useRef(null);
@@ -558,6 +688,7 @@ export default function DetailsPage({
               ? `${currentText} ${finalized.trim()}`
               : finalized.trim();
             latestNarrativeRef.current = updated;
+            clearFieldError('description');
             onUpdateForm({ narrative: updated });
           }
         };
@@ -663,6 +794,15 @@ export default function DetailsPage({
     [formData.narrative]
   );
 
+  const clearFieldError = (fieldKey) => {
+    setFieldErrors((prev) => {
+      if (!prev[fieldKey]) return prev;
+      const next = { ...prev };
+      delete next[fieldKey];
+      return next;
+    });
+  };
+
   const applyNormalizedAddressToField = (fieldTarget, addr, accuracyMeters = 0) => {
     const distState = formatDistrictState(addr);
     const isMediumBand = accuracyMeters > 5000 && accuracyMeters <= 30000;
@@ -680,39 +820,53 @@ export default function DetailsPage({
     if (formattedValue) {
       if (fieldTarget === 'residential') {
         const currentVal = String(formData.reporterAddress || '').trim();
-        if (!isMediumBand || !validateMeaningfulAddress(currentVal, 'Residential Address').isValid) {
+        if (
+          !isMediumBand ||
+          !currentVal ||
+          !validateMeaningfulAddress(currentVal, 'Residential Address', { optional: true }).isValid
+        ) {
           patch.reporterAddress = formattedValue;
+          clearFieldError('residentialAddress');
         }
       } else {
         const currentVal = String(formData.location || '').trim();
         if (
           !isMediumBand ||
           formData.locationSource === 'gps' ||
+          !currentVal ||
           !validateMeaningfulAddress(currentVal, 'Place / Landmark').isValid
         ) {
           patch.location = formattedValue;
           patch.gpsLocation = formattedValue;
           patch.locationSource = 'gps';
+          clearFieldError('incidentLocation');
         }
       }
     }
 
-    if (distState && (fieldTarget === 'incident' || !formData.districtState?.trim())) {
+    if (fieldTarget === 'incident' && distState) {
       patch.districtState = distState;
     }
 
     if (Object.keys(patch).length > 0) {
       onUpdateForm(patch);
     }
-    if (validationError) setValidationError('');
   };
 
   const handleExtractLocation = async (fieldTarget) => {
     setLocationHint(null);
+    setPinOffices([]);
+    setPinLookupCode('');
+    const targetInput =
+      fieldTarget === 'residential'
+        ? residentialInputRef.current
+        : incidentLocationInputRef.current;
+
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       const msg = t('toastLocationError');
-      setLocationHint({ field: fieldTarget, tone: 'warning', message: msg });
-      showToast(msg, 'warning', 3600);
+      setLocationHint({ field: fieldTarget, tone: 'info', message: msg });
+      showToast(msg, 'info', 3600);
+      targetInput?.focus();
       return;
     }
 
@@ -727,10 +881,6 @@ export default function DetailsPage({
         setLocationHint({ field: fieldTarget, tone: 'info', message: coarseMsg });
         showToast(coarseMsg, 'info', 4600);
         setPinTargetField(fieldTarget);
-        const targetInput =
-          fieldTarget === 'residential'
-            ? residentialInputRef.current
-            : incidentLocationInputRef.current;
         targetInput?.focus();
         return;
       }
@@ -741,12 +891,8 @@ export default function DetailsPage({
       if (accuracyMeters > 5000) {
         const approxKm = Math.max(5, Math.round(accuracyMeters / 1000));
         const medMsg = t('locationApproxMediumHint', { km: approxKm });
-        setLocationHint({ field: fieldTarget, tone: 'warning', message: medMsg });
-        showToast(t('toastLocationApproximate', { km: approxKm }), 'warning', 4200);
-        const targetInput =
-          fieldTarget === 'residential'
-            ? residentialInputRef.current
-            : incidentLocationInputRef.current;
+        setLocationHint({ field: fieldTarget, tone: 'info', message: medMsg });
+        showToast(t('toastLocationApproximate', { km: approxKm }), 'info', 4200);
         targetInput?.focus();
       } else {
         setLocationHint(null);
@@ -754,37 +900,129 @@ export default function DetailsPage({
       }
     } catch (err) {
       const msg = err?.message || t('toastLocationError');
-      setLocationHint({ field: fieldTarget, tone: 'warning', message: msg });
-      showToast(msg, 'warning', 3600);
+      setLocationHint({ field: fieldTarget, tone: 'info', message: msg });
+      showToast(msg, 'info', 3600);
+      targetInput?.focus();
     } finally {
       setExtractingField(null);
     }
   };
 
-  const togglePinTarget = (fieldKey) => {
+  const dismissPinSelector = () => {
+    setPinTargetField(null);
     setPinInput('');
-    setPinTargetField((prev) => (prev === fieldKey ? null : fieldKey));
+    setPinOffices([]);
+    setPinLookupCode('');
+  };
+
+  const togglePinTarget = (fieldKey) => {
+    if (pinTargetField === fieldKey) {
+      dismissPinSelector();
+      return;
+    }
+    const existingValue =
+      fieldKey === 'residential' ? formData.reporterAddress : formData.location;
+    const prefilledPin = String(existingValue || '').trim().match(/^(\d{6})$/)?.[1] || '';
+    setPinInput(prefilledPin);
+    setPinOffices([]);
+    setPinLookupCode('');
+    setLocationHint(null);
+    setPinTargetField(fieldKey);
+    if (typeof window !== 'undefined' && window.requestAnimationFrame) {
+      window.requestAnimationFrame(() => pinInputRef.current?.focus());
+    }
+  };
+
+  const handlePinInputChange = (nextPin) => {
+    setPinInput(nextPin);
+    if (nextPin !== pinLookupCode) {
+      setPinOffices([]);
+      setPinLookupCode('');
+    }
+    if (locationHint) {
+      setLocationHint(null);
+    }
+  };
+
+  const applySelectedPostalOffice = (fieldTarget, office) => {
+    const formattedAddress = formatPostalOfficeAddress(office);
+    if (!formattedAddress) return;
+
+    if (fieldTarget === 'residential') {
+      onUpdateForm({ reporterAddress: formattedAddress });
+      clearFieldError('residentialAddress');
+    } else {
+      const distState = formatDistrictState({
+        district: office.district,
+        state: office.state,
+      });
+      const patch = {
+        location: formattedAddress,
+        locationSource: 'manual',
+      };
+      if (distState) {
+        patch.districtState = distState;
+      }
+      onUpdateForm(patch);
+      clearFieldError('incidentLocation');
+    }
+
+    dismissPinSelector();
+    setLocationHint(null);
+    showToast(t('toastLocationExtracted'), 'success', 2800);
   };
 
   const handleLookupPincode = async (fieldTarget) => {
     const cleanedPin = pinInput.replace(/\D/g, '').slice(0, 6);
+    const targetInput =
+      fieldTarget === 'residential'
+        ? residentialInputRef.current
+        : incidentLocationInputRef.current;
+
     if (cleanedPin.length !== 6) {
-      showToast(t('pinNotFoundToast'), 'warning', 3000);
+      setLocationHint({
+        field: fieldTarget,
+        tone: 'info',
+        message: 'PIN lookup unavailable right now — enter your village/town and district manually.',
+      });
       return;
     }
+
     setIsLookingUpPin(true);
+    setPinOffices([]);
+    setPinLookupCode('');
+    setLocationHint(null);
+
     try {
-      const addr = await lookupIndianPincode(cleanedPin);
-      applyNormalizedAddressToField(fieldTarget, addr, 0);
-      if (fieldTarget === 'incident') {
-        onUpdateForm({ locationSource: 'manual' });
+      const offices = await lookupIndianPincode(cleanedPin);
+      if (!Array.isArray(offices) || offices.length === 0) {
+        setLocationHint({
+          field: fieldTarget,
+          tone: 'info',
+          message:
+            'PIN lookup unavailable right now — enter your village/town and district manually.',
+        });
+        targetInput?.focus();
+        return;
       }
-      setLocationHint(null);
-      setPinTargetField(null);
-      setPinInput('');
-      showToast(t('toastLocationExtracted'), 'success', 2800);
+
+      if (offices.length === 1) {
+        applySelectedPostalOffice(fieldTarget, offices[0]);
+        return;
+      }
+
+      setPinOffices(offices);
+      setPinLookupCode(cleanedPin);
     } catch {
-      showToast(t('pinNotFoundToast'), 'warning', 3400);
+      setPinOffices([]);
+      setPinLookupCode('');
+      setLocationHint({
+        field: fieldTarget,
+        tone: 'info',
+        message:
+          'PIN lookup unavailable right now — enter your village/town and district manually.',
+      });
+      targetInput?.focus();
     } finally {
       setIsLookingUpPin(false);
     }
@@ -792,40 +1030,45 @@ export default function DetailsPage({
 
   const handleTriggerAnalyze = (e) => {
     e.preventDefault();
-    if (
-      !formData.reporterName?.trim() ||
-      !formData.location?.trim() ||
-      !formData.narrative?.trim()
-    ) {
-      setValidationError(t('toastValidationRequired'));
-      showToast(t('toastValidationRequired'), 'warning', 3600);
-      return;
-    }
+    const validation = validateDetailsForm(formData, {
+      descriptionErrorTitle: t('validationBannerTitle'),
+    });
 
-    const locCheck = validateMeaningfulAddress(formData.location, 'Place / Landmark');
-    if (!locCheck.isValid) {
-      setValidationError(locCheck.reason);
-      showToast(locCheck.reason, 'warning', 4200);
-      return;
-    }
-
-    if (formData.reporterAddress?.trim()) {
-      const resCheck = validateMeaningfulAddress(formData.reporterAddress, 'Residential Address');
-      if (!resCheck.isValid) {
-        setValidationError(resCheck.reason);
-        showToast(resCheck.reason, 'warning', 4200);
-        return;
-      }
-    }
-
-    const validation = validateComplaintInput(formData.narrative);
     if (!validation.isValid) {
-      setValidationError(validation.rejectionReason);
-      showToast(validation.rejectionReason, 'warning', 4200);
+      setFieldErrors(validation.errors);
+      const first = validation.firstError;
+      if (first?.code === 'PIN_ONLY') {
+        const pinTarget = first.field === 'residentialAddress' ? 'residential' : 'incident';
+        const rawPinSource =
+          pinTarget === 'residential' ? formData.reporterAddress : formData.location;
+        setPinTargetField(pinTarget);
+        setPinInput(String(rawPinSource || '').trim().replace(/\D/g, '').slice(0, 6));
+        setPinOffices([]);
+        setPinLookupCode('');
+      }
+      if (first) {
+        const fieldRefMap = {
+          fullName: fullNameInputRef,
+          mobile: mobileInputRef,
+          residentialAddress: residentialInputRef,
+          incidentLocation: incidentLocationInputRef,
+          description: narrativeInputRef,
+        };
+        const targetEl = fieldRefMap[first.field]?.current;
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          try {
+            targetEl.focus({ preventScroll: true });
+          } catch {
+            targetEl.focus();
+          }
+        }
+        showToast(first.message, 'warning', 4200);
+      }
       return;
     }
 
-    setValidationError('');
+    setFieldErrors({});
     if (isRecording) {
       stopRecording();
     }
@@ -957,22 +1200,35 @@ export default function DetailsPage({
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-            <label className="block">
-              <span className={LABEL_CLASS}>
+            <div className="block">
+              <label htmlFor="details-full-name" className={LABEL_CLASS}>
                 {t('reporterNameLabel')}
                 <span className="text-[#EA580C] dark:text-[#FB923C] ms-0.5" aria-hidden="true">
                   *
                 </span>
-              </span>
+              </label>
               <input
+                id="details-full-name"
+                ref={fullNameInputRef}
                 type="text"
                 maxLength={120}
+                aria-invalid={Boolean(fieldErrors.fullName)}
                 value={formData.reporterName}
-                onChange={(e) => onUpdateForm({ reporterName: e.target.value })}
+                onChange={(e) => {
+                  clearFieldError('fullName');
+                  onUpdateForm({ reporterName: e.target.value });
+                }}
                 placeholder={t('reporterNamePlaceholder')}
-                className={INPUT_CLASS}
+                className={fieldErrors.fullName ? INPUT_ERROR_CLASS : INPUT_CLASS}
               />
-            </label>
+              {fieldErrors.fullName && (
+                <FieldErrorAlert
+                  error={fieldErrors.fullName}
+                  onDismiss={() => clearFieldError('fullName')}
+                  closeLabel={t('closeBtn')}
+                />
+              )}
+            </div>
 
             <label className="block">
               <span className={LABEL_CLASS}>{t('guardianNameLabel')}</span>
@@ -986,28 +1242,44 @@ export default function DetailsPage({
               />
             </label>
 
-            <label className="block">
-              <span className={LABEL_CLASS}>{t('reporterPhoneLabel')}</span>
+            <div className="block">
+              <label htmlFor="details-mobile" className={LABEL_CLASS}>
+                {t('reporterPhoneLabel')}
+              </label>
               <input
+                id="details-mobile"
+                ref={mobileInputRef}
                 type="tel"
                 inputMode="numeric"
                 maxLength={10}
+                aria-invalid={Boolean(fieldErrors.mobile)}
                 value={formData.reporterPhone}
-                onChange={(e) =>
+                onChange={(e) => {
+                  clearFieldError('mobile');
                   onUpdateForm({
                     reporterPhone: e.target.value.replace(/\D/g, '').slice(0, 10),
-                  })
-                }
+                  });
+                }}
                 placeholder={t('reporterPhonePlaceholder')}
-                className={INPUT_CLASS}
+                className={fieldErrors.mobile ? INPUT_ERROR_CLASS : INPUT_CLASS}
               />
-            </label>
+              {fieldErrors.mobile && (
+                <FieldErrorAlert
+                  error={fieldErrors.mobile}
+                  onDismiss={() => clearFieldError('mobile')}
+                  closeLabel={t('closeBtn')}
+                />
+              )}
+            </div>
 
             <div className="block">
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label
+                  htmlFor="details-residential-address"
+                  className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
                   {t('reporterAddressLabel')}
-                </span>
+                </label>
                 <LocationFieldControls
                   fieldKey="residential"
                   extractingField={extractingField}
@@ -1018,25 +1290,38 @@ export default function DetailsPage({
                 />
               </div>
               <input
+                id="details-residential-address"
                 ref={residentialInputRef}
                 type="text"
                 maxLength={400}
-                aria-label={t('reporterAddressLabel')}
+                aria-invalid={Boolean(fieldErrors.residentialAddress)}
                 value={formData.reporterAddress}
                 onChange={(e) => {
-                  if (validationError) setValidationError('');
+                  clearFieldError('residentialAddress');
                   onUpdateForm({ reporterAddress: e.target.value });
                 }}
                 placeholder={t('reporterAddressPlaceholder')}
-                className={INPUT_CLASS}
+                className={fieldErrors.residentialAddress ? INPUT_ERROR_CLASS : INPUT_CLASS}
               />
+              {fieldErrors.residentialAddress && (
+                <FieldErrorAlert
+                  error={fieldErrors.residentialAddress}
+                  onDismiss={() => clearFieldError('residentialAddress')}
+                  closeLabel={t('closeBtn')}
+                />
+              )}
               <LocationFieldExtras
                 fieldKey="residential"
                 pinTargetField={pinTargetField}
                 pinInput={pinInput}
-                onPinChange={setPinInput}
+                pinInputRef={pinInputRef}
+                onPinChange={handlePinInputChange}
                 onLookupPin={handleLookupPincode}
+                onDismissPin={dismissPinSelector}
                 isLookingUpPin={isLookingUpPin}
+                pinOffices={pinOffices}
+                pinLookupCode={pinLookupCode}
+                onSelectPinOffice={applySelectedPostalOffice}
                 locationHint={locationHint}
                 t={t}
               />
@@ -1074,12 +1359,15 @@ export default function DetailsPage({
 
             <div className="block">
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label
+                  htmlFor="details-incident-location"
+                  className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
                   {t('locationLabel')}
                   <span className="text-[#EA580C] dark:text-[#FB923C] ms-0.5" aria-hidden="true">
                     *
                   </span>
-                </span>
+                </label>
                 <LocationFieldControls
                   fieldKey="incident"
                   extractingField={extractingField}
@@ -1090,25 +1378,38 @@ export default function DetailsPage({
                 />
               </div>
               <input
+                id="details-incident-location"
                 ref={incidentLocationInputRef}
                 type="text"
                 maxLength={400}
-                aria-label={t('locationLabel')}
+                aria-invalid={Boolean(fieldErrors.incidentLocation)}
                 value={formData.location}
                 onChange={(e) => {
-                  if (validationError) setValidationError('');
+                  clearFieldError('incidentLocation');
                   onUpdateForm({ location: e.target.value, locationSource: 'manual' });
                 }}
                 placeholder={t('locationPlaceholder')}
-                className={INPUT_CLASS}
+                className={fieldErrors.incidentLocation ? INPUT_ERROR_CLASS : INPUT_CLASS}
               />
+              {fieldErrors.incidentLocation && (
+                <FieldErrorAlert
+                  error={fieldErrors.incidentLocation}
+                  onDismiss={() => clearFieldError('incidentLocation')}
+                  closeLabel={t('closeBtn')}
+                />
+              )}
               <LocationFieldExtras
                 fieldKey="incident"
                 pinTargetField={pinTargetField}
                 pinInput={pinInput}
-                onPinChange={setPinInput}
+                pinInputRef={pinInputRef}
+                onPinChange={handlePinInputChange}
                 onLookupPin={handleLookupPincode}
+                onDismissPin={dismissPinSelector}
                 isLookingUpPin={isLookingUpPin}
+                pinOffices={pinOffices}
+                pinLookupCode={pinLookupCode}
+                onSelectPinOffice={applySelectedPostalOffice}
                 locationHint={locationHint}
                 t={t}
               />
@@ -1337,34 +1638,35 @@ export default function DetailsPage({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block">
-              <span className={LABEL_CLASS}>
-                {t('narrativeLabel')}
-                <span className="text-[#EA580C] dark:text-[#FB923C] ms-0.5" aria-hidden="true">
-                  *
-                </span>
+            <label htmlFor="details-narrative" className={LABEL_CLASS}>
+              {t('narrativeLabel')}
+              <span className="text-[#EA580C] dark:text-[#FB923C] ms-0.5" aria-hidden="true">
+                *
               </span>
-              <textarea
-                rows={5}
-                maxLength={5000}
-                value={formData.narrative}
-                onChange={(e) => {
-                  if (validationError) setValidationError('');
-                  onUpdateForm({
-                    narrative: e.target.value,
-                    aiAnalyzedSections: [],
-                    formalStatement: '',
-                    extractedEntities: null,
-                  });
-                }}
-                placeholder={t('narrativePlaceholder')}
-                className={`w-full rounded-2xl border bg-slate-50/70 dark:bg-[#0B1120] px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] ${
-                  validationError
-                    ? 'border-rose-400 dark:border-rose-600'
-                    : 'border-slate-200 dark:border-[#1E293B]'
-                }`}
-              />
             </label>
+            <textarea
+              id="details-narrative"
+              ref={narrativeInputRef}
+              rows={5}
+              maxLength={5000}
+              aria-invalid={Boolean(fieldErrors.description)}
+              value={formData.narrative}
+              onChange={(e) => {
+                clearFieldError('description');
+                onUpdateForm({
+                  narrative: e.target.value,
+                  aiAnalyzedSections: [],
+                  formalStatement: '',
+                  extractedEntities: null,
+                });
+              }}
+              placeholder={t('narrativePlaceholder')}
+              className={`w-full rounded-2xl border bg-slate-50/70 dark:bg-[#0B1120] px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                fieldErrors.description
+                  ? 'border-rose-400 dark:border-rose-600 focus:ring-rose-500'
+                  : 'border-slate-200 dark:border-[#1E293B] focus:ring-[#1D4ED8]'
+              }`}
+            />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {t('narrativeHint')}
@@ -1376,27 +1678,13 @@ export default function DetailsPage({
               )}
             </div>
 
-            {validationError && (
-              <div
-                role="alert"
-                className="rounded-2xl border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/40 p-3.5 flex items-start justify-between gap-3 text-xs sm:text-sm text-rose-800 dark:text-rose-200"
-              >
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <p className="font-bold">{t('validationBannerTitle')}</p>
-                    <p className="mt-0.5 leading-relaxed">{validationError}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setValidationError('')}
-                  aria-label={t('closeBtn')}
-                  className="p-1 rounded-lg text-rose-500 hover:text-rose-800 dark:hover:text-rose-200 shrink-0"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+            {fieldErrors.description && (
+              <FieldErrorAlert
+                error={fieldErrors.description}
+                onDismiss={() => clearFieldError('description')}
+                closeLabel={t('closeBtn')}
+                large
+              />
             )}
           </div>
         </div>

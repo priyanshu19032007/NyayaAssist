@@ -240,7 +240,16 @@ export function getBestDeviceLocation() {
               timestamp: Date.now(),
             });
           },
-          (err) => finishError(err),
+          (err) =>
+            finishError(
+              err?.code === 1
+                ? new Error(
+                    'Location permission was denied. You can enter the address manually or use By PIN.'
+                  )
+                : new Error(
+                    'Unable to detect GPS location. You can enter the address manually or use By PIN.'
+                  )
+            ),
           { enableHighAccuracy: false, timeout: 2500, maximumAge: 120000 }
         );
       }
@@ -263,7 +272,11 @@ export function getBestDeviceLocation() {
       },
       (err) => {
         if (err?.code === 1) {
-          finishError(err);
+          finishError(
+            new Error(
+              'Location permission was denied. You can enter the address manually or use By PIN.'
+            )
+          );
         }
       },
       { enableHighAccuracy: true, timeout: WATCH_MAX_WAIT_MS, maximumAge: 15000 }
@@ -414,6 +427,82 @@ export async function reverseGeocodeStructured(lat, lng) {
   return job;
 }
 
+function cleanPostalBlock(val) {
+  const s = normalizeWhitespace(val);
+  if (!s || /^n\/?a$/i.test(s) || /^null$/i.test(s) || /^none$/i.test(s)) {
+    return '';
+  }
+  return s;
+}
+
+function branchTypePriority(branchType = '') {
+  const bt = String(branchType || '').toLowerCase();
+  if (bt.includes('head')) return 0;
+  if (bt.includes('sub')) return 1;
+  if (bt.includes('branch')) return 2;
+  return 3;
+}
+
+export function parseIndianPostOffices(payload, fallbackPincode = '') {
+  const record = Array.isArray(payload) ? payload[0] : payload;
+  const rawList = Array.isArray(record?.PostOffice)
+    ? record.PostOffice
+    : Array.isArray(record?.postOffices)
+    ? record.postOffices
+    : [];
+
+  const parsed = [];
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const name = normalizeWhitespace(item.Name ?? item.name);
+    if (!name) continue;
+    const block = cleanPostalBlock(item.Block ?? item.block);
+    const district = normalizeWhitespace(item.District ?? item.district);
+    const state = normalizeWhitespace(item.State ?? item.state);
+    const branchType = normalizeWhitespace(item.BranchType ?? item.branchType);
+    const pincode = normalizePostalCode(item.Pincode ?? item.pincode) || fallbackPincode;
+    parsed.push({
+      name,
+      block,
+      district,
+      state,
+      branchType,
+      pincode,
+    });
+  }
+
+  parsed.sort((a, b) => {
+    const rankDiff = branchTypePriority(a.branchType) - branchTypePriority(b.branchType);
+    if (rankDiff !== 0) return rankDiff;
+    return a.name.localeCompare(b.name);
+  });
+
+  const deduped = [];
+  const seen = new Set();
+  for (const office of parsed) {
+    const key = [
+      office.name.toLowerCase(),
+      office.block.toLowerCase(),
+      office.district.toLowerCase(),
+      office.state.toLowerCase(),
+    ].join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(office);
+  }
+  return deduped;
+}
+
+export function formatPostalOfficeAddress(office = {}) {
+  return dedupeAddressParts([
+    office.name,
+    office.block,
+    office.district,
+    office.state,
+    office.pincode,
+  ]).join(', ');
+}
+
 export async function lookupIndianPincode(rawPincode) {
   const pincode = normalizePostalCode(rawPincode);
   if (!pincode) {
@@ -423,15 +512,13 @@ export async function lookupIndianPincode(rawPincode) {
     return pincodeCache.get(pincode);
   }
 
-  const rows = await fetchJsonWithTimeout(
-    `https://nominatim.openstreetmap.org/search?postalcode=${encodeURIComponent(pincode)}&countrycodes=in&format=jsonv2&addressdetails=1&limit=1&accept-language=en`,
-    8000
+  const payload = await fetchJsonWithTimeout(
+    `${API_BASE}/api/pincode/${encodeURIComponent(pincode)}`,
+    5000
   );
-  const first = Array.isArray(rows) ? rows[0] : null;
-  if (!first?.address) {
-    throw new Error('No address details found for this PIN code.');
+  const offices = parseIndianPostOffices(payload, pincode);
+  if (offices.length > 0) {
+    pincodeCache.set(pincode, offices);
   }
-  const normalized = normalizeStructuredAddress({ ...first.address, postcode: pincode });
-  pincodeCache.set(pincode, normalized);
-  return normalized;
+  return offices;
 }

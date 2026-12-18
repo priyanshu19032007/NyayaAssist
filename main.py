@@ -1,10 +1,13 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import json
 import logging
 from pathlib import Path
 import random
 import re
 from typing import Any, Literal
+import urllib.error
+import urllib.request
 from uuid import uuid4
 
 import httpx
@@ -89,6 +92,7 @@ from services.upload_validator import (
 logger = logging.getLogger("nyayaassist.api")
 
 _TRACKING_ID_RE = re.compile(r"^[A-Za-z0-9\-]{3,64}$")
+_PINCODE_RE = re.compile(r"^[0-9]{6}$")
 _CTRL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _MAX_SESSIONS = 300
 
@@ -447,6 +451,39 @@ async def reverse_geocode_location(
             "postcode": postcode,
         },
     }
+
+
+@app.get("/api/pincode/{pin}")
+def lookup_pincode(request: Request, pin: str):
+    """Read-only proxy for India Post PIN lookup when CSP blocks direct client calls."""
+    enforce_rate_limit(request, "pincode_lookup", max_requests=60, window_seconds=60)
+    cleaned_pin = str(pin or "").strip()
+    if not _PINCODE_RE.fullmatch(cleaned_pin):
+        raise HTTPException(status_code=400, detail="PIN code must be exactly 6 digits.")
+
+    req = urllib.request.Request(
+        f"https://api.postalpincode.in/pincode/{cleaned_pin}",
+        headers={
+            "User-Agent": "NyayaAssist-CitizenPortal/1.0",
+            "Accept": "application/json",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as resp:
+            status_code = getattr(resp, "status", 200)
+            if status_code != 200:
+                raise HTTPException(status_code=502, detail="Postal PIN lookup service returned an error.")
+            raw_body = resp.read().decode("utf-8", errors="replace")
+    except HTTPException:
+        raise
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError):
+        raise HTTPException(status_code=503, detail="Unable to reach postal PIN lookup service.")
+
+    try:
+        return json.loads(raw_body)
+    except ValueError:
+        raise HTTPException(status_code=502, detail="Invalid response from postal PIN lookup service.")
 
 
 @app.post("/api/auth/send-otp")
