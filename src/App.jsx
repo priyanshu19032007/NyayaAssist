@@ -947,7 +947,7 @@ function AppShell() {
     : t(`step${currentStep}Title`);
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden print:block print:min-h-0 bg-[#F8FAFC] text-[#0F172A] dark:bg-black dark:text-[#F1F5F9] transition-colors duration-300">
+    <div className="min-h-screen flex flex-col overflow-x-clip print:block print:min-h-0 bg-[#F8FAFC] text-[#0F172A] dark:bg-black dark:text-[#F1F5F9] transition-colors duration-300">
       {isTranslating && (
         <div
           aria-label={t('translatingBanner', { language: currentLanguage.nativeName })}
@@ -1021,14 +1021,17 @@ function AppShell() {
         ) : (
           <Suspense fallback={<PageLoader />}>
             {activeView === 'file' ? (
-              <>
+              <div className="flex flex-col md:flex-row gap-4 md:gap-6 items-start print:block">
                 <StepProgress
                   currentStep={currentStep}
                   highestStepReached={highestStepReached}
                   onSelectStep={(step) => goToStep(step)}
                 />
 
-                <div key={`step-${currentStep}`} className="animate-step-in">
+                <div
+                  key={`step-${currentStep}`}
+                  className="flex-1 min-w-0 w-full animate-step-in"
+                >
                   {currentStep === 1 && (
                     <HomePage
                       selectedCategory={firFormData.category}
@@ -1073,7 +1076,7 @@ function AppShell() {
                     />
                   )}
                 </div>
-              </>
+              </div>
             ) : activeView === 'triage' && currentUser.role === 'admin' ? (
               <div key={`view-triage-${demoSwitchKey}`} className="animate-step-in">
                 <TriageDashboard
