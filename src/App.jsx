@@ -242,6 +242,10 @@ function AppShell() {
   const prevUnreadRef = useRef(0);
   const notifMutationSeqRef = useRef(0);
   const lastNotifReadAtRef = useRef(0);
+  const inFlightNotifMutationsRef = useRef(0);
+  const pendingReadIdsRef = useRef(new Set());
+  const pendingMarkAllRef = useRef(false);
+  const lastMarkAllSuccessSeqRef = useRef(0);
   const detailBackHandlerRef = useRef(null);
 
   const [isTourOpen, setIsTourOpen] = useState(() => {
@@ -260,31 +264,59 @@ function AppShell() {
     }));
   }, []);
 
+  const applyNotificationsState = useCallback((nextItems, explicitUnreadCount) => {
+    const count =
+      typeof explicitUnreadCount === 'number'
+        ? explicitUnreadCount
+        : nextItems.filter((n) => !n.is_read).length;
+    notificationsRef.current = nextItems;
+    setNotifications(nextItems);
+    setUnreadCount(count);
+    prevUnreadRef.current = count;
+    return count;
+  }, []);
+
   const refreshNotifications = useCallback(
     async ({ announceNew = false, isBackgroundPoll = false } = {}) => {
       if (!currentUser) return { ok: true };
-      if (isBackgroundPoll && Date.now() - lastNotifReadAtRef.current < 5000) {
+      if (
+        isBackgroundPoll &&
+        (inFlightNotifMutationsRef.current > 0 ||
+          Date.now() - lastNotifReadAtRef.current < 10000)
+      ) {
         return { ok: true, skipped: true };
       }
       const seqAtStart = notifMutationSeqRef.current;
       try {
         const res = await fetchNotifications();
-        if (seqAtStart !== notifMutationSeqRef.current) {
+        if (
+          seqAtStart !== notifMutationSeqRef.current ||
+          (isBackgroundPoll && inFlightNotifMutationsRef.current > 0)
+        ) {
           return { ok: true, superseded: true };
         }
         if (res?.ok === false) {
           return { ok: false };
         }
-        const items = res.notifications || [];
+        const rawItems = res.notifications || [];
+        const hasPendingMutations =
+          pendingMarkAllRef.current || pendingReadIdsRef.current.size > 0;
+        const items = hasPendingMutations
+          ? rawItems.map((n) =>
+              pendingMarkAllRef.current || pendingReadIdsRef.current.has(n.id)
+                ? { ...n, is_read: true }
+                : n
+            )
+          : rawItems;
         const count =
-          typeof res.unreadCount === 'number'
+          !hasPendingMutations && typeof res.unreadCount === 'number'
             ? res.unreadCount
             : items.filter((n) => !n.is_read).length;
-        notificationsRef.current = items;
-        setNotifications(items);
-        setUnreadCount(count);
 
-        if (announceNew && count > prevUnreadRef.current && items.length > 0) {
+        const prevCount = prevUnreadRef.current;
+        applyNotificationsState(items, count);
+
+        if (announceNew && count > prevCount && items.length > 0) {
           const newest = items.find((n) => !n.is_read) || items[0];
           if (newest) {
             showToast(`${newest.title}: ${newest.message}`, 'info', 4500);
@@ -301,68 +333,109 @@ function AppShell() {
             }
           }
         }
-        prevUnreadRef.current = count;
         return { ok: true };
       } catch {
         return { ok: false };
       }
     },
-    [currentUser, showToast]
+    [currentUser, applyNotificationsState, showToast]
   );
 
   const handleMarkNotificationRead = useCallback(
     async (id) => {
       if (!id) return;
-      notifMutationSeqRef.current += 1;
+      const target = notificationsRef.current.find((n) => n.id === id);
+      if (!target || target.is_read || pendingReadIdsRef.current.has(id)) {
+        return;
+      }
+
+      pendingReadIdsRef.current.add(id);
+      inFlightNotifMutationsRef.current += 1;
+      const startSeq = ++notifMutationSeqRef.current;
       lastNotifReadAtRef.current = Date.now();
+
+      const optimisticItems = notificationsRef.current.map((n) =>
+        n.id === id ? { ...n, is_read: true } : n
+      );
+      applyNotificationsState(optimisticItems);
+
       try {
         const res = await markNotificationAsRead(id);
         notifMutationSeqRef.current += 1;
         lastNotifReadAtRef.current = Date.now();
-        const nextItems = notificationsRef.current.map((n) =>
-          n.id === id ? { ...n, is_read: true } : n
-        );
-        const nextUnread =
+        if (
+          inFlightNotifMutationsRef.current === 1 &&
+          startSeq + 1 === notifMutationSeqRef.current &&
           typeof res?.unreadCount === 'number'
-            ? res.unreadCount
-            : nextItems.filter((n) => !n.is_read).length;
-        notificationsRef.current = nextItems;
-        setNotifications(nextItems);
-        setUnreadCount(nextUnread);
-        prevUnreadRef.current = nextUnread;
+        ) {
+          setUnreadCount(res.unreadCount);
+          prevUnreadRef.current = res.unreadCount;
+        }
       } catch (err) {
+        notifMutationSeqRef.current += 1;
+        if (lastMarkAllSuccessSeqRef.current < startSeq) {
+          const revertedItems = notificationsRef.current.map((n) =>
+            n.id === id ? { ...n, is_read: false } : n
+          );
+          applyNotificationsState(revertedItems);
+        }
         showToast(
           err?.message || 'Unable to mark notification as read.',
           'warning',
           3000
         );
+      } finally {
+        pendingReadIdsRef.current.delete(id);
+        inFlightNotifMutationsRef.current = Math.max(
+          0,
+          inFlightNotifMutationsRef.current - 1
+        );
       }
     },
-    [showToast]
+    [applyNotificationsState, showToast]
   );
 
   const handleMarkAllNotificationsRead = useCallback(async () => {
+    if (pendingMarkAllRef.current) return;
+    const unreadIds = new Set(
+      notificationsRef.current.filter((n) => !n.is_read).map((n) => n.id)
+    );
+    if (unreadIds.size === 0) return;
+
+    pendingMarkAllRef.current = true;
+    inFlightNotifMutationsRef.current += 1;
     notifMutationSeqRef.current += 1;
     lastNotifReadAtRef.current = Date.now();
+
+    const optimisticItems = notificationsRef.current.map((n) =>
+      n.is_read ? n : { ...n, is_read: true }
+    );
+    applyNotificationsState(optimisticItems, 0);
+
     try {
       await markAllNotificationsAsRead();
-      notifMutationSeqRef.current += 1;
+      const doneSeq = ++notifMutationSeqRef.current;
+      lastMarkAllSuccessSeqRef.current = doneSeq;
       lastNotifReadAtRef.current = Date.now();
-      const nextItems = notificationsRef.current.map((n) =>
-        n.is_read ? n : { ...n, is_read: true }
-      );
-      notificationsRef.current = nextItems;
-      setNotifications(nextItems);
-      setUnreadCount(0);
-      prevUnreadRef.current = 0;
     } catch (err) {
+      notifMutationSeqRef.current += 1;
+      const revertedItems = notificationsRef.current.map((n) =>
+        unreadIds.has(n.id) ? { ...n, is_read: false } : n
+      );
+      applyNotificationsState(revertedItems);
       showToast(
         err?.message || 'Unable to mark all notifications as read.',
         'warning',
         3000
       );
+    } finally {
+      pendingMarkAllRef.current = false;
+      inFlightNotifMutationsRef.current = Math.max(
+        0,
+        inFlightNotifMutationsRef.current - 1
+      );
     }
-  }, [showToast]);
+  }, [applyNotificationsState, showToast]);
 
   const sessionSnapshotRef = useRef(null);
 
@@ -431,6 +504,9 @@ function AppShell() {
 
   useEffect(() => {
     notifMutationSeqRef.current += 1;
+    pendingReadIdsRef.current.clear();
+    pendingMarkAllRef.current = false;
+    inFlightNotifMutationsRef.current = 0;
     if (!currentUser) {
       notificationsRef.current = [];
       setNotifications([]);

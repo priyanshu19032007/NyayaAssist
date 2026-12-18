@@ -334,7 +334,7 @@ export function LanguageProvider({ children }) {
       const enEntries = Object.entries(en);
       const cached = readCachedDict(targetCode);
       const missingEntries = cached
-        ? enEntries.filter(([key]) => !cached[key])
+        ? enEntries.filter(([key]) => !cached[key] || cached[key] === key)
         : enEntries;
 
       if (missingEntries.length === 0 && cached) {
@@ -434,7 +434,7 @@ export function LanguageProvider({ children }) {
     if (lang !== 'en') {
       const cached = readCachedDict(lang);
       const missing = cached
-        ? Object.keys(en).some((key) => !cached[key])
+        ? Object.keys(en).some((key) => !cached[key] || cached[key] === key)
         : true;
       if (missing) {
         loadLanguageDictionary(lang).then(({ dict }) => {
@@ -477,7 +477,8 @@ export function LanguageProvider({ children }) {
       const cached = readCachedDict(validCode);
       const isComplete =
         validCode === 'en' ||
-        (cached && Object.keys(en).every((key) => Boolean(cached[key])));
+        (cached &&
+          Object.keys(en).every((key) => Boolean(cached[key]) && cached[key] !== key));
 
       if (isComplete) {
         activeSwitchRef.current += 1;

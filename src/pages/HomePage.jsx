@@ -52,15 +52,27 @@ export default function HomePage({
   const { ref: gridRef, isRevealed } = useScrollReveal();
   const DirectionalArrow = currentLanguage.rtl ? ArrowLeft : ArrowRight;
 
+  const rawHeroTitle = t('homeHeroTitle');
+  const heroTitle =
+    !rawHeroTitle || rawHeroTitle === 'homeHeroTitle'
+      ? 'Draft Your Official FIR in 2 Minutes'
+      : rawHeroTitle;
+
+  const rawHeroSubtitle = t('homeHeroSubtitle');
+  const heroSubtitle =
+    !rawHeroSubtitle || rawHeroSubtitle === 'homeHeroSubtitle'
+      ? 'Select your incident below to get the right BNS legal sections and a ready-to-submit police application in your language.'
+      : rawHeroSubtitle;
+
   return (
     <div className="space-y-3 sm:space-y-5">
       <section className="px-0.5 sm:px-1 pb-2.5 sm:pb-3 border-b border-slate-200/80 dark:border-neutral-800 transition-colors duration-300">
         <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] leading-snug mb-1">
-          {t('homeHeroTitle')}
+          {heroTitle}
         </h1>
 
         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl leading-snug">
-          {t('homeHeroSubtitle')}
+          {heroSubtitle}
         </p>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 dark:text-neutral-400">

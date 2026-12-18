@@ -103,6 +103,9 @@ const en = {
   step4Title: '4. AWS Verify & Rights',
   stepCounterLabel: 'Step {current} of {total}',
 
+  homeHeroTitle: 'Draft Your Official FIR in 2 Minutes',
+  homeHeroSubtitle:
+    'Select your incident below to get the right BNS legal sections and a ready-to-submit police application in your language.',
   heroEmergencyPrefix: 'Emergency? Call',
   heroEmergencyPolice: '112 (Police)',
   heroEmergencyCyber: '1930 (Cyber Fraud)',
