@@ -68,6 +68,15 @@ const DEMO_PILL_CLASSES =
 const USER_DELETED_PILL_CLASSES =
   'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/80';
 
+function isComplaintDeletedByUser(complaint) {
+  if (!complaint) return false;
+  return Boolean(
+    complaint.isDeletedByUser ||
+      complaint.deleted_by_user ||
+      complaint.status === 'Deleted by User'
+  );
+}
+
 function formatDateTime(iso) {
   if (!iso) return '-';
   try {
@@ -304,6 +313,11 @@ export default function TriageDashboard({
     setStationDraft(item.policeStation || '');
   };
 
+  const isSelectedDeletedByUser = useMemo(
+    () => isComplaintDeletedByUser(selectedComplaint),
+    [selectedComplaint]
+  );
+
   const kpis = useMemo(() => {
     const total = complaints.length;
     const highUrgency = complaints.filter((c) => c.urgency === 'High').length;
@@ -379,7 +393,7 @@ export default function TriageDashboard({
   };
 
   const handleAdvanceStatus = async ({ nextStatus, nextStageIndex }) => {
-    if (!selectedComplaint) return;
+    if (!selectedComplaint || isComplaintDeletedByUser(selectedComplaint)) return;
     setIsUpdating(true);
     try {
       const res = await updateComplaintStatus(selectedComplaint.trackingId, {
@@ -691,7 +705,7 @@ export default function TriageDashboard({
                           {item.isDemo && (
                             <span className={DEMO_PILL_CLASSES}>DEMO</span>
                           )}
-                          {item.isDeletedByUser && (
+                          {isComplaintDeletedByUser(item) && (
                             <span className={USER_DELETED_PILL_CLASSES}>Deleted by User</span>
                           )}
                         </div>
@@ -784,7 +798,7 @@ export default function TriageDashboard({
                       {item.isDemo && (
                         <span className={DEMO_PILL_CLASSES}>DEMO</span>
                       )}
-                      {item.isDeletedByUser && (
+                      {isComplaintDeletedByUser(item) && (
                         <span className={USER_DELETED_PILL_CLASSES}>Deleted by User</span>
                       )}
                     </div>
@@ -883,7 +897,7 @@ export default function TriageDashboard({
                   {selectedComplaint.isDemo && (
                     <span className={DEMO_PILL_CLASSES}>DEMO</span>
                   )}
-                  {selectedComplaint.isDeletedByUser && (
+                  {isSelectedDeletedByUser && (
                     <span className={USER_DELETED_PILL_CLASSES}>Deleted by User</span>
                   )}
                   <span
@@ -919,7 +933,7 @@ export default function TriageDashboard({
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 sm:space-y-5 text-sm">
-              {selectedComplaint.isDeletedByUser && (
+              {isSelectedDeletedByUser && (
                 <div className="rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/80 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-semibold text-rose-800 dark:text-rose-300">
                   This complaint was deleted by the citizen
                   {selectedComplaint.deletedAt
@@ -1022,9 +1036,12 @@ export default function TriageDashboard({
                 <input
                   type="text"
                   maxLength={200}
+                  disabled={isSelectedDeletedByUser || isUpdating}
                   value={stationDraft}
-                  onChange={(e) => setStationDraft(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                  onChange={(e) => {
+                    if (!isSelectedDeletedByUser) setStationDraft(e.target.value);
+                  }}
+                  className="w-full rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] disabled:opacity-45 disabled:cursor-not-allowed"
                 />
               </label>
 
@@ -1035,39 +1052,51 @@ export default function TriageDashboard({
                 <textarea
                   rows={3}
                   maxLength={2000}
+                  disabled={isSelectedDeletedByUser || isUpdating}
                   value={officerNoteDraft}
-                  onChange={(e) => setOfficerNoteDraft(e.target.value)}
+                  onChange={(e) => {
+                    if (!isSelectedDeletedByUser) setOfficerNoteDraft(e.target.value);
+                  }}
                   placeholder="Enter verification remarks, IO assignment, or next steps..."
-                  className="w-full rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] disabled:opacity-45 disabled:cursor-not-allowed"
                 />
               </label>
             </div>
 
             <div className="sticky bottom-0 shrink-0 p-3.5 sm:p-5 border-t border-slate-200 dark:border-neutral-800 bg-slate-50/95 dark:bg-black/95 backdrop-blur-sm space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                  Updates status, saves review remarks &amp; notifies citizen
+                <p
+                  className={`text-[11px] ${
+                    isSelectedDeletedByUser
+                      ? 'font-semibold text-rose-700 dark:text-rose-300'
+                      : 'text-slate-500 dark:text-neutral-400'
+                  }`}
+                >
+                  {isSelectedDeletedByUser
+                    ? 'Further actions are disabled because the citizen deleted this complaint.'
+                    : 'Updates status, saves review remarks & notifies citizen'}
                 </p>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[
-                  { label: 'Under Review', stage: 1, cls: 'bg-amber-600 hover:bg-amber-700 text-white' },
-                  { label: 'Verified', stage: 1, cls: 'bg-[#1D4ED8] hover:bg-blue-800 text-white' },
-                  { label: 'Action Taken', stage: 2, cls: 'bg-[#059669] hover:bg-emerald-700 text-white' },
-                  { label: 'Rejected', stage: 2, cls: 'bg-rose-600 hover:bg-rose-700 text-white' },
+                  { label: 'Under Review', stage: 1, cls: 'bg-amber-600 enabled:hover:bg-amber-700 text-white' },
+                  { label: 'Verified', stage: 1, cls: 'bg-[#1D4ED8] enabled:hover:bg-blue-800 text-white' },
+                  { label: 'Action Taken', stage: 2, cls: 'bg-[#059669] enabled:hover:bg-emerald-700 text-white' },
+                  { label: 'Rejected', stage: 2, cls: 'bg-rose-600 enabled:hover:bg-rose-700 text-white' },
                 ].map((action) => (
                   <button
                     key={action.label}
                     type="button"
-                    disabled={isUpdating}
-                    onClick={() =>
+                    disabled={isUpdating || isSelectedDeletedByUser}
+                    onClick={() => {
+                      if (isSelectedDeletedByUser) return;
                       handleAdvanceStatus({
                         nextStatus: action.label,
                         nextStageIndex: action.stage,
-                      })
-                    }
-                    className={`inline-flex items-center justify-center gap-1 rounded-xl disabled:opacity-60 px-2.5 py-2 text-xs font-semibold shadow-sm transition-colors ${action.cls}`}
+                      });
+                    }}
+                    className={`inline-flex items-center justify-center gap-1 rounded-xl disabled:opacity-45 disabled:cursor-not-allowed px-2.5 py-2 text-xs font-semibold shadow-sm transition-colors ${action.cls}`}
                   >
                     {isUpdating ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
