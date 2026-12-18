@@ -32,7 +32,15 @@ import {
   validateComplaintInput,
   validateMeaningfulAddress,
 } from '../utils/complaintValidation';
-import { reverseGeocodeCoords } from '../services/authService';
+import {
+  formatDistrictState,
+  formatIncidentLocation,
+  formatMediumAccuracyFallback,
+  formatResidentialAddress,
+  getBestDeviceLocation,
+  lookupIndianPincode,
+  reverseGeocodeStructured,
+} from '../utils/locationUtils';
 
 const MAX_EVIDENCE_FILES = 5;
 const MAX_EVIDENCE_BYTES = 10 * 1024 * 1024;
@@ -183,6 +191,93 @@ function DynamicFollowUpField({ question, index, value, onChange, fallbackPlaceh
   );
 }
 
+function LocationFieldControls({
+  fieldKey,
+  extractingField,
+  pinTargetField,
+  onTogglePin,
+  onExtract,
+  t,
+}) {
+  const isBusy = extractingField === fieldKey;
+  return (
+    <div className="flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        onClick={() => onTogglePin(fieldKey)}
+        className={`inline-flex items-center rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
+          pinTargetField === fieldKey
+            ? 'border-[#1D4ED8] bg-blue-50 dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-300'
+            : 'border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0B1120] hover:border-[#1D4ED8] text-slate-600 dark:text-slate-300'
+        }`}
+      >
+        {t('pinQuickFillBtn')}
+      </button>
+      <button
+        type="button"
+        disabled={extractingField !== null}
+        onClick={() => onExtract(fieldKey)}
+        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/50 hover:border-[#1D4ED8] disabled:opacity-60 px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-300 transition-colors"
+      >
+        {isBusy ? (
+          <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+        ) : (
+          <MapPin className="h-3 w-3" aria-hidden="true" />
+        )}
+        <span>{isBusy ? t('extractingLocationBtn') : t('extractLocationBtn')}</span>
+      </button>
+    </div>
+  );
+}
+
+function LocationFieldExtras({
+  fieldKey,
+  pinTargetField,
+  pinInput,
+  onPinChange,
+  onLookupPin,
+  isLookingUpPin,
+  locationHint,
+  t,
+}) {
+  return (
+    <>
+      {pinTargetField === fieldKey && (
+        <div className="mt-1.5 flex items-center gap-1.5">
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            value={pinInput}
+            onChange={(e) => onPinChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            placeholder={t('pinInputPlaceholder')}
+            className="w-28 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0B1120] px-2.5 py-1 text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+          />
+          <button
+            type="button"
+            disabled={isLookingUpPin || pinInput.length !== 6}
+            onClick={() => onLookupPin(fieldKey)}
+            className="rounded-lg bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-50 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"
+          >
+            {isLookingUpPin ? '...' : t('pinApplyBtn')}
+          </button>
+        </div>
+      )}
+      {locationHint?.field === fieldKey && (
+        <p
+          className={`text-[11px] mt-1 ${
+            locationHint.tone === 'info'
+              ? 'text-slate-600 dark:text-slate-300'
+              : 'text-amber-700 dark:text-amber-300'
+          }`}
+        >
+          {locationHint.message}
+        </p>
+      )}
+    </>
+  );
+}
+
 const INPUT_CLASS =
   'w-full rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]';
 
@@ -214,6 +309,12 @@ export default function DetailsPage({
   const [validationError, setValidationError] = useState('');
   const [extractingField, setExtractingField] = useState(null);
   const [locationHint, setLocationHint] = useState(null);
+  const [pinTargetField, setPinTargetField] = useState(null);
+  const [pinInput, setPinInput] = useState('');
+  const [isLookingUpPin, setIsLookingUpPin] = useState(false);
+
+  const residentialInputRef = useRef(null);
+  const incidentLocationInputRef = useRef(null);
 
   const mediaRecorderRef = useRef(null);
   const mediaStreamRef = useRef(null);
@@ -562,73 +663,131 @@ export default function DetailsPage({
     [formData.narrative]
   );
 
-  const handleExtractLocation = (fieldTarget) => {
+  const applyNormalizedAddressToField = (fieldTarget, addr, accuracyMeters = 0) => {
+    const distState = formatDistrictState(addr);
+    const isMediumBand = accuracyMeters > 5000 && accuracyMeters <= 30000;
+
+    let formattedValue = '';
+    if (isMediumBand) {
+      formattedValue = formatMediumAccuracyFallback(addr) || distState;
+    } else if (fieldTarget === 'residential') {
+      formattedValue = formatResidentialAddress(addr) || formatMediumAccuracyFallback(addr);
+    } else {
+      formattedValue = formatIncidentLocation(addr) || formatMediumAccuracyFallback(addr);
+    }
+
+    const patch = {};
+    if (formattedValue) {
+      if (fieldTarget === 'residential') {
+        const currentVal = String(formData.reporterAddress || '').trim();
+        if (!isMediumBand || !validateMeaningfulAddress(currentVal, 'Residential Address').isValid) {
+          patch.reporterAddress = formattedValue;
+        }
+      } else {
+        const currentVal = String(formData.location || '').trim();
+        if (
+          !isMediumBand ||
+          formData.locationSource === 'gps' ||
+          !validateMeaningfulAddress(currentVal, 'Place / Landmark').isValid
+        ) {
+          patch.location = formattedValue;
+          patch.gpsLocation = formattedValue;
+          patch.locationSource = 'gps';
+        }
+      }
+    }
+
+    if (distState && (fieldTarget === 'incident' || !formData.districtState?.trim())) {
+      patch.districtState = distState;
+    }
+
+    if (Object.keys(patch).length > 0) {
+      onUpdateForm(patch);
+    }
+    if (validationError) setValidationError('');
+  };
+
+  const handleExtractLocation = async (fieldTarget) => {
     setLocationHint(null);
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       const msg = t('toastLocationError');
-      setLocationHint({ field: fieldTarget, message: msg });
+      setLocationHint({ field: fieldTarget, tone: 'warning', message: msg });
       showToast(msg, 'warning', 3600);
       return;
     }
 
     setExtractingField(fieldTarget);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const accuracyMeters = pos?.coords?.accuracy;
-        if (typeof accuracyMeters === 'number' && accuracyMeters > 2000) {
-          setExtractingField(null);
-          const approxKm = Math.max(2, Math.round(accuracyMeters / 1000));
-          const approxMsg = t('toastLocationApproximate', { km: approxKm });
-          setLocationHint({ field: fieldTarget, message: approxMsg });
-          showToast(approxMsg, 'warning', 4600);
-          return;
-        }
+    try {
+      const fix = await getBestDeviceLocation();
+      const accuracyMeters = typeof fix?.accuracy === 'number' ? fix.accuracy : 999999;
 
-        try {
-          const res = await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
-          if (res?.formattedAddress) {
-            const comp = res.components || {};
-            const distState = [
-              comp.district || comp.city || comp.town || comp.village,
-              comp.state,
-            ]
-              .filter((v, idx, arr) => v && arr.indexOf(v) === idx)
-              .join(', ');
+      if (accuracyMeters > 30000) {
+        const approxKm = Math.max(30, Math.round(accuracyMeters / 1000));
+        const coarseMsg = t('locationApproxCoarseHint', { km: approxKm });
+        setLocationHint({ field: fieldTarget, tone: 'info', message: coarseMsg });
+        showToast(coarseMsg, 'info', 4600);
+        setPinTargetField(fieldTarget);
+        const targetInput =
+          fieldTarget === 'residential'
+            ? residentialInputRef.current
+            : incidentLocationInputRef.current;
+        targetInput?.focus();
+        return;
+      }
 
-            const patch =
-              fieldTarget === 'residential'
-                ? { reporterAddress: res.formattedAddress }
-                : {
-                    location: res.formattedAddress,
-                    gpsLocation: res.formattedAddress,
-                    locationSource: 'gps',
-                  };
-            if (distState && (fieldTarget === 'incident' || !formData.districtState?.trim())) {
-              patch.districtState = distState;
-            }
-            onUpdateForm(patch);
+      const addr = await reverseGeocodeStructured(fix.lat, fix.lng);
+      applyNormalizedAddressToField(fieldTarget, addr, accuracyMeters);
 
-            if (validationError) setValidationError('');
-            showToast(t('toastLocationExtracted'), 'success', 3200);
-          } else {
-            throw new Error('No address resolved');
-          }
-        } catch (err) {
-          const msg = err?.message || t('toastLocationError');
-          setLocationHint({ field: fieldTarget, message: msg });
-          showToast(msg, 'warning', 3600);
-        } finally {
-          setExtractingField(null);
-        }
-      },
-      () => {
-        setExtractingField(null);
-        const msg = t('toastLocationError');
-        setLocationHint({ field: fieldTarget, message: msg });
-        showToast(msg, 'warning', 3800);
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-    );
+      if (accuracyMeters > 5000) {
+        const approxKm = Math.max(5, Math.round(accuracyMeters / 1000));
+        const medMsg = t('locationApproxMediumHint', { km: approxKm });
+        setLocationHint({ field: fieldTarget, tone: 'warning', message: medMsg });
+        showToast(t('toastLocationApproximate', { km: approxKm }), 'warning', 4200);
+        const targetInput =
+          fieldTarget === 'residential'
+            ? residentialInputRef.current
+            : incidentLocationInputRef.current;
+        targetInput?.focus();
+      } else {
+        setLocationHint(null);
+        showToast(t('toastLocationExtracted'), 'success', 3200);
+      }
+    } catch (err) {
+      const msg = err?.message || t('toastLocationError');
+      setLocationHint({ field: fieldTarget, tone: 'warning', message: msg });
+      showToast(msg, 'warning', 3600);
+    } finally {
+      setExtractingField(null);
+    }
+  };
+
+  const togglePinTarget = (fieldKey) => {
+    setPinInput('');
+    setPinTargetField((prev) => (prev === fieldKey ? null : fieldKey));
+  };
+
+  const handleLookupPincode = async (fieldTarget) => {
+    const cleanedPin = pinInput.replace(/\D/g, '').slice(0, 6);
+    if (cleanedPin.length !== 6) {
+      showToast(t('pinNotFoundToast'), 'warning', 3000);
+      return;
+    }
+    setIsLookingUpPin(true);
+    try {
+      const addr = await lookupIndianPincode(cleanedPin);
+      applyNormalizedAddressToField(fieldTarget, addr, 0);
+      if (fieldTarget === 'incident') {
+        onUpdateForm({ locationSource: 'manual' });
+      }
+      setLocationHint(null);
+      setPinTargetField(null);
+      setPinInput('');
+      showToast(t('toastLocationExtracted'), 'success', 2800);
+    } catch {
+      showToast(t('pinNotFoundToast'), 'warning', 3400);
+    } finally {
+      setIsLookingUpPin(false);
+    }
   };
 
   const handleTriggerAnalyze = (e) => {
@@ -849,25 +1008,17 @@ export default function DetailsPage({
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {t('reporterAddressLabel')}
                 </span>
-                <button
-                  type="button"
-                  disabled={extractingField !== null}
-                  onClick={() => handleExtractLocation('residential')}
-                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/50 hover:border-[#1D4ED8] disabled:opacity-60 px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-300 transition-colors"
-                >
-                  {extractingField === 'residential' ? (
-                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <MapPin className="h-3 w-3" aria-hidden="true" />
-                  )}
-                  <span>
-                    {extractingField === 'residential'
-                      ? t('extractingLocationBtn')
-                      : t('extractLocationBtn')}
-                  </span>
-                </button>
+                <LocationFieldControls
+                  fieldKey="residential"
+                  extractingField={extractingField}
+                  pinTargetField={pinTargetField}
+                  onTogglePin={togglePinTarget}
+                  onExtract={handleExtractLocation}
+                  t={t}
+                />
               </div>
               <input
+                ref={residentialInputRef}
                 type="text"
                 maxLength={400}
                 aria-label={t('reporterAddressLabel')}
@@ -879,11 +1030,16 @@ export default function DetailsPage({
                 placeholder={t('reporterAddressPlaceholder')}
                 className={INPUT_CLASS}
               />
-              {locationHint?.field === 'residential' && (
-                <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">
-                  {locationHint.message}
-                </p>
-              )}
+              <LocationFieldExtras
+                fieldKey="residential"
+                pinTargetField={pinTargetField}
+                pinInput={pinInput}
+                onPinChange={setPinInput}
+                onLookupPin={handleLookupPincode}
+                isLookingUpPin={isLookingUpPin}
+                locationHint={locationHint}
+                t={t}
+              />
             </div>
           </div>
         </div>
@@ -924,25 +1080,17 @@ export default function DetailsPage({
                     *
                   </span>
                 </span>
-                <button
-                  type="button"
-                  disabled={extractingField !== null}
-                  onClick={() => handleExtractLocation('incident')}
-                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/50 hover:border-[#1D4ED8] disabled:opacity-60 px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-300 transition-colors"
-                >
-                  {extractingField === 'incident' ? (
-                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <MapPin className="h-3 w-3" aria-hidden="true" />
-                  )}
-                  <span>
-                    {extractingField === 'incident'
-                      ? t('extractingLocationBtn')
-                      : t('extractLocationBtn')}
-                  </span>
-                </button>
+                <LocationFieldControls
+                  fieldKey="incident"
+                  extractingField={extractingField}
+                  pinTargetField={pinTargetField}
+                  onTogglePin={togglePinTarget}
+                  onExtract={handleExtractLocation}
+                  t={t}
+                />
               </div>
               <input
+                ref={incidentLocationInputRef}
                 type="text"
                 maxLength={400}
                 aria-label={t('locationLabel')}
@@ -954,11 +1102,16 @@ export default function DetailsPage({
                 placeholder={t('locationPlaceholder')}
                 className={INPUT_CLASS}
               />
-              {locationHint?.field === 'incident' && (
-                <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">
-                  {locationHint.message}
-                </p>
-              )}
+              <LocationFieldExtras
+                fieldKey="incident"
+                pinTargetField={pinTargetField}
+                pinInput={pinInput}
+                onPinChange={setPinInput}
+                onLookupPin={handleLookupPincode}
+                isLookingUpPin={isLookingUpPin}
+                locationHint={locationHint}
+                t={t}
+              />
             </div>
 
             <label className="block">

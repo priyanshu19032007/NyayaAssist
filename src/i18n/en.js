@@ -14,7 +14,15 @@ const en = {
   extractingLocationBtn: 'Locating...',
   toastLocationExtracted: 'Location extracted! Review or edit the address if needed.',
   toastLocationApproximate:
-    'Device location is approximate (~{km} km). Please enter or verify your village, town, or landmark manually.',
+    'Approximate area filled (~{km} km). Please verify or add your house number, colony, or landmark.',
+  locationApproxMediumHint:
+    'Approximate area filled (~{km} km). Verify or add your house number, colony, or landmark.',
+  locationApproxCoarseHint:
+    'Network location is approximate (~{km} km). Type your area/pincode or use mobile GPS for exact location.',
+  pinQuickFillBtn: 'By PIN',
+  pinInputPlaceholder: '6-digit PIN',
+  pinApplyBtn: 'Fill Area',
+  pinNotFoundToast: 'Could not resolve this PIN code. Please enter your area manually.',
   toastLocationError: 'Unable to detect GPS location. You can enter the address manually.',
   authPortalBadge: 'Citizen Identity Portal',
   authLoginTitle: 'Sign In to NyayaAssist',
