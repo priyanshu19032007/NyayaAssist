@@ -22,6 +22,39 @@ try:
 except ImportError:
     httpx = None
 
+CATEGORY_DOCUMENT_CHECKLISTS = {
+    "theft": [
+        "Purchase bill, invoice, or ownership proof",
+        "Device IMEI number (for mobile) or Vehicle RC / chassis number",
+        "Identity proof (Aadhaar / Voter ID) and nearby CCTV location details",
+    ],
+    "fraud": [
+        "UPI or bank transaction screenshot with 12-digit UTR number",
+        "Bank statement showing unauthorized debit or fraudulent transfer",
+        "Scammer phone number, UPI ID, fake link, or WhatsApp/SMS chat logs",
+    ],
+    "harassment": [
+        "Screenshots of abusive messages, call logs, or social media handles",
+        "Any nearby CCTV clip, photo, or witness contact details",
+        "Medical / MLC report if physical force or assault occurred",
+    ],
+    "traffic": [
+        "Hospital Medico-Legal Case (MLC) slip or injury prescription",
+        "Photos of damaged vehicle, accident spot, and number plate",
+        "Driving licence, vehicle RC, and insurance policy copy",
+    ],
+    "assault": [
+        "Medical / MLC injury report or doctor treatment prescription",
+        "Photos of visible injuries, broken lock/door, or spot",
+        "Threat audio/chat evidence and eyewitness details if available",
+    ],
+    "other": [
+        "Photos or video showing property damage, trespass, or nuisance",
+        "Property ownership / rent agreement or forged document copy",
+        "Repair estimate, previous written notices, or witness details",
+    ],
+}
+
 BNS_CATALOG = [
     {
         "id": "bns-303-2",
@@ -116,7 +149,7 @@ BNS_CATALOG = [
         "category": "fraud",
         "cognizable": True,
         "keywords": [
-            "cheating", "fraud", "scam", "upi", "paytm", "phonepe", "gpay", "otp",
+            "cheating", "fraud", "scam", "scammer", "upi", "utr", "paytm", "phonepe", "gpay", "otp",
             "dhoka", "thagi", "cyber", "kyc", "fake link", "phishing", "olx",
             "bank fraud", "account hacked", "qr code", "ठगी", "धोखा", "धोखाधड़ी", "साइबर", "ओटीपी",
         ],
@@ -393,7 +426,7 @@ _HINGLISH_MARKERS = {
     "kiya", "diya", "liya", "lekar", "bhag", "bhaag", "chheen", "chhina", "dhoka",
     "thagi", "dhamki", "marpeet", "maara", "peecha", "chhedkhani", "dahej", "takkar",
     "nuksan", "todphod", "kabza", "nakli", "farzi", "jaali", "sirf", "mazak", "mazaak",
-    "nahi", "nhi", "kuch", "koi", "kisi", "mera", "mujhe", "humko", "apna", "apne",
+    "nahi", "nhi", "kuch", "koi", "kisi", "mujhe", "humko", "apna", "apne",
     "hai", "hain", "tha", "thi", "hoon", "hu", "par", "mein", "bhi", "aur", "bahut",
 }
 
@@ -538,7 +571,7 @@ def detect_language_label(text):
             counts["Santali (Ol Chiki)"] += 1
         elif (0xABC0 <= cp <= 0xABFF) or (0xAAE0 <= cp <= 0xAAFF):
             counts["Manipuri (Meitei Mayek)"] += 1
-        elif ("a" <= ch.lower() <= "z"):
+        elif "a" <= ch.lower() <= "z":
             latin_count += 1
 
     top_script, top_score = max(counts.items(), key=lambda x: x[1])
@@ -706,7 +739,6 @@ def _local_semantic_guardrail(text, detected_lang):
                 ),
             }
 
-        # For pure English/Hinglish multi-word entries with zero incident/harm/dispute signals
         if detected_lang in ("English", "Hinglish"):
             return {
                 "is_valid_complaint": False,
@@ -775,12 +807,10 @@ def validate_complaint_semantics(form_data=None, fir_text="", language="en"):
     narrative_candidate = str(fd.get("narrative") or fd.get("refinedNarrative") or "").strip()
     user_text = narrative_candidate or str(fir_text or "").strip()
 
-    # Layer 1: Fast deterministic heuristic (never invokes LLM on garbage)
     heuristic = _run_heuristic_validation(user_text)
     if not heuristic["is_valid_complaint"]:
         return heuristic
 
-    # If narrative was valid but user replaced draft with garbage, check edited fir_text too
     if narrative_candidate and fir_text and bool(fd.get("hasEditedFirText")):
         edited_check = _run_heuristic_validation(fir_text)
         if not edited_check["is_valid_complaint"]:
@@ -790,12 +820,10 @@ def validate_complaint_semantics(form_data=None, fir_text="", language="en"):
     if detected_lang == "Unknown":
         detected_lang = str(language or "English")
 
-    # Layer 2: Local semantic check always enforces deterministic prank/fake catch
     local_semantic = _local_semantic_guardrail(user_text, detected_lang)
     if not local_semantic["is_valid_complaint"]:
         return local_semantic
 
-    # Optional remote/free LLM semantic guardrail if credentials are configured
     guardrail_prompt = f"""
 You are a strict semantic intake validator for an Indian citizen police complaint (FIR) system.
 Inputs may be in English, Hinglish (Romanized Indian words), or any of the 22 official Indian languages.
@@ -1076,13 +1104,11 @@ def _call_free_llm(prompt):
 
     if GEMINI_API_KEY and httpx is not None:
         try:
-            url = (
-                "https://generativelanguage.googleapis.com/v1beta/models/"
-                f"gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
-            )
+            url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
             with httpx.Client(timeout=6.0) as client:
                 resp = client.post(
                     url,
+                    headers={"x-goog-api-key": GEMINI_API_KEY},
                     json={
                         "contents": [{"parts": [{"text": prompt}]}],
                         "generationConfig": {
@@ -1323,6 +1349,10 @@ def verify_complaint_summary(form_data=None, summary_text="", selected_sections=
             "Section 174 BNSS applies to non-cognizable complaints; consult the station officer if aggravated circumstances apply."
         )
 
+    required_documents = CATEGORY_DOCUMENT_CHECKLISTS.get(
+        category, CATEGORY_DOCUMENT_CHECKLISTS["other"]
+    )
+
     return {
         "is_valid_complaint": validation["is_valid_complaint"],
         "detected_language": validation["detected_language"],
@@ -1344,5 +1374,6 @@ def verify_complaint_summary(form_data=None, summary_text="", selected_sections=
             "rationale": severity_rationale,
         },
         "missing_details": missing_details[:4],
+        "required_documents": required_documents,
         "provider": "NyayaAssist BNS 2023 Legal Verifier",
     }

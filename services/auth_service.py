@@ -1,9 +1,11 @@
 import hashlib
 import hmac
+import logging
 import os
 import re
 import secrets
 import smtplib
+import time
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
@@ -11,16 +13,17 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from config import (
-    AADHAAR_HASH_SALT,
     ADMIN_LOGIN_ID,
     ADMIN_NAME,
     ADMIN_PASSWORD,
     APP_ENV,
+    IS_PRODUCTION,
     SMTP_FROM,
     SMTP_HOST,
     SMTP_PASSWORD,
     SMTP_PORT,
     SMTP_USER,
+    get_aadhaar_hash_salt,
     get_jwt_secret,
 )
 from database.neon_db import (
@@ -35,13 +38,26 @@ try:
 except ImportError:
     jwt = None
 
+logger = logging.getLogger("nyayaassist.auth")
+
 OTP_EXPIRY_SECONDS = 300
 OTP_MAX_ATTEMPTS = 3
 OTP_RESEND_COOLDOWN_SECONDS = 15
 JWT_EXPIRY_DAYS_DEFAULT = 1
 JWT_EXPIRY_DAYS_REMEMBER = 30
+PBKDF2_ITERATIONS = 600_000
 
 _bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _require_jwt_secret() -> str:
+    try:
+        return get_jwt_secret()
+    except RuntimeError as err:
+        raise HTTPException(
+            status_code=503,
+            detail="Authentication service is not fully configured.",
+        ) from err
 
 
 def normalize_mobile(mobile_input: str) -> str:
@@ -72,9 +88,9 @@ def hash_dob_password(canonical_ddmmyyyy: str) -> str:
         "sha256",
         canonical_ddmmyyyy.encode("utf-8"),
         salt,
-        200_000,
+        PBKDF2_ITERATIONS,
     )
-    return f"pbkdf2_sha256$200000${salt.hex()}${digest.hex()}"
+    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt.hex()}${digest.hex()}"
 
 
 def verify_dob_password(dob_input: str, stored_hash: str) -> bool:
@@ -85,11 +101,14 @@ def verify_dob_password(dob_input: str, stored_hash: str) -> bool:
         algo, iter_str, salt_hex, digest_hex = stored_hash.split("$", 3)
         if algo != "pbkdf2_sha256":
             return False
+        iterations = int(iter_str)
+        if iterations < 100_000:
+            return False
         computed = hashlib.pbkdf2_hmac(
             "sha256",
             canonical.encode("utf-8"),
             bytes.fromhex(salt_hex),
-            int(iter_str),
+            iterations,
         ).hex()
         return hmac.compare_digest(computed, digest_hex)
     except Exception:
@@ -97,15 +116,36 @@ def verify_dob_password(dob_input: str, stored_hash: str) -> bool:
 
 
 def hash_aadhaar_number(aadhaar_digits: str) -> str:
-    return hashlib.sha256(
-        f"{AADHAAR_HASH_SALT}:{aadhaar_digits}".encode("utf-8")
-    ).hexdigest()
+    try:
+        salt = get_aadhaar_hash_salt()
+    except RuntimeError as err:
+        raise HTTPException(
+            status_code=503,
+            detail="Identity verification service is not fully configured.",
+        ) from err
+    return hashlib.sha256(f"{salt}:{aadhaar_digits}".encode("utf-8")).hexdigest()
 
 
 def _hash_otp(mobile: str, otp: str) -> str:
-    return hashlib.sha256(
-        f"{get_jwt_secret()}:otp:{mobile}:{otp}".encode("utf-8")
-    ).hexdigest()
+    secret = _require_jwt_secret().encode("utf-8")
+    msg = f"otp:{mobile}:{otp}".encode("utf-8")
+    return hmac.new(secret, msg, hashlib.sha256).hexdigest()
+
+
+def sign_media_key(object_key: str, expires_in: int = 3600) -> tuple[int, str]:
+    exp = int(time.time()) + max(60, int(expires_in))
+    secret = _require_jwt_secret().encode("utf-8")
+    msg = f"media:{object_key}:{exp}".encode("utf-8")
+    sig = hmac.new(secret, msg, hashlib.sha256).hexdigest()
+    return exp, sig
+
+
+def verify_media_signature(object_key: str, exp: int, sig: str) -> bool:
+    if not sig or int(exp) < int(time.time()):
+        return False
+    secret = _require_jwt_secret().encode("utf-8")
+    expected = hmac.new(secret, f"media:{object_key}:{int(exp)}".encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected.encode("utf-8"), str(sig).encode("utf-8"))
 
 
 def send_email_reminder(to_email: str, subject: str, body: str):
@@ -161,19 +201,16 @@ def send_mobile_otp(mobile_input: str):
         last_sent_at=now.isoformat(),
     )
 
-    delivery_channel = "console"
-    if APP_ENV == "development":
-        print(f"[DEV OTP] NyayaAssist verification OTP for {mobile}: {otp_code}")
-
     payload = {
         "ok": True,
         "mobile": mobile,
         "expiresInSeconds": OTP_EXPIRY_SECONDS,
         "resendCooldownSeconds": OTP_RESEND_COOLDOWN_SECONDS,
-        "delivery": delivery_channel,
+        "delivery": "console" if not IS_PRODUCTION else "sms",
         "message": "6-digit verification OTP generated (valid for 5 minutes).",
     }
-    if APP_ENV == "development":
+    if not IS_PRODUCTION and APP_ENV == "development":
+        logger.info("Development OTP generated for mobile ending %s", mobile[-4:])
         payload["devOtp"] = otp_code
 
     return payload
@@ -181,21 +218,21 @@ def send_mobile_otp(mobile_input: str):
 
 def create_access_token(claims: dict, expires_delta: timedelta | None = None) -> str:
     if jwt is None:
-        raise RuntimeError("PyJWT package is required for authentication.")
+        raise HTTPException(status_code=500, detail="JWT library missing on server.")
     now = datetime.now(timezone.utc)
     payload = {
         **claims,
         "iat": now,
         "exp": now + (expires_delta or timedelta(days=JWT_EXPIRY_DAYS_DEFAULT)),
     }
-    return jwt.encode(payload, get_jwt_secret(), algorithm="HS256")
+    return jwt.encode(payload, _require_jwt_secret(), algorithm="HS256")
 
 
 def decode_access_token(token: str) -> dict:
     if jwt is None:
         raise HTTPException(status_code=500, detail="JWT library missing on server.")
     try:
-        return jwt.decode(token, get_jwt_secret(), algorithms=["HS256"])
+        return jwt.decode(token, _require_jwt_secret(), algorithms=["HS256"])
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Session expired. Please login again.")
     except jwt.InvalidTokenError:
@@ -229,7 +266,7 @@ def verify_mobile_otp(mobile_input: str, otp_code: str):
         )
 
     expected_hash = _hash_otp(mobile, otp_clean)
-    if not hmac.compare_digest(expected_hash, record["otp_hash"]):
+    if not hmac.compare_digest(expected_hash.encode("utf-8"), str(record["otp_hash"]).encode("utf-8")):
         next_attempts = int(record.get("attempts") or 0) + 1
         update_otp_state(mobile, attempts=next_attempts, verified=False)
         remaining = max(0, OTP_MAX_ATTEMPTS - next_attempts)
@@ -287,9 +324,10 @@ def authenticate_unified_login(login_id: str, dob_password: str, remember_me: bo
         days=JWT_EXPIRY_DAYS_REMEMBER if remember_me else JWT_EXPIRY_DAYS_DEFAULT
     )
 
-    # Hidden Admin check strictly against backend .env credentials
     if ADMIN_LOGIN_ID and ADMIN_PASSWORD:
-        if hmac.compare_digest(cleaned_id, ADMIN_LOGIN_ID) and hmac.compare_digest(raw_pw, ADMIN_PASSWORD):
+        id_ok = hmac.compare_digest(cleaned_id.encode("utf-8"), ADMIN_LOGIN_ID.encode("utf-8"))
+        pw_ok = hmac.compare_digest(raw_pw.encode("utf-8"), ADMIN_PASSWORD.encode("utf-8"))
+        if id_ok and pw_ok:
             token = create_access_token(
                 {
                     "sub": "admin",
@@ -313,7 +351,6 @@ def authenticate_unified_login(login_id: str, dob_password: str, remember_me: bo
                 },
             }
 
-    # Normalize Indian mobile input if numeric
     lookup_id = cleaned_id
     digits_only = re.sub(r"\D", "", cleaned_id)
     if not cleaned_id.upper().startswith("NYA-"):
@@ -369,21 +406,7 @@ def get_current_user(
     return claims
 
 
-def get_optional_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
-):
-    if not credentials or not credentials.credentials:
-        return None
-    try:
-        claims = decode_access_token(credentials.credentials)
-        if not claims.get("sub") or claims.get("purpose") == "otp_verified":
-            return None
-        return claims
-    except HTTPException:
-        return None
-
-
 def require_admin(current_user: dict = Depends(get_current_user)):
-    if current_user.get("role") != "admin":
+    if current_user.get("role") != "admin" or current_user.get("sub") != "admin":
         raise HTTPException(status_code=403, detail="Admin privileges required.")
     return current_user

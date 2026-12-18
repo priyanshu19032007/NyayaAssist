@@ -1,10 +1,6 @@
-/**
- * Mock Indian citizen complaints & localStorage persistence for Officer Portal triage.
- */
+const TRIAGE_STORAGE_KEY = 'nyaya_triage_complaints_v1';
 
-export const TRIAGE_STORAGE_KEY = 'nyaya_triage_complaints_v1';
-
-export const MOCK_COMPLAINTS = [
+const MOCK_COMPLAINTS = [
   {
     trackingId: 'CMP-2026-00123',
     isDemo: true,
@@ -17,18 +13,8 @@ export const MOCK_COMPLAINTS = [
     status: 'Submitted',
     currentStageIndex: 0,
     bnsSections: [
-      {
-        bns: '304',
-        ipc: 'New in BNS',
-        title: 'Snatching',
-        cognizable: true,
-      },
-      {
-        bns: '303(2)',
-        ipc: 'IPC 379',
-        title: 'Theft',
-        cognizable: true,
-      },
+      { bns: '304', ipc: 'New in BNS', title: 'Snatching', cognizable: true },
+      { bns: '303(2)', ipc: 'IPC 379', title: 'Theft', cognizable: true },
     ],
     narrative:
       'Two unidentified riders on a black motorcycle snatched my mobile phone near Rajiv Chowk Metro Gate No. 4 around 7:45 PM and sped toward Barakhamba Road.',
@@ -51,12 +37,7 @@ export const MOCK_COMPLAINTS = [
     status: 'Submitted',
     currentStageIndex: 0,
     bnsSections: [
-      {
-        bns: '318(4)',
-        ipc: 'IPC 420',
-        title: 'Cheating & Cyber/UPI Fraud',
-        cognizable: true,
-      },
+      { bns: '318(4)', ipc: 'IPC 420', title: 'Cheating & Cyber/UPI Fraud', cognizable: true },
     ],
     narrative:
       'Caller impersonating bank KYC support sent a fraudulent UPI collect link on WhatsApp and debited Rs. 24,500 without authorization.',
@@ -79,18 +60,8 @@ export const MOCK_COMPLAINTS = [
     status: 'Verified by Thane',
     currentStageIndex: 1,
     bnsSections: [
-      {
-        bns: '78',
-        ipc: 'IPC 354D',
-        title: 'Stalking',
-        cognizable: true,
-      },
-      {
-        bns: '351',
-        ipc: 'IPC 506',
-        title: 'Criminal Intimidation',
-        cognizable: false,
-      },
+      { bns: '78', ipc: 'IPC 354D', title: 'Stalking', cognizable: true },
+      { bns: '351', ipc: 'IPC 506', title: 'Criminal Intimidation', cognizable: false },
     ],
     narrative:
       'An unknown man has been repeatedly waiting outside my office gate for the past 4 evenings, following me to the bus stop and sending threatening messages from multiple numbers.',
@@ -113,18 +84,8 @@ export const MOCK_COMPLAINTS = [
     status: 'Verified by Thane',
     currentStageIndex: 1,
     bnsSections: [
-      {
-        bns: '281',
-        ipc: 'IPC 279',
-        title: 'Rash Driving',
-        cognizable: true,
-      },
-      {
-        bns: '125(a)',
-        ipc: 'IPC 337',
-        title: 'Endangering Life / Safety',
-        cognizable: true,
-      },
+      { bns: '281', ipc: 'IPC 279', title: 'Rash Driving', cognizable: true },
+      { bns: '125(a)', ipc: 'IPC 337', title: 'Endangering Life / Safety', cognizable: true },
     ],
     narrative:
       'A speeding white SUV jumped the red signal at Tonk Road crossing around 9:15 PM, hit my two-wheeler from the side causing a collarbone fracture, and fled.',
@@ -147,18 +108,8 @@ export const MOCK_COMPLAINTS = [
     status: 'Under Investigation',
     currentStageIndex: 2,
     bnsSections: [
-      {
-        bns: '329',
-        ipc: 'IPC 448',
-        title: 'House Trespass',
-        cognizable: true,
-      },
-      {
-        bns: '115',
-        ipc: 'IPC 323',
-        title: 'Voluntarily Causing Hurt',
-        cognizable: false,
-      },
+      { bns: '329', ipc: 'IPC 448', title: 'House Trespass', cognizable: true },
+      { bns: '115', ipc: 'IPC 323', title: 'Voluntarily Causing Hurt', cognizable: false },
     ],
     narrative:
       'Two individuals forcibly broke our residential compound gate lock at 9:40 PM, pushed me onto the steps injuring my left shoulder, and issued verbal threats.',
@@ -181,18 +132,8 @@ export const MOCK_COMPLAINTS = [
     status: 'Submitted',
     currentStageIndex: 0,
     bnsSections: [
-      {
-        bns: '324',
-        ipc: 'IPC 427',
-        title: 'Mischief / Property Damage',
-        cognizable: false,
-      },
-      {
-        bns: '270',
-        ipc: 'IPC 268',
-        title: 'Public Nuisance',
-        cognizable: false,
-      },
+      { bns: '324', ipc: 'IPC 427', title: 'Mischief / Property Damage', cognizable: false },
+      { bns: '270', ipc: 'IPC 268', title: 'Public Nuisance', cognizable: false },
     ],
     narrative:
       'Adjacent commercial contractor repeatedly dumps construction debris against our compound wall, damaging the plaster and blocking the street drainage line.',
@@ -235,6 +176,6 @@ export function writeTriageComplaints(list) {
   try {
     localStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(list));
   } catch {
-    // Ignore storage quota errors
+    return;
   }
 }

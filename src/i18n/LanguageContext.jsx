@@ -9,20 +9,17 @@ import React, {
 } from 'react';
 import en from './en.js';
 import { DEFAULT_LANGUAGE_CODE, LANGUAGES, getLanguageByCode } from './languages.js';
+import { API_BASE } from '../services/authService.js';
 
 const LANG_STORAGE_KEY = 'nyaya_lang';
-const I18N_CACHE_PREFIX = 'nyaya_i18n_v9_';
+const I18N_CACHE_PREFIX = 'nyaya_i18n_v10_';
 const DYN_CACHE_PREFIX = 'nyaya_dyn_i18n_';
-const API_BASE =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-  'http://localhost:8000';
 
 const BACKEND_TIMEOUT_MS = 400;
 const GTX_CHUNK_CHAR_LIMIT = 1800;
 const CHUNK_SEPARATOR = '\n[[[NYAYA_SEP]]]\n';
 const CHUNK_SPLIT_REGEX = /\n?\s*\[\[\[\s*NYAYA_SEP\s*\]\]\]\s*\n?/i;
 
-// Session-level memory caches & offline backend flag
 const dictMemoryCache = new Map([['en', en]]);
 const dynamicMemoryCache = new Map();
 const inFlightDictLoads = new Map();
@@ -143,7 +140,7 @@ async function translateChunkViaGtx(entries, targetLang) {
       return result;
     }
   } catch {
-    // Fall through to per-item fallback only within this chunk
+    void 0;
   }
 
   const settled = await Promise.allSettled(
@@ -241,7 +238,7 @@ function writeCachedDict(code, dict) {
   try {
     localStorage.setItem(`${I18N_CACHE_PREFIX}${code}`, JSON.stringify(dict));
   } catch {
-    // Ignore quota errors cleanly
+    return;
   }
 }
 
@@ -273,7 +270,7 @@ function writeDynCache(code, map) {
         : map;
     localStorage.setItem(`${DYN_CACHE_PREFIX}${code}`, JSON.stringify(trimmed));
   } catch {
-    // Ignore quota errors cleanly
+    return;
   }
 }
 
@@ -286,7 +283,7 @@ export function LanguageProvider({ children }) {
         return saved;
       }
     } catch {
-      // Ignore storage errors
+      return DEFAULT_LANGUAGE_CODE;
     }
     return DEFAULT_LANGUAGE_CODE;
   });
@@ -306,7 +303,6 @@ export function LanguageProvider({ children }) {
 
   const currentLanguage = useMemo(() => getLanguageByCode(lang), [lang]);
 
-  // Sync HTML lang and dir attributes whenever language changes
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.lang = currentLanguage.code;
@@ -314,7 +310,7 @@ export function LanguageProvider({ children }) {
     try {
       localStorage.setItem(LANG_STORAGE_KEY, currentLanguage.code);
     } catch {
-      // Ignore storage errors
+      return;
     }
   }, [currentLanguage]);
 
@@ -358,7 +354,6 @@ export function LanguageProvider({ children }) {
         }
 
         try {
-          // 1. Try FastAPI backend quickly (400ms cap, skipped once marked down)
           if (!backendTranslateDown) {
             try {
               const backendTranslated = await translateBatchViaBackend(
@@ -370,11 +365,10 @@ export function LanguageProvider({ children }) {
               if (!silent) setTranslationProgress(100);
               return { dict: merged, usedFallback: false, cachedHit: false };
             } catch {
-              // Fast fallback straight to concurrent GTX batching
+              void 0;
             }
           }
 
-          // 2. Pack keys into ~1,800-char chunks and fire concurrently with Promise.all
           const chunks = buildCharLimitedChunks(missingEntries, GTX_CHUNK_CHAR_LIMIT);
           let completedChunks = 0;
 
@@ -436,7 +430,6 @@ export function LanguageProvider({ children }) {
     []
   );
 
-  // Hydrate saved non-English language if incomplete, and quietly prefetch Hindi ('hi') after idle/1.5s
   useEffect(() => {
     if (lang !== 'en') {
       const cached = readCachedDict(lang);
@@ -469,7 +462,7 @@ export function LanguageProvider({ children }) {
 
     const timerId = window.setTimeout(triggerHindiPrefetch, 1500);
     return () => window.clearTimeout(timerId);
-  }, []); // Run once on initial mount
+  }, []);
 
   const setLanguage = useCallback(
     async (nextCode) => {
@@ -481,7 +474,6 @@ export function LanguageProvider({ children }) {
         return { code: 'en', usedFallback: false };
       }
 
-      // 0ms fast path for English or already-cached dictionaries
       const cached = readCachedDict(validCode);
       const isComplete =
         validCode === 'en' ||
@@ -553,7 +545,7 @@ export function LanguageProvider({ children }) {
                 return backendRes.text;
               }
             } catch {
-              // Fast fallback to GTX
+              void 0;
             }
           }
 
@@ -615,11 +607,6 @@ export function useLanguage() {
   return context;
 }
 
-/**
- * Convenience hook for components rendering dynamic strings (e.g. BNS descriptions,
- * AI follow-up questions, FIR narratives, tracking statuses) so they reactively translate
- * whenever the active language changes, with instant memory cache hits.
- */
 export function useDynamicText(text) {
   const { lang, translateDynamic } = useLanguage();
   const cacheKey = text && lang !== 'en' ? `${lang}:${text}` : '';

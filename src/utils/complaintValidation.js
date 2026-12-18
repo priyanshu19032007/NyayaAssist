@@ -1,4 +1,8 @@
-import { BNS_SECTIONS, detectBnsSections } from '../data/bnsDatabase.js';
+import {
+  BNS_SECTIONS,
+  detectBnsSections,
+  getRequiredDocumentsForCategory,
+} from '../data/bnsDatabase.js';
 
 const HINGLISH_MARKERS = new Set([
   'mera', 'meri', 'mere', 'humara', 'hamara', 'chori', 'gaya', 'gayi', 'gaye',
@@ -20,39 +24,13 @@ const KEYBOARD_MASH_PATTERNS = [
 ];
 
 const EXPLICIT_FAKE_OR_TEST_PHRASES = [
-  'just testing',
-  'only testing',
-  'testing 123',
-  'test 123',
-  'test fir',
-  'test complaint',
-  'fake complaint',
-  'fake fir',
-  'just checking',
-  'only checking',
-  'checking the app',
-  'checking app',
-  'lorem ipsum',
-  'just a prank',
-  'this is a prank',
-  'prank hai',
-  'just a joke',
-  'joke tha',
-  'mazak tha',
-  'mazak kar raha',
-  'mazaak kar raha',
-  'ye sirf test',
-  'sirf test hai',
-  'test kar raha',
-  'check kar raha',
-  'timepass',
-  'time pass',
-  'केवल टेस्ट',
-  'सिर्फ टेस्ट',
-  'मजाक कर रहा',
-  'मज़ाक कर रहा',
-  'फेक शिकायत',
-  'यह परीक्षण है',
+  'just testing', 'only testing', 'testing 123', 'test 123', 'test fir',
+  'test complaint', 'fake complaint', 'fake fir', 'just checking', 'only checking',
+  'checking the app', 'checking app', 'lorem ipsum', 'just a prank', 'this is a prank',
+  'prank hai', 'just a joke', 'joke tha', 'mazak tha', 'mazak kar raha',
+  'mazaak kar raha', 'ye sirf test', 'sirf test hai', 'test kar raha', 'check kar raha',
+  'timepass', 'time pass', 'केवल टेस्ट', 'सिर्फ टेस्ट', 'मजाक कर रहा',
+  'मज़ाक कर रहा', 'फेक शिकायत', 'यह परीक्षण है',
 ];
 
 const INCIDENT_INDICATORS = new Set([
@@ -194,10 +172,7 @@ const DUMMY_ADDRESS_WORDS = new Set([
 export function validateMeaningfulAddress(addressStr = '', fieldLabel = 'Address') {
   const raw = String(addressStr || '').trim();
   if (!raw) {
-    return {
-      isValid: false,
-      reason: `${fieldLabel} is required.`,
-    };
+    return { isValid: false, reason: `${fieldLabel} is required.` };
   }
 
   const meaningful = raw.match(/[\p{L}\p{M}\p{N}]/gu) || [];
@@ -235,133 +210,95 @@ export function validateMeaningfulAddress(addressStr = '', fieldLabel = 'Address
   return { isValid: true, reason: '' };
 }
 
+function buildInvalidValidation(detectedLanguage, reason) {
+  return {
+    isValid: false,
+    is_valid_complaint: false,
+    detectedLanguage,
+    detected_language: detectedLanguage,
+    rejectionReason: reason,
+    rejection_reason: reason,
+  };
+}
+
 export function validateComplaintInput(text) {
   const raw = String(text || '').trim();
   const detectedLanguage = detectComplaintLanguage(raw);
 
   if (!raw) {
-    return {
-      isValid: false,
-      is_valid_complaint: false,
+    return buildInvalidValidation(
       detectedLanguage,
-      detected_language: detectedLanguage,
-      rejectionReason: 'Complaint description is empty. Please describe the actual incident.',
-      rejection_reason: 'Complaint description is empty. Please describe the actual incident.',
-    };
+      'Complaint description is empty. Please describe the actual incident.'
+    );
   }
 
   const lettersAndMarks = raw.match(/[\p{L}\p{M}]/gu) || [];
   const meaningfulChars = raw.match(/[\p{L}\p{M}\p{N}]/gu) || [];
 
   if (lettersAndMarks.length < 8) {
-    const reason =
-      'Input contains mostly numbers, symbols, or emojis. Please write your complaint in words.';
-    return {
-      isValid: false,
-      is_valid_complaint: false,
+    return buildInvalidValidation(
       detectedLanguage,
-      detected_language: detectedLanguage,
-      rejectionReason: reason,
-      rejection_reason: reason,
-    };
+      'Input contains mostly numbers, symbols, or emojis. Please write your complaint in words.'
+    );
   }
 
   if (meaningfulChars.length < 15) {
-    const reason =
-      'Complaint description is too short (minimum 15 meaningful characters). Please clearly explain what happened.';
-    return {
-      isValid: false,
-      is_valid_complaint: false,
+    return buildInvalidValidation(
       detectedLanguage,
-      detected_language: detectedLanguage,
-      rejectionReason: reason,
-      rejection_reason: reason,
-    };
+      'Complaint description is too short (minimum 15 meaningful characters). Please clearly explain what happened.'
+    );
   }
 
   const words = tokenizeMultilingual(raw).filter((tok) => /\p{L}/u.test(tok));
   if (words.length < 3) {
-    const reason =
-      'Please write at least 3 meaningful words describing what happened, where, and when.';
-    return {
-      isValid: false,
-      is_valid_complaint: false,
+    return buildInvalidValidation(
       detectedLanguage,
-      detected_language: detectedLanguage,
-      rejectionReason: reason,
-      rejection_reason: reason,
-    };
+      'Please write at least 3 meaningful words describing what happened, where, and when.'
+    );
   }
 
   const compact = raw.toLowerCase().replace(/\s+/g, '');
   if (/(.)\1{4,}/u.test(compact)) {
-    const reason =
-      'Repeated character spam detected. Please enter a genuine incident description.';
-    return {
-      isValid: false,
-      is_valid_complaint: false,
+    return buildInvalidValidation(
       detectedLanguage,
-      detected_language: detectedLanguage,
-      rejectionReason: reason,
-      rejection_reason: reason,
-    };
+      'Repeated character spam detected. Please enter a genuine incident description.'
+    );
   }
 
   const uniqueLetters = new Set(
     (raw.match(/\p{L}/gu) || []).map((c) => c.toLowerCase())
   );
   if (uniqueLetters.size < 4) {
-    const reason = 'Input appears to be repetitive text rather than a real complaint.';
-    return {
-      isValid: false,
-      is_valid_complaint: false,
+    return buildInvalidValidation(
       detectedLanguage,
-      detected_language: detectedLanguage,
-      rejectionReason: reason,
-      rejection_reason: reason,
-    };
+      'Input appears to be repetitive text rather than a real complaint.'
+    );
   }
 
   const uniqueWords = new Set(words.map((w) => w.toLowerCase()));
   if (uniqueWords.size === 1 || (words.length >= 5 && uniqueWords.size <= 2)) {
-    const reason = 'Repeated word spam detected. Please describe the real incident clearly.';
-    return {
-      isValid: false,
-      is_valid_complaint: false,
+    return buildInvalidValidation(
       detectedLanguage,
-      detected_language: detectedLanguage,
-      rejectionReason: reason,
-      rejection_reason: reason,
-    };
+      'Repeated word spam detected. Please describe the real incident clearly.'
+    );
   }
 
   if (
     KEYBOARD_MASH_PATTERNS.some((pat) => compact.includes(pat)) ||
     hasGibberishLatinMash(words)
   ) {
-    const reason =
-      'Gibberish or random keyboard input detected. Please describe the actual incident in English, Hinglish, or an Indian language.';
-    return {
-      isValid: false,
-      is_valid_complaint: false,
+    return buildInvalidValidation(
       detectedLanguage,
-      detected_language: detectedLanguage,
-      rejectionReason: reason,
-      rejection_reason: reason,
-    };
+      'Gibberish or random keyboard input detected. Please describe the actual incident in English, Hinglish, or an Indian language.'
+    );
   }
 
   const normalized = raw.toLowerCase();
   if (EXPLICIT_FAKE_OR_TEST_PHRASES.some((phrase) => normalized.includes(phrase))) {
-    const reason = 'Test, prank, or joke entries cannot be submitted as an official FIR complaint.';
-    return {
-      isValid: false,
-      is_valid_complaint: false,
+    return buildInvalidValidation(
       detectedLanguage,
-      detected_language: detectedLanguage,
-      rejectionReason: reason,
-      rejection_reason: reason,
-    };
+      'Test, prank, or joke entries cannot be submitted as an official FIR complaint.'
+    );
   }
 
   if (!hasIncidentSignal(normalized)) {
@@ -372,16 +309,10 @@ export function validateComplaintInput(text) {
       detectedLanguage === 'English' ||
       detectedLanguage === 'Hinglish'
     ) {
-      const reason =
-        'No actionable incident, loss, threat, or dispute was detected. Please clearly describe what happened so an FIR draft can be generated.';
-      return {
-        isValid: false,
-        is_valid_complaint: false,
+      return buildInvalidValidation(
         detectedLanguage,
-        detected_language: detectedLanguage,
-        rejectionReason: reason,
-        rejection_reason: reason,
-      };
+        'No actionable incident, loss, threat, or dispute was detected. Please clearly describe what happened so an FIR draft can be generated.'
+      );
     }
   }
 
@@ -492,6 +423,7 @@ export function buildLocalDeepVerification({ formData = {}, summaryText = '', se
     legal_validity: legalValidity,
     severity,
     missing_details: missingDetails.slice(0, 4),
+    required_documents: getRequiredDocumentsForCategory(category),
     provider: 'NyayaAssist BNS 2023 Legal Verifier (Offline Engine)',
     offlineMode: true,
   };

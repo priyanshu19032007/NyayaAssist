@@ -1,9 +1,13 @@
 import json
+import logging
 import sqlite3
+import time
 from contextlib import closing
 from datetime import datetime, timezone
 
 from config import DATABASE_URL, SQLITE_DB_PATH
+
+logger = logging.getLogger("nyayaassist.db")
 
 try:
     import psycopg
@@ -279,7 +283,10 @@ def get_neon_connection():
         raise ValueError("DATABASE_URL is not configured")
     if psycopg is None:
         raise ImportError("psycopg is not installed")
-    return psycopg.connect(DATABASE_URL)
+    is_local = any(host in DATABASE_URL for host in ("localhost", "127.0.0.1", "::1"))
+    if not is_local and "sslmode=" not in DATABASE_URL:
+        return psycopg.connect(DATABASE_URL, sslmode="require", connect_timeout=8)
+    return psycopg.connect(DATABASE_URL, connect_timeout=8)
 
 
 def _get_sqlite_connection():
@@ -405,10 +412,20 @@ def create_complaints_table():
                         );
                         """
                     )
+                    cursor.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS rate_limits (
+                            bucket_key VARCHAR(160) PRIMARY KEY,
+                            hit_count INTEGER NOT NULL DEFAULT 1,
+                            reset_at DOUBLE PRECISION NOT NULL
+                        );
+                        """
+                    )
             _ACTIVE_BACKEND = "postgres"
             _seed_defaults_if_empty()
             return
-        except Exception:
+        except Exception as err:
+            logger.warning("PostgreSQL unavailable at init (%s); falling back to SQLite.", type(err).__name__)
             _ACTIVE_BACKEND = "sqlite"
 
     _ACTIVE_BACKEND = "sqlite"
@@ -476,8 +493,85 @@ def create_complaints_table():
             );
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS rate_limits (
+                bucket_key TEXT PRIMARY KEY,
+                hit_count INTEGER NOT NULL DEFAULT 1,
+                reset_at REAL NOT NULL
+            );
+            """
+        )
         conn.commit()
     _seed_defaults_if_empty()
+
+
+def check_rate_limit_bucket(bucket_key: str, max_requests: int, window_seconds: int) -> tuple[bool, int]:
+    now = time.time()
+    next_reset = now + window_seconds
+
+    if get_storage_backend() == "postgres":
+        try:
+            with get_neon_connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        INSERT INTO rate_limits (bucket_key, hit_count, reset_at)
+                        VALUES (%s, 1, %s)
+                        ON CONFLICT (bucket_key) DO UPDATE SET
+                            hit_count = CASE
+                                WHEN rate_limits.reset_at <= %s THEN 1
+                                ELSE rate_limits.hit_count + 1
+                            END,
+                            reset_at = CASE
+                                WHEN rate_limits.reset_at <= %s THEN %s
+                                ELSE rate_limits.reset_at
+                            END
+                        RETURNING hit_count, reset_at;
+                        """,
+                        (bucket_key, next_reset, now, now, next_reset),
+                    )
+                    row = cursor.fetchone()
+            if row:
+                count, reset_at = int(row[0]), float(row[1])
+                if count > max_requests:
+                    return False, max(1, int(reset_at - now) + 1)
+                return True, 0
+        except Exception:
+            pass
+
+    try:
+        with _get_sqlite_connection() as conn:
+            row = conn.execute(
+                "SELECT hit_count, reset_at FROM rate_limits WHERE bucket_key = ?;",
+                (bucket_key,),
+            ).fetchone()
+            if not row or float(row["reset_at"]) <= now:
+                conn.execute(
+                    """
+                    INSERT INTO rate_limits (bucket_key, hit_count, reset_at)
+                    VALUES (?, 1, ?)
+                    ON CONFLICT(bucket_key) DO UPDATE SET
+                        hit_count = 1,
+                        reset_at = excluded.reset_at;
+                    """,
+                    (bucket_key, next_reset),
+                )
+                conn.commit()
+                return True, 0
+
+            count = int(row["hit_count"]) + 1
+            reset_at = float(row["reset_at"])
+            conn.execute(
+                "UPDATE rate_limits SET hit_count = ? WHERE bucket_key = ?;",
+                (count, bucket_key),
+            )
+            conn.commit()
+            if count > max_requests:
+                return False, max(1, int(reset_at - now) + 1)
+            return True, 0
+    except Exception:
+        return True, 0
 
 
 def save_complaint(complaint_data):
@@ -564,9 +658,7 @@ def list_complaints(user_id=None):
         try:
             with get_neon_connection() as connection:
                 with connection.cursor() as cursor:
-                    cursor.execute(
-                        'SELECT complaint_data, status FROM complaints;'
-                    )
+                    cursor.execute('SELECT complaint_data, status FROM complaints;')
                     rows = cursor.fetchall()
             rows_data = [
                 _normalize_complaint_record(r[0], status_override=r[1]) for r in rows
@@ -640,13 +732,6 @@ def update_complaint_record(tracking_id, patch):
 
     save_complaint(merged)
     return merged
-
-
-def update_complaint_status(tracking_id, new_status, patch=None):
-    update_payload = dict(patch or {})
-    update_payload["status"] = new_status
-    updated = update_complaint_record(tracking_id, update_payload)
-    return updated is not None
 
 
 def delete_complaint_record(tracking_id):
@@ -888,34 +973,38 @@ def create_user_record(user_dict):
                         ),
                     )
             return payload
-        except Exception:
-            pass
+        except Exception as err:
+            if psycopg is not None and isinstance(err, psycopg.errors.UniqueViolation):
+                raise ValueError("Account already exists with these details.") from err
 
-    with _get_sqlite_connection() as conn:
-        conn.execute(
-            """
-            INSERT INTO users (
-                id, user_code, mobile, verified_name, verified_dob,
-                aadhaar_last4, aadhaar_hash, password_hash, role,
-                is_verified, email, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
-            """,
-            (
-                payload["id"],
-                payload["user_code"],
-                payload["mobile"],
-                payload["verified_name"],
-                payload["verified_dob"],
-                payload["aadhaar_last4"],
-                payload["aadhaar_hash"],
-                payload["password_hash"],
-                payload.get("role", "user"),
-                1 if payload.get("is_verified", True) else 0,
-                payload.get("email", ""),
-                created_at,
-            ),
-        )
-        conn.commit()
+    try:
+        with _get_sqlite_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO users (
+                    id, user_code, mobile, verified_name, verified_dob,
+                    aadhaar_last4, aadhaar_hash, password_hash, role,
+                    is_verified, email, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                """,
+                (
+                    payload["id"],
+                    payload["user_code"],
+                    payload["mobile"],
+                    payload["verified_name"],
+                    payload["verified_dob"],
+                    payload["aadhaar_last4"],
+                    payload["aadhaar_hash"],
+                    payload["password_hash"],
+                    payload.get("role", "user"),
+                    1 if payload.get("is_verified", True) else 0,
+                    payload.get("email", ""),
+                    created_at,
+                ),
+            )
+            conn.commit()
+    except sqlite3.IntegrityError as err:
+        raise ValueError("Account already exists with these details.") from err
     return payload
 
 

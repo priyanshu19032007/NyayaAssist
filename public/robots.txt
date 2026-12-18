@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nyaya-assist-one.vercel.app/sitemap.xml

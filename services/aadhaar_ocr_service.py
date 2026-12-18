@@ -22,10 +22,9 @@ except ImportError:
     np = None
 
 try:
-    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+    from PIL import Image, ImageFilter, ImageOps
 except ImportError:
     Image = None
-    ImageEnhance = None
     ImageFilter = None
     ImageOps = None
 
@@ -104,11 +103,11 @@ _EASY_READER = None
 
 
 class OcrUnavailableError(RuntimeError):
-    """Raised when neither AWS Textract nor a local OCR engine is available."""
+    pass
 
 
 class AadhaarValidationError(ValueError):
-    """Raised when Aadhaar OCR / validation fails with a citizen-actionable reason."""
+    pass
 
 
 def verhoeff_validate(num_str: str) -> bool:
@@ -122,7 +121,6 @@ def verhoeff_validate(num_str: str) -> bool:
 
 
 def _build_demo_aadhaar_number() -> str:
-    """Return a non-real 12-digit test number (0000-prefixed) passing Verhoeff validation."""
     prefix11 = "00001234567"
     c = 0
     for idx, ch in enumerate(reversed(prefix11)):
@@ -200,7 +198,6 @@ def _run_ocr_on_file(file_path: Path, raw_bytes: bytes, filename: str, content_t
             "Uploaded PDF has no readable text. Please upload a clear JPG/PNG/WEBP photo of your Aadhaar front side."
         )
 
-    # 1. AWS Textract when explicit AWS creds are valid
     if has_aws_credentials() and boto3 is not None:
         try:
             client = boto3.client("textract", region_name=AWS_REGION)
@@ -223,7 +220,6 @@ def _run_ocr_on_file(file_path: Path, raw_bytes: bytes, filename: str, content_t
     engine_attempted = False
     collected_texts = []
 
-    # 2a. Local RapidOCR
     if RapidOCR is not None and np is not None:
         global _RAPID_READER
         try:
@@ -240,7 +236,6 @@ def _run_ocr_on_file(file_path: Path, raw_bytes: bytes, filename: str, content_t
         except Exception:
             pass
 
-    # 2b. Local EasyOCR
     if easyocr is not None and np is not None:
         global _EASY_READER
         try:
@@ -254,7 +249,6 @@ def _run_ocr_on_file(file_path: Path, raw_bytes: bytes, filename: str, content_t
         except Exception:
             pass
 
-    # 2c. Local Tesseract OCR
     tesseract_cmd = _find_tesseract_cmd()
     if pytesseract is not None and tesseract_cmd:
         engine_attempted = True
@@ -307,7 +301,6 @@ def _parse_user_dob(dob_str: str) -> date:
 
 
 def _extract_aadhaar_dob(ocr_text: str):
-    # Prioritize lines containing DOB markers
     lines = [line.strip() for line in str(ocr_text or "").splitlines() if line.strip()]
     prioritized = sorted(
         lines,
@@ -328,7 +321,6 @@ def _extract_aadhaar_dob(ocr_text: str):
                 except ValueError:
                     continue
 
-    # Fallback YOB-only Aadhaar format
     yob_match = re.search(
         r"(?:year\s*of\s*birth|yob|जन्म\s*वर्ष)[:\s\-]*([0-9OoIlSs]{4})\b",
         ocr_text,
@@ -382,7 +374,6 @@ def _match_name_smart(entered_name: str, ocr_text: str) -> tuple[bool, float]:
         if ratio > best_ratio:
             best_ratio = ratio
 
-    # Sliding window over OCR word tokens
     win = len(target_tokens)
     for i in range(max(1, len(full_tokens) - win + 1)):
         slice_str = " ".join(full_tokens[i : i + win])
@@ -393,7 +384,6 @@ def _match_name_smart(entered_name: str, ocr_text: str) -> tuple[bool, float]:
     if best_ratio >= 0.80:
         return True, best_ratio
 
-    # Token subset fuzzy match (>= 0.82 per token)
     if full_tokens:
         token_scores = []
         for utok in target_tokens:
@@ -468,7 +458,7 @@ def verify_aadhaar_upload(
         ocr_dob, ocr_yob = _extract_aadhaar_dob(ocr_text)
         if ocr_dob is None and ocr_yob is None:
             raise AadhaarValidationError(
-                "DOB clearly read nahi hua — bright light mein flat photo upload karein."
+                "DOB could not be read clearly. Please upload a flat, bright photo of your Aadhaar card."
             )
 
         if ocr_dob is not None:

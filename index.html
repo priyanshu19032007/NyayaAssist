@@ -11,29 +11,18 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      id="inter-font-css"
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
     />
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('nyaya_theme');
-          var prefersDark =
-            window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (saved === 'dark' || (!saved && prefersDark)) {
-            document.documentElement.classList.add('dark');
-          }
-          var savedLang = localStorage.getItem('nyaya_lang');
-          if (savedLang) {
-            document.documentElement.lang = savedLang;
-            if (savedLang === 'ur' || savedLang === 'ks' || savedLang === 'sd') {
-              document.documentElement.dir = 'rtl';
-            }
-          }
-        } catch (e) {}
-      })();
-    </script>
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      />
+    </noscript>
+    <script src="/init-prefs.js"></script>
   </head>
   <body class="bg-[#F8FAFC] text-[#0F172A] dark:bg-black dark:text-[#F1F5F9] antialiased selection:bg-blue-600 selection:text-white transition-colors duration-300">
     <div id="root"></div>

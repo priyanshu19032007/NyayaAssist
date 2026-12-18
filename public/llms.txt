@@ -1,0 +1,17 @@
+# NyayaAssist
+
+> Smart FIR & Legal Helper for Indian citizens under the Bharatiya Nyaya Sanhita (BNS), 2023 and Bharatiya Nagarik Suraksha Sanhita (BNSS), 2023 across 22 official Indian languages and English.
+
+## Key Features
+
+- **Multilingual Citizen Interface**: Full-app translation across English and all 22 8th-Schedule Indian languages with automatic RTL layout support for Urdu, Kashmiri, and Sindhi.
+- **Real-Time BNS 2023 Legal Mapping**: Matches citizen incident narratives against major BNS 2023 offences, erstwhile IPC equivalents, cognizable (Direct FIR) status, and category-specific required document checklists.
+- **Voice Input & Evidence Processing**: Browser voice dictation and recording paired with bill/screenshot/PDF evidence attachment support.
+- **2-Round Clarifying Questions**: Concise AI follow-ups for missing time, suspect, or evidence details with a non-blocking Skip option.
+- **Official A4 FIR Application**: Generates a ready-to-print Section 173 BNSS police application with audio readout, WhatsApp sharing, live complaint status tracking, and BNSS 2023 citizen rights.
+
+## Links
+
+- [NyayaAssist Live Web App](https://nyaya-assist-one.vercel.app/)
+- [NyayaAssist GitHub Repository](https://github.com/priyanshu19032007/NyayaAssist)
+- [AWS PartyRock BNS Legal Section Verifier](https://partyrock.aws/u/priyanshu19032007/rQdj8EA0G-tY/NyayaAssist%3A-BNS-Legal-Section-Verifier)

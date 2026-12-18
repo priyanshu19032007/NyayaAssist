@@ -23,6 +23,15 @@ except ImportError:
     sr = None
 
 _LOCAL_JOBS = {}
+_MAX_LOCAL_JOBS = 200
+
+
+def _store_local_job(job_name: str, payload: dict):
+    if len(_LOCAL_JOBS) >= _MAX_LOCAL_JOBS:
+        oldest_key = next(iter(_LOCAL_JOBS), None)
+        if oldest_key:
+            _LOCAL_JOBS.pop(oldest_key, None)
+    _LOCAL_JOBS[job_name] = payload
 
 
 def get_transcribe_client():
@@ -31,7 +40,7 @@ def get_transcribe_client():
     return boto3.client("transcribe", region_name=AWS_REGION)
 
 
-def transcribe_audio_bytes(audio_bytes, language="hi-IN", media_format="webm"):
+def transcribe_audio_bytes(audio_bytes, language="hi-IN", media_format="webm", user_id=None):
     job_name = f"NyayaAssist-{uuid.uuid4()}"
     if not audio_bytes:
         return {"jobName": job_name, "status": "COMPLETED", "transcript": ""}
@@ -49,7 +58,7 @@ def transcribe_audio_bytes(audio_bytes, language="hi-IN", media_format="webm"):
             if resp.status_code == 200:
                 transcript = (resp.json().get("text") or "").strip()
                 result = {"jobName": job_name, "status": "COMPLETED", "transcript": transcript}
-                _LOCAL_JOBS[job_name] = result
+                _store_local_job(job_name, {**result, "user_id": user_id})
                 return result
         except Exception:
             pass
@@ -77,7 +86,7 @@ def transcribe_audio_bytes(audio_bytes, language="hi-IN", media_format="webm"):
                     audio_data = recognizer.record(source)
                 transcript = recognizer.recognize_google(audio_data, language=language or "en-IN")
                 result = {"jobName": job_name, "status": "COMPLETED", "transcript": transcript}
-                _LOCAL_JOBS[job_name] = result
+                _store_local_job(job_name, {**result, "user_id": user_id})
                 return result
             except Exception:
                 pass
@@ -88,11 +97,11 @@ def transcribe_audio_bytes(audio_bytes, language="hi-IN", media_format="webm"):
         "transcript": "",
         "message": "Audio saved locally. Browser live speech transcript can be edited directly.",
     }
-    _LOCAL_JOBS[job_name] = result
+    _store_local_job(job_name, {**result, "user_id": user_id})
     return result
 
 
-def start_transcription(audio_s3_uri, language="hi-IN", media_format="mp3"):
+def start_transcription(audio_s3_uri, language="hi-IN", media_format="mp3", user_id=None):
     if has_aws_credentials() and boto3 is not None and str(audio_s3_uri).startswith("s3://"):
         try:
             client = get_transcribe_client()
@@ -122,7 +131,12 @@ def start_transcription(audio_s3_uri, language="hi-IN", media_format="mp3"):
     try:
         local_path, _ = get_local_file_path(key_candidate)
         if local_path.is_file():
-            return transcribe_audio_bytes(local_path.read_bytes(), language=language, media_format=media_format)
+            return transcribe_audio_bytes(
+                local_path.read_bytes(),
+                language=language,
+                media_format=media_format,
+                user_id=user_id,
+            )
     except Exception:
         pass
 
@@ -133,13 +147,17 @@ def start_transcription(audio_s3_uri, language="hi-IN", media_format="mp3"):
         "transcript": "",
         "message": "Audio saved locally.",
     }
-    _LOCAL_JOBS[job_name] = fallback
+    _store_local_job(job_name, {**fallback, "user_id": user_id})
     return fallback
 
 
-def get_transcription(job_name):
+def get_transcription(job_name, requester_id=None, is_admin=False):
     if job_name in _LOCAL_JOBS:
-        return _LOCAL_JOBS[job_name]
+        entry = _LOCAL_JOBS[job_name]
+        owner = entry.get("user_id")
+        if owner and not is_admin and owner != requester_id:
+            raise PermissionError("Access denied to this transcription job.")
+        return {k: v for k, v in entry.items() if k != "user_id"}
 
     if has_aws_credentials() and boto3 is not None:
         try:
@@ -150,6 +168,8 @@ def get_transcription(job_name):
 
             if status == "COMPLETED":
                 transcript_url = job["Transcript"]["TranscriptFileUri"]
+                if not str(transcript_url).startswith("https://"):
+                    return {"status": "FAILED", "error": "Invalid transcript URI."}
                 with urlopen(transcript_url, timeout=20) as resp:
                     transcript_data = json.loads(resp.read().decode("utf-8"))
                 transcript_text = transcript_data["results"]["transcripts"][0]["transcript"]

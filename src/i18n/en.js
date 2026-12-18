@@ -1,9 +1,4 @@
-/**
- * Master English dictionary for NyayaAssist | Smart FIR & Legal Helper.
- * All 22 8th-Schedule Indian languages translate dynamically from these keys.
- */
 const en = {
-  // Brand & Navbar
   brandName: 'NyayaAssist',
   brandTagline: 'Smart FIR & Legal Helper',
   navFileFir: 'File FIR',
@@ -54,6 +49,7 @@ const en = {
   authFillAllFieldsError: 'Please fill Full Name, Date of Birth, and Mobile Number.',
   authOtpRequiredError: 'Please verify your mobile number with OTP first.',
   authAadhaarRequiredError: 'Please upload a clear front photo/PDF of your Aadhaar card.',
+  authAadhaarFileError: 'Upload only JPG, PNG, WEBP, or PDF files up to 5 MB.',
   authAadhaarUploadLabel: 'Aadhaar Card Front Photo / PDF',
   authAadhaarDropHint: 'Click to upload clear Aadhaar front side',
   authAadhaarPrivacyNote: 'Privacy: Raw photo is deleted immediately after verification. Only masked last 4 digits and hash are stored.',
@@ -68,13 +64,10 @@ const en = {
   authYobOnlyNotice: 'Note: Legacy Year-of-Birth-only Aadhaar format matched cleanly.',
   authContinuePortalBtn: 'Continue to Citizen Portal',
   authAccessDeniedError: 'Access denied: you do not have permission to view another citizen complaint.',
-  topBarHomeLabel: 'Select Incident',
-  topBarAuthLabel: 'Sign In',
   awsPowered: 'AWS Powered',
   guideBtn: 'Guide',
   themeToggleLight: 'Switch to Light Mode',
   themeToggleDark: 'Switch to Dark Mode',
-  langPickerLabel: 'Language',
   langPickerTitle: 'Choose Your Language',
   langPickerSubtitle: 'English + 22 Official Indian Languages',
   langSearchPlaceholder: 'Search language (e.g. Hindi, தமிழ், বাংলা)...',
@@ -82,7 +75,6 @@ const en = {
   langRtlBadge: 'RTL',
   translatingBanner: 'Translating interface into {language}...',
 
-  // Step Progress (4 Steps)
   stepProgressAria: 'FIR Filing Progress',
   step1Short: 'Incident Type',
   step1Title: '1. Incident Type',
@@ -94,7 +86,6 @@ const en = {
   step4Title: '4. AWS Verify & Rights',
   stepCounterLabel: 'Step {current} of {total}',
 
-  // Step 1: HomePage Hero & 6 Visual Categories
   heroBadge: 'BNS & BNSS 2023 Citizen Portal',
   homeHeroTitle: 'Draft Your Official FIR in 2 Minutes',
   homeHeroSubtitle:
@@ -130,19 +121,10 @@ const en = {
     'Property damage, neighbour dispute, public nuisance, or any other police complaint.',
   homeAlreadyTracking: 'Already have a Tracking ID? Track Complaint Status',
 
-  // Step 2: DetailsPage Form, Demo Samples, Voice, Upload & Live BNS
   step2Heading: 'Describe What Happened',
   step2Subheading:
     'Fill in what you know. You can also speak in your language or attach photos below.',
-  selectedCategoryLabel: 'Category',
-  changeCategoryBtn: 'Change Category',
   changeCategoryShortBtn: 'Change',
-  trySampleLabel: 'Try Sample:',
-  demoSamplesLabel: 'Quick Demo Samples:',
-  demoUpiFraud: 'UPI Fraud',
-  demoBikeTheft: 'Bike Theft',
-  demoThreatTrespass: 'Threat',
-  toastDemoLoaded: 'Demo sample loaded. Review or edit any detail below.',
 
   step2SectionYourDetails: '1. YOUR DETAILS',
   step2SectionIncidentDetails: '2. INCIDENT DETAILS',
@@ -173,29 +155,25 @@ const en = {
     'Describe clearly what happened, step by step: what was stolen, damaged, or threatened, and what you observed...',
   narrativeHint:
     'Speak or write naturally in English, Hindi, Hinglish, or any regional language.',
-  requiredMark: 'Required',
 
-  // Voice Input
   voiceSectionTitle: 'Voice Complaint Recorder',
   voiceStartBtn: 'Record & Speak',
   voiceStopBtn: 'Stop Recording',
   voiceListeningText: 'Recording & listening in {language}...',
   voiceRecordingTimer: 'Recording {time}',
   voiceRecordedReady: 'Audio recorded & attached for AWS Transcribe',
-  voiceLiveTranscriptTag: 'Live speech-to-text active',
   voiceUnsupported:
     'Live browser voice typing is unavailable here, but audio recording or typing works normally.',
   voiceClearAudioBtn: 'Remove Audio',
 
-  // Evidence Upload
   uploadSectionTitle: 'Bills, Screenshots & Evidence Upload',
   uploadDropHint: 'Click or drag & drop photos, UPI screenshots, bills, or PDFs',
-  uploadTypesHint: 'Supports images (JPG, PNG) & PDF files (max 5 files)',
+  uploadTypesHint: 'Supports JPG, PNG, WEBP & PDF files (max 5 files, 10 MB each)',
+  uploadInvalidFile: 'Skipped unsupported or oversized file. Use JPG, PNG, WEBP, or PDF up to 10 MB.',
   uploadRemoveBtn: 'Remove',
-  uploadMaxReached: 'Maximum 5 evidence files allowed.',
   uploadPdfBadge: 'PDF Document',
+  docsChecklistTitle: 'Documents to Keep Ready',
 
-  // Applicable Legal Sections (BNS 2023)
   bnsDetectorTitle: 'Applicable Legal Sections (BNS 2023)',
   bnsDetectorSubtitle:
     'Matched automatically as you write or speak. Tap × to remove or add another section below.',
@@ -212,7 +190,6 @@ const en = {
   bnsSearchPlaceholder: 'Search BNS section, IPC number, or offence...',
   bnsAllAdded: 'All listed BNS sections are already included.',
 
-  // Step 2 Actions & Max-2-Round AI Follow-Ups
   backBtn: 'Back',
   nextBtn: 'Next',
   analyzeAndContinueBtn: 'Analyze & Continue',
@@ -228,7 +205,6 @@ const en = {
   followUpEditFormBtn: 'Edit Form Details',
   followUpCheckingNext: 'Processing answers...',
 
-  // Step 3: DraftPage Official A4 FIR, Audio & Finalize
   step3Heading: 'Official Police Station FIR Application',
   step3Subheading:
     'Review, listen, edit, print as A4 PDF, or confirm & finalize to get your Tracking ID.',
@@ -240,7 +216,6 @@ const en = {
   draftConfirmBtn: 'Confirm & Finalize FIR',
   draftConfirmingBtn: 'Finalizing...',
 
-  // Audio Playback Bar
   audioBarTitle: 'Listen to Your FIR Application',
   audioPollyLabel: 'Amazon Polly Voice',
   audioBrowserLabel: 'Browser Speech Readout',
@@ -248,10 +223,8 @@ const en = {
   audioPauseBtn: 'Pause',
   audioResumeBtn: 'Resume',
   audioStopBtn: 'Stop',
-  audioSpeedLabel: 'Speed',
   audioUnsupported: 'Voice readout is not supported in this browser.',
 
-  // Official A4 Police Station Application Paper
   firPaperBadge: 'CITIZEN FIR APPLICATION • BNSS SEC. 173',
   firToLine: 'To,',
   firShoLine: 'The Officer-in-Charge / Station House Officer (SHO),',
@@ -297,7 +270,6 @@ const en = {
     'Editing full FIR application directly. Changes apply to Copy, Print PDF, .txt Download, and Submission.',
   firResetEditBtn: 'Reset to Auto-Draft',
 
-  // Finalized Tracking Card
   finalizeCardBadge: 'FIR Submitted • Verified & Logged',
   draftAlreadySubmittedBtn: 'FIR Submitted',
   submitFirBtn: 'Submit FIR / Complaint',
@@ -320,9 +292,7 @@ const en = {
   currentStatusLabel: 'Status',
   trackLiveStatusBtn: 'Track Live Status',
   nextVerifyAwsBtn: 'Next: Verify with AWS PartyRock',
-  fileAnotherBtn: 'File Another Complaint',
 
-  // Step 4: AWS PartyRock Verification, Architecture, BNSS Rights & Helplines
   step4Heading: 'Verify Legal Accuracy & Know Your Citizen Rights',
   step4Subheading:
     'Double-check your BNS sections with AWS PartyRock and keep essential BNSS 2023 legal rights and helplines handy.',
@@ -390,7 +360,6 @@ const en = {
   backToFirDraftBtn: 'Back to FIR Draft',
   startNewComplaintBtn: 'Start New Complaint',
 
-  // Track Status Page
   trackPageTitle: 'Live Complaint Status Tracker',
   trackPageSubtitle:
     'Enter your Tracking ID (e.g. CMP-2026-00123) to check police station verification and investigation status.',
@@ -418,7 +387,6 @@ const en = {
   trackNotFoundFriendly:
     'Tracking ID not found. Please check the format (e.g. CMP-2026-00123) and try again.',
   trackFileNewCta: 'File a New Complaint',
-  trackOfflineNote: 'Showing saved local / demo status record',
   trackStatusSubmitted: 'Submitted',
   trackStatusVerified: 'Verified by Thane',
   trackStatusInvestigating: 'Under Investigation',
@@ -426,7 +394,6 @@ const en = {
   toastDismissLabel: 'Dismiss notification',
   primaryNavLabel: 'Primary navigation',
 
-  // Tutorial Tour (4 Steps)
   tourStepCounter: 'Guide {current} of {total}',
   tourPrevBtn: 'Previous',
   tourNextBtn: 'Next',
@@ -445,7 +412,6 @@ const en = {
   tourStep4Desc:
     'At the end, cross-check your FIR with AWS PartyRock, review your BNSS Zero-FIR rights, and access 24x7 emergency helplines.',
 
-  // Toast & Status Notices
   toastLanguageChanged: 'Language switched to {language}',
   toastLanguageFallback: 'Using offline English fallback for untranslated labels.',
   toastThemeChangedLight: 'Switched to Light Mode',
@@ -456,7 +422,6 @@ const en = {
     'Please enter a genuine incident description rather than test text, symbols, or gibberish.',
   validationBannerTitle: 'Valid Incident Description Required',
   narrativeLanguageDetected: 'Detected script/language: {language}',
-  toastCategoryRequired: 'Please select an incident category first.',
   toastFollowUpSkipped: 'Skipped clarification. Opening your FIR draft.',
   toastFirSubmitted: 'FIR Complaint Finalized! Tracking ID: {id}',
   toastVoiceStarted: 'Listening... speak naturally in your selected language.',

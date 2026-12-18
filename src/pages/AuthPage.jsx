@@ -23,6 +23,24 @@ import {
   verifySignupOtp,
 } from '../services/authService';
 
+const ALLOWED_AADHAAR_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+]);
+const ALLOWED_AADHAAR_EXT_RE = /\.(jpe?g|png|webp|pdf)$/i;
+const MAX_AADHAAR_BYTES = 5 * 1024 * 1024;
+
+function isValidAadhaarFile(file) {
+  if (!file) return false;
+  if (file.size <= 0 || file.size > MAX_AADHAAR_BYTES) return false;
+  const typeOk = !file.type || ALLOWED_AADHAAR_TYPES.has(file.type.toLowerCase());
+  const extOk = ALLOWED_AADHAAR_EXT_RE.test(file.name || '');
+  return typeOk && extOk;
+}
+
 export default function AuthPage({
   mode = 'login',
   onModeChange,
@@ -31,7 +49,6 @@ export default function AuthPage({
   const { t } = useLanguage();
   const { showToast } = useToast();
 
-  // Unified Login State
   const [loginId, setLoginId] = useState('');
   const [dobPassword, setDobPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -39,7 +56,6 @@ export default function AuthPage({
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState('');
 
-  // First-Time Registration State (4 inputs only — NO password input)
   const [fullName, setFullName] = useState('');
   const [dob, setDob] = useState('');
   const [mobile, setMobile] = useState('');
@@ -131,6 +147,20 @@ export default function AuthPage({
     }
   };
 
+  const handleAadhaarSelect = (file) => {
+    setRegisterError('');
+    if (!file) {
+      setAadhaarFile(null);
+      return;
+    }
+    if (!isValidAadhaarFile(file)) {
+      setAadhaarFile(null);
+      setRegisterError(t('authAadhaarFileError'));
+      return;
+    }
+    setAadhaarFile(file);
+  };
+
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setRegisterError('');
@@ -143,7 +173,7 @@ export default function AuthPage({
       setRegisterError(t('authOtpRequiredError'));
       return;
     }
-    if (!aadhaarFile) {
+    if (!aadhaarFile || !isValidAadhaarFile(aadhaarFile)) {
       setRegisterError(t('authAadhaarRequiredError'));
       return;
     }
@@ -169,10 +199,10 @@ export default function AuthPage({
   if (registeredSuccess?.user) {
     const u = registeredSuccess.user;
     return (
-      <div className="max-w-xl mx-auto py-4 sm:py-8 animate-step-in">
-        <section className="rounded-3xl border border-emerald-200 dark:border-emerald-900/70 bg-white dark:bg-neutral-950 p-6 sm:p-8 shadow-sm space-y-5">
+      <div className="max-w-xl mx-auto py-3 sm:py-8 animate-step-in">
+        <section className="rounded-2xl sm:rounded-3xl border border-emerald-200 dark:border-emerald-900/70 bg-white dark:bg-neutral-950 p-4 sm:p-8 shadow-sm space-y-4 sm:space-y-5">
           <div className="flex items-start gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#059669] dark:bg-[#34D399] text-white dark:text-black">
+            <span className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-[#059669] dark:bg-[#34D399] text-white dark:text-black">
               <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             </span>
             <div>
@@ -188,7 +218,7 @@ export default function AuthPage({
             </div>
           </div>
 
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-slate-200 dark:border-neutral-800 bg-slate-50/80 dark:bg-black p-4 text-xs sm:text-sm">
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-slate-200 dark:border-neutral-800 bg-slate-50/80 dark:bg-black p-3.5 sm:p-4 text-xs sm:text-sm">
             <div>
               <dt className="text-xs font-semibold text-slate-500 dark:text-neutral-400">
                 {t('authLoginIdLabel')}
@@ -243,8 +273,8 @@ export default function AuthPage({
   }
 
   return (
-    <div className="max-w-xl mx-auto py-2 sm:py-6 animate-step-in">
-      <section className="rounded-3xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 sm:p-8 shadow-sm space-y-6 transition-colors duration-300">
+    <div className="max-w-xl mx-auto py-1.5 sm:py-6 animate-step-in">
+      <section className="rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4 sm:p-8 shadow-sm space-y-4 sm:space-y-6 transition-colors duration-300">
         <div className="text-center space-y-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-900/70 px-3 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-300">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -258,7 +288,6 @@ export default function AuthPage({
           </p>
         </div>
 
-        {/* Mode Switcher: Login vs New User 1-Time Verification (No Admin Mention) */}
         <div className="grid grid-cols-2 rounded-xl bg-slate-100 dark:bg-black border border-slate-200/80 dark:border-neutral-800 p-1 gap-1">
           <button
             type="button"
@@ -313,6 +342,7 @@ export default function AuthPage({
                 />
                 <input
                   type="text"
+                  maxLength={64}
                   value={loginId}
                   onChange={(e) => setLoginId(e.target.value)}
                   placeholder={t('authLoginIdPlaceholder')}
@@ -333,6 +363,7 @@ export default function AuthPage({
                 />
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  maxLength={128}
                   value={dobPassword}
                   onChange={(e) => setDobPassword(e.target.value)}
                   placeholder={t('authPasswordDobPlaceholder')}
@@ -403,13 +434,13 @@ export default function AuthPage({
               </div>
             )}
 
-            {/* 1. Full Name */}
             <label className="block">
               <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 {t('reporterNameLabel')} ({t('authAsPerAadhaar')}) *
               </span>
               <input
                 type="text"
+                maxLength={120}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder={t('reporterNamePlaceholder')}
@@ -417,7 +448,6 @@ export default function AuthPage({
               />
             </label>
 
-            {/* 2. Date of Birth (becomes Password automatically; 14+ age gate) */}
             <label className="block">
               <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 {t('authDobFieldLabel')} *
@@ -433,7 +463,6 @@ export default function AuthPage({
               </span>
             </label>
 
-            {/* 3. Mobile Number + Step A OTP Verification */}
             <div className="space-y-2.5">
               <label className="block">
                 <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -519,16 +548,15 @@ export default function AuthPage({
               )}
             </div>
 
-            {/* 4. Aadhaar Card Front Image */}
             <div className="space-y-1.5">
               <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t('authAadhaarUploadLabel')} *
               </span>
-              <label className="cursor-pointer block rounded-xl border-2 border-dashed border-slate-300 dark:border-neutral-800 hover:border-[#1D4ED8] dark:hover:border-blue-500 bg-slate-50/70 dark:bg-black p-4 text-center transition-colors">
+              <label className="cursor-pointer block rounded-xl border-2 border-dashed border-slate-300 dark:border-neutral-800 hover:border-[#1D4ED8] dark:hover:border-blue-500 bg-slate-50/70 dark:bg-black p-3.5 sm:p-4 text-center transition-colors">
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,.pdf"
-                  onChange={(e) => setAadhaarFile(e.target.files?.[0] || null)}
+                  onChange={(e) => handleAadhaarSelect(e.target.files?.[0] || null)}
                   className="sr-only"
                 />
                 {aadhaarFile ? (
@@ -543,7 +571,7 @@ export default function AuthPage({
                       {t('authAadhaarDropHint')}
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                      JPG, PNG, WEBP, PDF
+                      JPG, PNG, WEBP, PDF (max 5 MB)
                     </p>
                   </div>
                 )}

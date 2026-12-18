@@ -8,52 +8,10 @@ import {
   validateComplaintInput,
   validateMeaningfulAddress,
 } from '../utils/complaintValidation.js';
-import { getAuthHeaders } from './authService.js';
+import { API_BASE, getAuthHeaders } from './authService.js';
 
-export const API_BASE =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-  'http://localhost:8000';
 const REQUEST_TIMEOUT_MS = 5000;
 const TRACKED_STORAGE_KEY = 'nyaya_tracked_complaints';
-
-const DEMO_RECORDS = {
-  'CMP-2026-00123': {
-    found: true,
-    trackingId: 'CMP-2026-00123',
-    status: 'Under Investigation',
-    currentStageIndex: 2, // 0: Submitted, 1: Verified by Thane, 2: Under Investigation
-    complainantName: 'Anita Deshmukh',
-    category: 'theft',
-    policeStation: 'Connaught Place Police Station, New Delhi',
-    officerNote:
-      'Zero-FIR verified by Thane SHO. Investigating Officer SI R. K. Verma assigned and reviewing Metro Gate CCTV footage.',
-    lastUpdated: '2026-12-16T14:20:00.000Z',
-    submittedAt: '2026-12-16T09:15:00.000Z',
-    bnsSections: ['304', '303(2)'],
-    narrativeSummary:
-      'Two unidentified riders snatched a mobile phone near Rajiv Chowk Metro Gate No. 4 around 7:45 PM.',
-    steps: [
-      {
-        key: 'submitted',
-        label: 'Submitted',
-        timestamp: '16 Dec 2026, 02:45 PM IST',
-        completed: true,
-      },
-      {
-        key: 'verified',
-        label: 'Verified by Thane',
-        timestamp: '16 Dec 2026, 05:10 PM IST',
-        completed: true,
-      },
-      {
-        key: 'investigation',
-        label: 'Under Investigation',
-        timestamp: '16 Dec 2026, 07:50 PM IST',
-        completed: true,
-      },
-    ],
-  },
-};
 
 async function fetchWithTimeout(url, options = {}) {
   const controller = new AbortController();
@@ -118,7 +76,7 @@ function saveStoredComplaint(record) {
     existing[record.trackingId] = record;
     localStorage.setItem(TRACKED_STORAGE_KEY, JSON.stringify(existing));
   } catch {
-    // Ignore storage failures cleanly
+    return;
   }
 }
 
@@ -286,12 +244,13 @@ function appendOfflineTriageComplaint(record, formData, selectedSections, narrat
 
     writeTriageComplaints([triageEntry, ...existing]);
   } catch {
-    // Ignore storage errors cleanly
+    return;
   }
 }
 
 function syncMediaUploadsInBackground(audioBlob, evidenceFiles, lang) {
   if (typeof FormData === 'undefined') return;
+  const authHeaders = getAuthHeaders();
   try {
     if (audioBlob) {
       const audioForm = new FormData();
@@ -299,6 +258,7 @@ function syncMediaUploadsInBackground(audioBlob, evidenceFiles, lang) {
       audioForm.append('language', lang || 'hi-IN');
       fetch(`${API_BASE}/api/complaints/transcribe`, {
         method: 'POST',
+        headers: authHeaders,
         body: audioForm,
       }).catch(() => {});
     }
@@ -309,19 +269,16 @@ function syncMediaUploadsInBackground(audioBlob, evidenceFiles, lang) {
         fileForm.append('file', item.file, item.name || 'evidence');
         fetch(`${API_BASE}/api/complaints/extract`, {
           method: 'POST',
+          headers: authHeaders,
           body: fileForm,
         }).catch(() => {});
       }
     });
   } catch {
-    // Ignore background upload errors cleanly
+    return;
   }
 }
 
-/**
- * Step 2 -> Analyze complaint narrative, audio, and attachments.
- * Falls back silently to local BNS analysis + contextual follow-ups when offline.
- */
 export async function analyzeComplaint({
   formData,
   audioBlob = null,
@@ -378,9 +335,6 @@ export async function analyzeComplaint({
   }
 }
 
-/**
- * Follow-up clarification submission (supports max 2 rounds; always advances on Skip or round 2).
- */
 export async function submitFollowUp({
   sessionId,
   answers = {},
@@ -450,10 +404,6 @@ export async function submitFollowUp({
   }
 }
 
-/**
- * Step 3 -> Finalize complaint and generate official Tracking ID.
- * Saves offline submissions in localStorage so Track Status immediately works.
- */
 export async function verifyComplaintSummary({
   formData,
   summaryText = '',
@@ -598,7 +548,7 @@ export async function finalizeComplaint({
       found: true,
       trackingId,
       status: 'Submitted',
-      currentStageIndex: 0, // Stage 0: Submitted (next: Verified by Thane)
+      currentStageIndex: 0,
       complainantName: formData?.reporterName || 'Citizen Complainant',
       category: formData?.category || 'other',
       policeStation:
@@ -652,10 +602,6 @@ export async function finalizeComplaint({
   }
 }
 
-/**
- * Track complaint status by Tracking ID.
- * Recognizes localStorage submissions + built-in demo ID CMP-2026-00123.
- */
 export async function fetchMyComplaints() {
   try {
     const data = await fetchWithTimeout(`${API_BASE}/api/complaints`, {
@@ -720,20 +666,4 @@ export async function trackComplaint(trackingId) {
       offlineMode: true,
     };
   }
-}
-
-/**
- * Helper to list locally saved tracking IDs for quick one-click lookup in Track Status view.
- */
-export function getRecentTrackedIds() {
-  const stored = readStoredComplaints();
-  const list = Object.values(stored)
-    .sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0))
-    .slice(0, 5)
-    .map((item) => ({
-      trackingId: item.trackingId,
-      status: item.status,
-      submittedAt: item.submittedAt,
-    }));
-  return list;
 }

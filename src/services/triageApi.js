@@ -2,11 +2,8 @@ import {
   readTriageComplaints,
   writeTriageComplaints,
 } from '../data/mockComplaints.js';
-import { getAuthHeaders } from './authService.js';
+import { API_BASE, getAuthHeaders } from './authService.js';
 
-const API_BASE =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-  'http://localhost:8000';
 const REQUEST_TIMEOUT_MS = 5000;
 const ALERTS_STORAGE_KEY = 'nyaya_sns_alerts_v1';
 
@@ -71,7 +68,7 @@ async function fetchJsonWithTimeout(url, options = {}) {
   }
 }
 
-export function sortComplaintsByPriority(list = []) {
+function sortComplaintsByPriority(list = []) {
   return [...list].sort((a, b) => {
     const demoDiff = (a.isDemo ? 1 : 0) - (b.isDemo ? 1 : 0);
     if (demoDiff !== 0) return demoDiff;
@@ -104,15 +101,11 @@ function appendLocalAlert(alertEntry) {
   try {
     localStorage.setItem(ALERTS_STORAGE_KEY, JSON.stringify(updated));
   } catch {
-    // Ignore storage errors
+    return updated;
   }
   return updated;
 }
 
-/**
- * Fetch triage complaints from FastAPI or offline localStorage/mock fallback.
- * Auto-sorts High -> Medium -> Low urgency, then newest createdAt.
- */
 export async function fetchComplaints() {
   try {
     const data = await fetchJsonWithTimeout(`${API_BASE}/api/admin/complaints`, {
@@ -198,7 +191,7 @@ export async function updateComplaintStatus(trackingId, payload) {
         }
       }
     } catch {
-      // Ignore secondary cache sync errors cleanly
+      void 0;
     }
 
     const newAlert = {
@@ -254,16 +247,13 @@ export async function deleteComplaintRecord(trackingId) {
         }
       }
     } catch {
-      // Ignore cache sync cleanup error
+      void 0;
     }
 
     return { ok: true, deletedTrackingId: trackingId, offlineMode: true };
   }
 }
 
-/**
- * Fetch dispatched Amazon SNS alert logs.
- */
 export async function fetchAlertLogs() {
   try {
     const data = await fetchJsonWithTimeout(`${API_BASE}/api/alerts/logs`, {

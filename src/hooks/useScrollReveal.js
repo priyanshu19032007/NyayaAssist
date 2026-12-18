@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-/**
- * Lightweight IntersectionObserver hook for GPU-accelerated scroll reveal.
- * Respects `prefers-reduced-motion` and reveals immediately if reduced motion is enabled.
- */
 export function useScrollReveal({
   threshold = 0.08,
   rootMargin = '0px 0px -24px 0px',
@@ -55,7 +51,6 @@ export function useScrollReveal({
 
     observer.observe(element);
 
-    // Fallback safety timer in case element is already visible or observer is delayed
     const rect = element.getBoundingClientRect();
     if (rect.top < window.innerHeight && rect.bottom > 0) {
       setIsRevealed(true);

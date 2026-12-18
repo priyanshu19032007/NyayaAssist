@@ -2,27 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 
-export const TOUR_STORAGE_KEY = 'nyaya_tour_seen';
+const TOUR_STORAGE_KEY = 'nyaya_tour_seen';
 
 const TOUR_STEPS = [
-  {
-    id: 1,
-    selector: '[data-tour="language-picker"]',
-    titleKey: 'tourStep1Title',
-    descKey: 'tourStep1Desc',
-  },
-  {
-    id: 2,
-    selector: '[data-tour="step-progress"]',
-    titleKey: 'tourStep2Title',
-    descKey: 'tourStep2Desc',
-  },
-  {
-    id: 3,
-    selector: '[data-tour="category-grid"]',
-    titleKey: 'tourStep3Title',
-    descKey: 'tourStep3Desc',
-  },
+  { id: 1, selector: '[data-tour="language-picker"]', titleKey: 'tourStep1Title', descKey: 'tourStep1Desc' },
+  { id: 2, selector: '[data-tour="step-progress"]', titleKey: 'tourStep2Title', descKey: 'tourStep2Desc' },
+  { id: 3, selector: '[data-tour="category-grid"]', titleKey: 'tourStep3Title', descKey: 'tourStep3Desc' },
   {
     id: 4,
     selector: '[data-tour="aws-verify"]',
@@ -63,7 +48,6 @@ export default function TutorialTour({ isOpen, onClose }) {
         return;
       }
 
-      // Gently scroll element into comfortable view if outside viewport
       if (rect.top < 64 || rect.bottom > window.innerHeight - 60) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
@@ -105,7 +89,8 @@ export default function TutorialTour({ isOpen, onClose }) {
     try {
       localStorage.setItem(TOUR_STORAGE_KEY, 'true');
     } catch {
-      // Ignore storage errors
+      onClose();
+      return;
     }
     onClose();
   };
@@ -116,7 +101,6 @@ export default function TutorialTour({ isOpen, onClose }) {
   const PrevIcon = currentLanguage.rtl ? ArrowRight : ArrowLeft;
   const NextIcon = currentLanguage.rtl ? ArrowLeft : ArrowRight;
 
-  // Position floating popover cleanly near spotlight without blocking clicks on the page
   const popoverStyle = (() => {
     if (!targetRect || typeof window === 'undefined') {
       return {
@@ -154,7 +138,6 @@ export default function TutorialTour({ isOpen, onClose }) {
       aria-modal="false"
       aria-label={t(currentStep.titleKey)}
     >
-      {/* Subtle non-blocking spotlight highlight ring */}
       {targetRect && (
         <div
           style={{
@@ -168,10 +151,9 @@ export default function TutorialTour({ isOpen, onClose }) {
         />
       )}
 
-      {/* Floating Guide Card (interactive, non-blocking to surrounding viewport) */}
       <div
         style={popoverStyle}
-        className="pointer-events-auto fixed w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 shadow-2xl transition-all duration-300"
+        className="pointer-events-auto fixed w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4 sm:p-5 shadow-2xl transition-all duration-300"
       >
         <div className="flex items-start justify-between gap-3 mb-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 dark:bg-orange-950/60 px-2.5 py-1 text-xs font-semibold text-[#EA580C] dark:text-[#FB923C]">
@@ -198,7 +180,6 @@ export default function TutorialTour({ isOpen, onClose }) {
           {t(currentStep.descKey)}
         </p>
 
-        {/* Progress dots */}
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-neutral-800">
           <button
             type="button"

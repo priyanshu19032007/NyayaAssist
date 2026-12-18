@@ -18,7 +18,7 @@ function getInitialTheme() {
       return 'dark';
     }
   } catch {
-    // Ignore storage access failures
+    return 'light';
   }
   return 'light';
 }
@@ -36,11 +36,10 @@ export function ThemeProvider({ children }) {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
-      // Ignore storage errors
+      return;
     }
   }, [theme]);
 
-  // Follow system theme changes only if user has not explicitly saved a preference
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -52,7 +51,7 @@ export function ThemeProvider({ children }) {
           setThemeState(event.matches ? 'dark' : 'light');
         }
       } catch {
-        // Ignore storage errors
+        return;
       }
     };
 

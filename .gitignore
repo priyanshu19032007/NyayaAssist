@@ -1,4 +1,7 @@
 .env
+.env.local
+.env.*
+!.env.example
 backend/.env
 __pycache__/
 *.pyc
@@ -7,6 +10,7 @@ venv/
 node_modules/
 dist/
 uploads/
+data/
 *.db
 *.sqlite
 *.sqlite3

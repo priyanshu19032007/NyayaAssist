@@ -29,7 +29,14 @@ def _load_env_safe():
 
 _load_env_safe()
 
-APP_ENV = (os.getenv("APP_ENV") or "development").strip().lower()
+APP_ENV = (os.getenv("ENV") or os.getenv("APP_ENV") or "development").strip().lower()
+VERCEL_ENV = (os.getenv("VERCEL_ENV") or "").strip().lower()
+IS_VERCEL = os.getenv("VERCEL") == "1"
+IS_PRODUCTION = (
+    APP_ENV in ("production", "prod")
+    or IS_VERCEL
+    or VERCEL_ENV == "production"
+)
 
 AWS_REGION = os.getenv("AWS_REGION", "ap-south-1")
 AWS_ACCESS_KEY_ID = (os.getenv("AWS_ACCESS_KEY_ID") or "").strip() or None
@@ -42,13 +49,35 @@ DYNAMODB_TABLE_NAME = (
 BEDROCK_MODEL_ID = (os.getenv("BEDROCK_MODEL_ID") or "").strip() or None
 
 DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip() or None
-UPLOADS_DIR = Path(os.getenv("UPLOADS_DIR") or (BASE_DIR / "uploads"))
+RUNTIME_DATA_DIR = Path(
+    os.getenv("RUNTIME_DATA_DIR")
+    or ("/tmp/nyayaassist_data" if IS_VERCEL else (BASE_DIR / "data"))
+)
+UPLOADS_DIR = Path(
+    os.getenv("UPLOADS_DIR")
+    or ("/tmp/nyayaassist_uploads" if IS_VERCEL else (BASE_DIR / "uploads"))
+)
 SQLITE_DB_PATH = Path(
-    os.getenv("SQLITE_DB_PATH") or (UPLOADS_DIR / "nyayaassist.db")
+    os.getenv("SQLITE_DB_PATH") or (RUNTIME_DATA_DIR / "nyayaassist.db")
 )
 PUBLIC_BASE_URL = (
-    os.getenv("PUBLIC_BASE_URL") or "http://localhost:8000"
+    os.getenv("PUBLIC_BASE_URL")
+    or ("https://nyaya-assist-one.vercel.app" if IS_PRODUCTION else "http://localhost:8000")
 ).strip().rstrip("/")
+
+ALLOWED_ORIGINS = ["https://nyaya-assist-one.vercel.app"]
+_extra_origin = (os.getenv("FRONTEND_ORIGIN") or "").strip().rstrip("/")
+if _extra_origin.startswith("https://") and _extra_origin not in ALLOWED_ORIGINS:
+    ALLOWED_ORIGINS.append(_extra_origin)
+if not IS_PRODUCTION:
+    ALLOWED_ORIGINS.extend(
+        [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:4173",
+            "http://127.0.0.1:4173",
+        ]
+    )
 
 GROQ_API_KEY = (os.getenv("GROQ_API_KEY") or "").strip() or None
 GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip() or None
@@ -56,27 +85,40 @@ OLLAMA_BASE_URL = (os.getenv("OLLAMA_BASE_URL") or "").strip() or None
 OLLAMA_MODEL = (os.getenv("OLLAMA_MODEL") or "llama3.2").strip()
 
 _PROCESS_FALLBACK_JWT_SECRET = secrets.token_urlsafe(32)
+_PROCESS_FALLBACK_AADHAAR_SALT = secrets.token_urlsafe(24)
 
 
-def get_jwt_secret():
+def _read_or_create_dev_secret(filename: str, fallback: str) -> str:
+    secret_file = RUNTIME_DATA_DIR / filename
+    try:
+        secret_file.parent.mkdir(parents=True, exist_ok=True)
+        if secret_file.is_file():
+            saved = secret_file.read_text(encoding="utf-8").strip()
+            if saved:
+                return saved
+        secret_file.write_text(fallback, encoding="utf-8")
+    except Exception:
+        pass
+    return fallback
+
+
+def get_jwt_secret() -> str:
     env_secret = (os.getenv("JWT_SECRET_KEY") or "").strip()
     if env_secret:
         return env_secret
-    if APP_ENV == "development":
-        secret_file = BASE_DIR / "uploads" / ".dev_jwt_secret"
-        try:
-            secret_file.parent.mkdir(parents=True, exist_ok=True)
-            if secret_file.is_file():
-                saved = secret_file.read_text(encoding="utf-8").strip()
-                if saved:
-                    return saved
-            secret_file.write_text(_PROCESS_FALLBACK_JWT_SECRET, encoding="utf-8")
-        except Exception:
-            pass
-    return _PROCESS_FALLBACK_JWT_SECRET
+    if IS_PRODUCTION:
+        raise RuntimeError("JWT_SECRET_KEY is not configured in production.")
+    return _read_or_create_dev_secret(".dev_jwt_secret", _PROCESS_FALLBACK_JWT_SECRET)
 
 
-AADHAAR_HASH_SALT = (os.getenv("AADHAAR_HASH_SALT") or "nyayaassist-aadhaar-v1").strip()
+def get_aadhaar_hash_salt() -> str:
+    env_salt = (os.getenv("AADHAAR_HASH_SALT") or "").strip()
+    if env_salt:
+        return env_salt
+    if IS_PRODUCTION:
+        raise RuntimeError("AADHAAR_HASH_SALT is not configured in production.")
+    return _read_or_create_dev_secret(".dev_aadhaar_salt", _PROCESS_FALLBACK_AADHAAR_SALT)
+
 
 ADMIN_LOGIN_ID = (os.getenv("ADMIN_LOGIN_ID") or "").strip() or None
 ADMIN_PASSWORD = (os.getenv("ADMIN_PASSWORD") or "").strip() or None
@@ -90,5 +132,4 @@ SMTP_FROM = (os.getenv("SMTP_FROM") or SMTP_USER or "").strip() or None
 
 
 def has_aws_credentials():
-    """Return True only when explicit non-empty AWS credentials are set."""
     return bool(AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY)

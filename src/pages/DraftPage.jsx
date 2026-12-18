@@ -26,6 +26,17 @@ import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
 import { useToast } from '../components/Toast';
 import { validateComplaintInput } from '../utils/complaintValidation';
 
+function isSafeMediaUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  return (
+    url.startsWith('/uploads/') ||
+    url.startsWith('https://') ||
+    url.startsWith('http://localhost:') ||
+    url.startsWith('http://127.0.0.1:') ||
+    url.startsWith('blob:')
+  );
+}
+
 function TranslatedBnsRow({ section, t }) {
   const translatedTitle = useDynamicText(section.title);
   const translatedSummary = useDynamicText(section.legalSummary);
@@ -71,7 +82,7 @@ export default function DraftPage({
   const { showToast } = useToast();
 
   const [isEditing, setIsEditing] = useState(false);
-  const [speechState, setSpeechState] = useState('idle'); // 'idle' | 'playing' | 'paused'
+  const [speechState, setSpeechState] = useState('idle');
   const [speechRate, setSpeechRate] = useState(1);
   const [translatedSectionMap, setTranslatedSectionMap] = useState({});
   const [submitError, setSubmitError] = useState('');
@@ -102,7 +113,6 @@ export default function DraftPage({
     }
   }, [formData.incidentDate]);
 
-  // Translate BNS section titles/summaries for plain-text copy/download/audio
   useEffect(() => {
     let active = true;
     if (lang === 'en' || selectedSections.length === 0) {
@@ -243,7 +253,6 @@ export default function DraftPage({
     ? formData.finalFirText
     : generatedPlainText;
 
-  // Stop speech cleanly on unmount or language change
   useEffect(() => {
     return () => {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -259,7 +268,6 @@ export default function DraftPage({
     }
   }, [lang]);
 
-  // Smooth scroll to Tracking ID Card when finalized
   useEffect(() => {
     if (formData.trackingResult?.trackingId && trackingCardRef.current) {
       trackingCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -289,7 +297,6 @@ export default function DraftPage({
       await navigator.clipboard.writeText(effectiveFirText);
       showToast(t('toastCopied'), 'success', 2200);
     } catch {
-      // Fallback copy
       const el = document.createElement('textarea');
       el.value = effectiveFirText;
       document.body.appendChild(el);
@@ -312,8 +319,8 @@ export default function DraftPage({
     URL.revokeObjectURL(url);
   };
 
-  // Audio Readout (Amazon Polly URL if returned, else browser speechSynthesis)
-  const pollyAudioUrl = formData.trackingResult?.audioUrl || null;
+  const rawAudioUrl = formData.trackingResult?.audioUrl || null;
+  const pollyAudioUrl = isSafeMediaUrl(rawAudioUrl) ? rawAudioUrl : null;
 
   const handlePlayAudio = () => {
     if (pollyAudioUrl && audioRef.current) {
@@ -390,7 +397,7 @@ export default function DraftPage({
       await navigator.clipboard.writeText(id);
       showToast(t('toastCopied'), 'success', 2200);
     } catch {
-      // Ignore clipboard failures
+      return;
     }
   };
 
@@ -437,14 +444,13 @@ export default function DraftPage({
   }, [trackingResult, formattedDate, t]);
 
   return (
-    <div className="space-y-6">
-      {/* Header Intro */}
+    <div className="space-y-4 sm:space-y-6">
       <div className="no-print flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+          <h1 className="text-lg sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             {t('step3Heading')}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
             {t('step3Subheading')}
           </p>
         </div>
@@ -459,8 +465,7 @@ export default function DraftPage({
         </button>
       </div>
 
-      {/* Sticky Compact Action Toolbar */}
-      <div className="no-print sticky top-[68px] z-30 rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md p-2.5 sm:p-3 shadow-sm transition-colors duration-300">
+      <div className="no-print sm:sticky sm:top-[112px] lg:top-[108px] z-30 rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md p-2.5 sm:p-3 shadow-sm transition-colors duration-300">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button
@@ -539,11 +544,10 @@ export default function DraftPage({
         </div>
       </div>
 
-      {/* Validation Error Banner on Invalid / Fake Complaint */}
       {submitError && (
         <div
           role="alert"
-          className="no-print rounded-2xl border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/40 p-4 flex items-start justify-between gap-3 text-xs sm:text-sm text-rose-800 dark:text-rose-200 animate-step-in"
+          className="no-print rounded-2xl border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/40 p-3.5 sm:p-4 flex items-start justify-between gap-3 text-xs sm:text-sm text-rose-800 dark:text-rose-200 animate-step-in"
         >
           <div className="flex items-start gap-2.5 min-w-0">
             <AlertTriangle
@@ -566,8 +570,7 @@ export default function DraftPage({
         </div>
       )}
 
-      {/* Listen to FIR Audio Readout Bar */}
-      <section className="no-print rounded-2xl border border-blue-200/80 dark:border-[#1E293B] bg-blue-50/50 dark:bg-[#111827] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors duration-300">
+      <section className="no-print rounded-2xl border border-blue-200/80 dark:border-[#1E293B] bg-blue-50/50 dark:bg-[#111827] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors duration-300">
         <div className="flex items-center gap-3 min-w-0">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1D4ED8] text-white">
             <Volume2 className="h-5 w-5" aria-hidden="true" />
@@ -645,11 +648,10 @@ export default function DraftPage({
         </div>
       </section>
 
-      {/* Celebratory Finalized Tracking ID Card */}
       {trackingResult?.trackingId && (
         <section
           ref={trackingCardRef}
-          className="no-print rounded-3xl border-2 border-[#059669]/40 dark:border-[#34D399]/40 bg-emerald-50/80 dark:bg-emerald-950/30 p-5 sm:p-6 shadow-md animate-step-in space-y-4"
+          className="no-print rounded-2xl sm:rounded-3xl border-2 border-[#059669]/40 dark:border-[#34D399]/40 bg-emerald-50/80 dark:bg-emerald-950/30 p-4 sm:p-6 shadow-md animate-step-in space-y-3 sm:space-y-4"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
@@ -670,7 +672,7 @@ export default function DraftPage({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-[#111827] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-[#111827] p-3.5 sm:p-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {t('trackingIdLabel')}
@@ -729,10 +731,9 @@ export default function DraftPage({
         </section>
       )}
 
-      {/* Authentic A4 Indian Police Station FIR Application Card */}
       <article
         id="fir-print-area"
-        className="w-full mx-auto max-w-4xl rounded-2xl border border-slate-300/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 sm:p-8 lg:p-10 shadow-md transition-colors duration-300 overflow-x-auto"
+        className="w-full mx-auto max-w-4xl rounded-2xl border border-slate-300/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-3.5 sm:p-8 lg:p-10 shadow-md transition-colors duration-300 overflow-x-auto"
       >
         {isEditing ? (
           <>
@@ -751,6 +752,7 @@ export default function DraftPage({
 
               <textarea
                 rows={22}
+                maxLength={12000}
                 value={formData.finalFirText}
                 onChange={(e) => {
                   if (submitError) setSubmitError('');
@@ -788,8 +790,7 @@ export default function DraftPage({
             </pre>
           </div>
         ) : (
-          <div className="space-y-6 text-sm print:text-[11pt] leading-relaxed print:leading-[1.6] print:font-serif text-[#0F172A] dark:text-[#F1F5F9]">
-            {/* Official Top Strip */}
+          <div className="space-y-5 sm:space-y-6 text-sm print:text-[11pt] leading-relaxed print:leading-[1.6] print:font-serif text-[#0F172A] dark:text-[#F1F5F9]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-800 dark:border-slate-600 pb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400">
                 {t('firPaperBadge')}
@@ -799,7 +800,6 @@ export default function DraftPage({
               </span>
             </div>
 
-            {/* Addressee Block */}
             <div className="space-y-0.5 print-avoid-break">
               <p className="font-semibold">{t('firToLine')}</p>
               <p className="font-bold">{t('firShoLine')}</p>
@@ -813,7 +813,6 @@ export default function DraftPage({
               </p>
             </div>
 
-            {/* Dynamic Subject Line */}
             <div className="rounded-xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/80 dark:bg-[#0B1120] p-3.5 print-avoid-break">
               <p className="font-bold">
                 <span className="underline underline-offset-4 me-1.5">
@@ -823,7 +822,6 @@ export default function DraftPage({
               </p>
             </div>
 
-            {/* Salutation + Complainant Identification */}
             <div className="space-y-3">
               <p className="font-semibold">{t('firSalutation')}</p>
               <p>
@@ -836,7 +834,6 @@ export default function DraftPage({
               </p>
             </div>
 
-            {/* Chronological Statement of Facts */}
             <div className="space-y-3 print-avoid-break">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-[#1E293B] pb-1">
                 {t('firFactsHeading')}
@@ -887,7 +884,6 @@ export default function DraftPage({
               </dl>
             </div>
 
-            {/* Detailed Narrative */}
             <div className="space-y-2 print-avoid-break">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-[#1E293B] pb-1">
                 {t('firNarrativeSectionTitle')}
@@ -897,7 +893,6 @@ export default function DraftPage({
               </p>
             </div>
 
-            {/* Applicable Legal Provisions Table */}
             {selectedSections.length > 0 && (
               <div className="space-y-2 print-avoid-break">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-[#1E293B] pb-1">
@@ -928,7 +923,6 @@ export default function DraftPage({
               </div>
             )}
 
-            {/* Formal Prayer Clause */}
             <div className="space-y-1.5 print-avoid-break">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-[#1E293B] pb-1">
                 {t('firPrayerHeading')}
@@ -936,7 +930,6 @@ export default function DraftPage({
               <p className="leading-relaxed">{t('firPrayerBody')}</p>
             </div>
 
-            {/* Signature Block */}
             <div className="pt-4 border-t border-slate-200 dark:border-[#1E293B] flex flex-wrap items-end justify-between gap-6 print-avoid-break">
               <div className="space-y-1">
                 <p>{t('firThankingYou')}</p>
@@ -960,8 +953,7 @@ export default function DraftPage({
         )}
       </article>
 
-      {/* Bottom Action Footer (convenient on mobile after reading) */}
-      <div className="no-print flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+      <div className="no-print flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 pt-1">
         <button
           type="button"
           onClick={onBack}

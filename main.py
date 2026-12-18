@@ -1,17 +1,29 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import logging
 from pathlib import Path
 import random
+import re
+from typing import Any, Literal
 from uuid import uuid4
 
 import httpx
-from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import (
+    BackgroundTasks,
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
 
-from config import UPLOADS_DIR, has_aws_credentials
+from config import ALLOWED_ORIGINS, IS_PRODUCTION, UPLOADS_DIR, has_aws_credentials
 from database.neon_db import (
     count_users,
     create_complaints_table,
@@ -43,13 +55,13 @@ from services.auth_service import (
     authenticate_unified_login,
     create_access_token,
     get_current_user,
-    get_optional_user,
     hash_aadhaar_number,
     hash_dob_password,
     normalize_mobile,
     require_admin,
     send_email_reminder,
     send_mobile_otp,
+    verify_media_signature,
     verify_mobile_otp,
 )
 from services.bedrock_service import (
@@ -62,32 +74,93 @@ from services.bedrock_service import (
     verify_complaint_summary,
 )
 from services.polly_service import convert_text_to_speech
-from services.s3_service import generate_file_url, upload_file
+from services.rate_limiter import enforce_rate_limit
+from services.s3_service import generate_file_url, get_local_file_path, upload_file
 from services.textract_services import extract_bill_details
 from services.transcribe_service import get_transcription, transcribe_audio_bytes
+from services.upload_validator import (
+    MAX_AADHAAR_UPLOAD_BYTES,
+    MAX_EVIDENCE_UPLOAD_BYTES,
+    validate_audio_upload,
+    validate_document_upload,
+)
 
-UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+logger = logging.getLogger("nyayaassist.api")
+
+_TRACKING_ID_RE = re.compile(r"^[A-Za-z0-9\-]{3,64}$")
+_CTRL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_MAX_SESSIONS = 300
+
+
+def _clean_text(value: Any, max_len: int = 5000) -> str:
+    cleaned = _CTRL_CHARS_RE.sub("", str(value or "")).strip()
+    return cleaned[:max_len]
+
+
+def _validate_tracking_id(tracking_id: str) -> str:
+    cleaned = str(tracking_id or "").strip().upper()
+    if not _TRACKING_ID_RE.fullmatch(cleaned):
+        raise HTTPException(status_code=400, detail="Invalid tracking ID format.")
+    return cleaned
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    try:
+        UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
     create_complaints_table()
     yield
 
 
-app = FastAPI(title="NyayaAssist Backend", lifespan=lifespan)
+app = FastAPI(
+    title="NyayaAssist Backend",
+    debug=False,
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
+    lifespan=lifespan,
+)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
-app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
-sessions = {}
+@app.middleware("http")
+async def apply_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+@app.exception_handler(Exception)
+async def safe_unhandled_exception_handler(_request: Request, exc: Exception):
+    logger.error("Unhandled backend error: %s", type(exc).__name__)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An unexpected internal error occurred."},
+    )
+
+
+sessions: dict[str, dict] = {}
+
+
+def _store_session(session_id: str, payload: dict):
+    if len(sessions) >= _MAX_SESSIONS and session_id not in sessions:
+        oldest = next(iter(sessions), None)
+        if oldest:
+            sessions.pop(oldest, None)
+    sessions[session_id] = payload
 
 
 def _infer_urgency(category, narrative, bns_records):
@@ -119,6 +192,111 @@ def _generate_unique_user_code():
     return f"NYA-{random.randint(2000, 9999)}"
 
 
+class SendOtpRequest(BaseModel):
+    mobile: str = Field(..., min_length=10, max_length=16)
+
+
+class VerifyOtpRequest(BaseModel):
+    mobile: str = Field(..., min_length=10, max_length=16)
+    otp: str = Field(..., min_length=4, max_length=10)
+
+
+class LoginRequest(BaseModel):
+    loginId: str = Field(..., min_length=1, max_length=64)
+    password: str = Field(..., min_length=1, max_length=128)
+    remember_me: bool = False
+
+
+class ComplaintFormPayload(BaseModel):
+    model_config = {"extra": "ignore"}
+
+    category: str = Field(default="other", max_length=32)
+    reporterName: str = Field(default="", max_length=120)
+    guardianName: str = Field(default="", max_length=120)
+    reporterPhone: str = Field(default="", max_length=20)
+    reporterEmail: str = Field(default="", max_length=160)
+    reporterAddress: str = Field(default="", max_length=400)
+    incidentDate: str = Field(default="", max_length=32)
+    incidentTime: str = Field(default="", max_length=64)
+    location: str = Field(default="", max_length=400)
+    policeStation: str = Field(default="", max_length=200)
+    districtState: str = Field(default="", max_length=160)
+    accusedDetails: str = Field(default="", max_length=500)
+    narrative: str = Field(default="", max_length=5000)
+    refinedNarrative: str = Field(default="", max_length=6000)
+    hasEditedFirText: bool = False
+    selectedSections: list[Any] = Field(default_factory=list, max_length=20)
+    evidenceFiles: list[Any] = Field(default_factory=list, max_length=10)
+
+    def to_sanitized_dict(self) -> dict:
+        raw = self.model_dump()
+        for key in (
+            "category", "reporterName", "guardianName", "reporterPhone",
+            "reporterEmail", "reporterAddress", "incidentDate", "incidentTime",
+            "location", "policeStation", "districtState", "accusedDetails",
+            "narrative", "refinedNarrative",
+        ):
+            raw[key] = _clean_text(raw.get(key, ""), max_len=6000)
+        return raw
+
+
+class AnalyzeRequest(BaseModel):
+    formData: ComplaintFormPayload
+    lang: str = Field(default="en", max_length=16)
+    hasAudio: bool = False
+    evidenceCount: int = Field(default=0, ge=0, le=10)
+    evidenceNames: list[str] = Field(default_factory=list, max_length=10)
+
+
+class VerifyRequest(BaseModel):
+    formData: ComplaintFormPayload
+    summaryText: str = Field(default="", max_length=8000)
+    firText: str = Field(default="", max_length=8000)
+    selectedSections: list[Any] | None = Field(default=None, max_length=20)
+    selectedSectionObjects: list[Any] | None = Field(default=None, max_length=20)
+    lang: str = Field(default="en", max_length=16)
+
+
+class FollowUpRequest(BaseModel):
+    sessionId: str | None = Field(default=None, max_length=64)
+    answers: dict[str, str] = Field(default_factory=dict)
+    skipped: bool = False
+    round: int = Field(default=1, ge=1, le=2)
+    formData: ComplaintFormPayload | None = None
+    lang: str = Field(default="en", max_length=16)
+
+
+class FinalizeRequest(BaseModel):
+    sessionId: str | None = Field(default=None, max_length=64)
+    formData: ComplaintFormPayload
+    firText: str = Field(default="", max_length=12000)
+    selectedSections: list[Any] | None = Field(default=None, max_length=20)
+    selectedSectionObjects: list[Any] | None = Field(default=None, max_length=20)
+    evidenceNames: list[str] | None = Field(default=None, max_length=10)
+    lang: str = Field(default="en", max_length=16)
+
+
+class StatusUpdateRequest(BaseModel):
+    status: Literal[
+        "Submitted",
+        "Pending",
+        "Under Review",
+        "Verified",
+        "Verified by Thane",
+        "Action Taken",
+        "Under Investigation",
+        "Rejected",
+    ] | None = None
+    currentStageIndex: int | None = Field(default=None, ge=0, le=2)
+    policeStation: str | None = Field(default=None, max_length=200)
+    officerNote: str | None = Field(default=None, max_length=2000)
+    reviewRemarks: str | None = Field(default=None, max_length=2000)
+    latestNote: str | None = Field(default=None, max_length=2000)
+    notifyChannel: list[Literal["sms", "email", "SMS", "Email"]] = Field(
+        default_factory=lambda: ["sms", "email"], max_length=4
+    )
+
+
 @app.get("/")
 def home():
     return {
@@ -137,18 +315,40 @@ def health():
     }
 
 
-# ==================================================
-# GEOLOCATION PROXY (OpenStreetMap Nominatim)
-# ==================================================
+@app.get("/uploads/{object_path:path}")
+def serve_signed_media(
+    object_path: str,
+    exp: int = Query(..., ge=1),
+    sig: str = Query(..., min_length=16, max_length=128),
+):
+    if not object_path.startswith("complaints/") or not object_path.endswith(".mp3"):
+        raise HTTPException(status_code=403, detail="Access denied.")
+    try:
+        file_path, safe_key = get_local_file_path(object_path)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid media path.")
+
+    if not verify_media_signature(safe_key, exp, sig):
+        raise HTTPException(status_code=403, detail="Invalid or expired media signature.")
+    if not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Media file not found.")
+
+    return FileResponse(
+        path=str(file_path),
+        media_type="audio/mpeg",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
 
 
 @app.get("/api/location/reverse")
 async def reverse_geocode_location(
+    request: Request,
     lat: float = Query(..., ge=-90.0, le=90.0),
     lon: float = Query(..., ge=-180.0, le=180.0),
 ):
+    enforce_rate_limit(request, "reverse_geo", max_requests=30, window_seconds=60)
     headers = {
-        "User-Agent": "NyayaAssist-CitizenPortal/1.0 (contact@nyayaassist.local)",
+        "User-Agent": "NyayaAssist-CitizenPortal/1.0",
         "Accept-Language": "en",
     }
     params = {
@@ -165,10 +365,10 @@ async def reverse_geocode_location(
                 params=params,
                 headers=headers,
             )
-    except Exception as err:
+    except Exception:
         raise HTTPException(
             status_code=503,
-            detail=f"Unable to reach OpenStreetMap location service: {err}",
+            detail="Unable to reach location service.",
         )
 
     if resp.status_code != 200:
@@ -240,36 +440,35 @@ async def reverse_geocode_location(
     }
 
 
-# ==================================================
-# ONE-TIME OTP + AADHAAR REGISTRATION & UNIFIED LOGIN
-# ==================================================
-
-
 @app.post("/api/auth/send-otp")
-def auth_send_otp(data: dict):
+def auth_send_otp(request: Request, data: SendOtpRequest):
+    enforce_rate_limit(request, "send_otp", max_requests=5, window_seconds=300, persistent=True)
     try:
-        return send_mobile_otp(data.get("mobile", ""))
+        return send_mobile_otp(data.mobile)
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
 
 
 @app.post("/api/auth/verify-otp")
-def auth_verify_otp(data: dict):
+def auth_verify_otp(request: Request, data: VerifyOtpRequest):
+    enforce_rate_limit(request, "verify_otp", max_requests=10, window_seconds=300, persistent=True)
     try:
-        return verify_mobile_otp(data.get("mobile", ""), data.get("otp", ""))
+        return verify_mobile_otp(data.mobile, data.otp)
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
 
 
 @app.post("/api/auth/register")
 async def auth_register(
-    fullName: str = Form(...),
-    dob: str = Form(...),
-    mobile: str = Form(...),
-    otpVerificationToken: str = Form(""),
+    request: Request,
+    fullName: str = Form(..., min_length=2, max_length=120),
+    dob: str = Form(..., min_length=6, max_length=32),
+    mobile: str = Form(..., min_length=10, max_length=16),
+    otpVerificationToken: str = Form("", max_length=2048),
     aadhaarImage: UploadFile = File(...),
 ):
-    entered_name = str(fullName or "").strip()
+    enforce_rate_limit(request, "register", max_requests=5, window_seconds=600, persistent=True)
+    entered_name = _clean_text(fullName, max_len=120)
     if len(entered_name) < 2:
         raise HTTPException(status_code=422, detail="Please enter your full name as printed on Aadhaar.")
 
@@ -286,25 +485,11 @@ async def auth_register(
             detail="An account already exists with this mobile number. Please log in directly.",
         )
 
-    allowed_mimes = {
-        "image/jpeg",
-        "image/jpg",
-        "image/png",
-        "image/webp",
-        "application/pdf",
-    }
-    base_type = (aadhaarImage.content_type or "").split(";")[0].strip().lower()
-    fname = Path(aadhaarImage.filename or "aadhaar.png").name
-    ext = fname.lower().rsplit(".", 1)[-1] if "." in fname else ""
-    if base_type not in allowed_mimes and ext not in ("jpg", "jpeg", "png", "webp", "pdf"):
-        raise HTTPException(
-            status_code=400,
-            detail="Please upload Aadhaar Front in JPG, PNG, WEBP, or PDF format.",
-        )
-
-    file_bytes = await aadhaarImage.read()
-    if not file_bytes:
-        raise HTTPException(status_code=400, detail="Uploaded Aadhaar file is empty.")
+    file_bytes, fname, base_type = await validate_document_upload(
+        aadhaarImage,
+        max_bytes=MAX_AADHAAR_UPLOAD_BYTES,
+        label="aadhaar",
+    )
 
     try:
         ocr_result = verify_aadhaar_upload(
@@ -312,7 +497,7 @@ async def auth_register(
             filename=fname,
             content_type=base_type,
             entered_name=entered_name,
-            entered_dob=dob,
+            entered_dob=_clean_text(dob, max_len=32),
         )
     except OcrUnavailableError as err:
         raise HTTPException(status_code=503, detail=str(err))
@@ -335,20 +520,23 @@ async def auth_register(
     user_code = _generate_unique_user_code()
     password_hash = hash_dob_password(ocr_result["dob_password_canonical"])
 
-    created = create_user_record(
-        {
-            "id": user_id,
-            "user_code": user_code,
-            "mobile": normalized_mobile,
-            "verified_name": entered_name,
-            "verified_dob": ocr_result["verified_dob"],
-            "aadhaar_last4": ocr_result["aadhaar_last4"],
-            "aadhaar_hash": aadhaar_hash,
-            "password_hash": password_hash,
-            "role": "user",
-            "is_verified": True,
-        }
-    )
+    try:
+        created = create_user_record(
+            {
+                "id": user_id,
+                "user_code": user_code,
+                "mobile": normalized_mobile,
+                "verified_name": entered_name,
+                "verified_dob": ocr_result["verified_dob"],
+                "aadhaar_last4": ocr_result["aadhaar_last4"],
+                "aadhaar_hash": aadhaar_hash,
+                "password_hash": password_hash,
+                "role": "user",
+                "is_verified": True,
+            }
+        )
+    except ValueError as err:
+        raise HTTPException(status_code=409, detail=str(err))
 
     access_token = create_access_token(
         {
@@ -379,24 +567,18 @@ async def auth_register(
             "nameSimilarity": ocr_result["name_similarity"],
         },
         "message": (
-            "Verification Complete (1-Time Only). Aage login ke liye apna Login ID "
-            f"({created['mobile']} / {created['user_code']}) aur Password mein apna DOB "
-            "(DD/MM/YYYY ya DDMMYYYY) use karein."
+            "Verification Complete (1-Time Only). For future logins, use your Login ID "
+            f"({created['mobile']} / {created['user_code']}) and DOB as Password."
         ),
     }
 
 
-class LoginRequest(BaseModel):
-    loginId: str | None = ""
-    password: str | None = ""
-    remember_me: bool = False
-
-
 @app.post("/api/auth/login")
-def auth_login(data: LoginRequest):
+def auth_login(request: Request, data: LoginRequest):
+    enforce_rate_limit(request, "login", max_requests=10, window_seconds=300, persistent=True)
     return authenticate_unified_login(
-        login_id=data.loginId or "",
-        dob_password=data.password or "",
+        login_id=_clean_text(data.loginId, max_len=64),
+        dob_password=_clean_text(data.password, max_len=128),
         remember_me=data.remember_me,
     )
 
@@ -429,30 +611,34 @@ def auth_me(current_user: dict = Depends(get_current_user)):
     }
 
 
-# ==================================================
-# CITIZEN COMPLAINT PIPELINE & BNS VERIFIER
-# ==================================================
-
-
 @app.post("/api/complaints/analyze")
-def analyze(data: dict, _user: dict | None = Depends(get_optional_user)):
+def analyze(
+    request: Request,
+    data: AnalyzeRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    enforce_rate_limit(request, "analyze", max_requests=30, window_seconds=60)
     session_id = str(uuid4())
-    form_data = data.get("formData") or {}
-    language = data.get("lang", "en")
+    form_data = data.formData.to_sanitized_dict()
+    language = _clean_text(data.lang, max_len=16) or "en"
 
     result = analyze_complaint(
         complaint=form_data,
         language=language,
-        has_audio=bool(data.get("hasAudio")),
-        evidence_count=int(data.get("evidenceCount") or 0),
+        has_audio=data.hasAudio,
+        evidence_count=data.evidenceCount,
     )
 
-    sessions[session_id] = {
-        "formData": form_data,
-        "analysis": result,
-        "language": language,
-        "evidenceNames": data.get("evidenceNames") or [],
-    }
+    _store_session(
+        session_id,
+        {
+            "user_id": current_user["sub"],
+            "formData": form_data,
+            "analysis": result,
+            "language": language,
+            "evidenceNames": [_clean_text(name, 120) for name in data.evidenceNames if name],
+        },
+    )
 
     questions = result.get("questions") or []
     return {
@@ -466,15 +652,20 @@ def analyze(data: dict, _user: dict | None = Depends(get_optional_user)):
 
 
 @app.post("/api/complaints/verify")
-def verify_complaint(data: dict, _user: dict | None = Depends(get_optional_user)):
-    form_data = data.get("formData") or {}
-    summary_text = str(data.get("summaryText") or data.get("firText") or "")
+def verify_complaint(
+    request: Request,
+    data: VerifyRequest,
+    _current_user: dict = Depends(get_current_user),
+):
+    enforce_rate_limit(request, "verify", max_requests=30, window_seconds=60)
+    form_data = data.formData.to_sanitized_dict()
+    summary_text = _clean_text(data.summaryText or data.firText, max_len=8000)
     selected_sections = (
-        data.get("selectedSectionObjects")
-        or data.get("selectedSections")
+        data.selectedSectionObjects
+        or data.selectedSections
         or form_data.get("selectedSections")
     )
-    language = data.get("lang", "en")
+    language = _clean_text(data.lang, max_len=16) or "en"
 
     return verify_complaint_summary(
         form_data=form_data,
@@ -485,30 +676,47 @@ def verify_complaint(data: dict, _user: dict | None = Depends(get_optional_user)
 
 
 @app.post("/api/complaints/followup")
-def followup(data: dict, _user: dict | None = Depends(get_optional_user)):
-    session_id = data.get("sessionId") or str(uuid4())
-    session = sessions.get(session_id, {})
+def followup(
+    request: Request,
+    data: FollowUpRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    enforce_rate_limit(request, "followup", max_requests=30, window_seconds=60)
+    session_id = data.sessionId or str(uuid4())
+    session = sessions.get(session_id)
+    if session and session.get("user_id") != current_user["sub"] and current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Access denied to this complaint session.")
 
-    form_data = data.get("formData") or session.get("formData") or {}
-    language = data.get("lang") or session.get("language") or "en"
-    answers = data.get("answers") or {}
-    skipped = bool(data.get("skipped"))
-    round_num = int(data.get("round") or 1)
+    session_data = session or {}
+    form_data = (
+        data.formData.to_sanitized_dict()
+        if data.formData is not None
+        else (session_data.get("formData") or {})
+    )
+    language = _clean_text(data.lang or session_data.get("language") or "en", max_len=16)
+    sanitized_answers = {
+        _clean_text(k, 40): _clean_text(v, 1000)
+        for k, v in list((data.answers or {}).items())[:10]
+    }
 
     result = process_followup(
         form_data=form_data,
-        answers=answers,
-        skipped=skipped,
-        round_num=round_num,
+        answers=sanitized_answers,
+        skipped=data.skipped,
+        round_num=data.round,
         language=language,
     )
 
-    sessions[session_id] = {
-        **session,
-        "formData": form_data,
-        "analysis": {**session.get("analysis", {}), **result},
-        "language": language,
-    }
+    _store_session(
+        session_id,
+        {
+            **session_data,
+            "user_id": current_user["sub"],
+            "formData": form_data,
+            "analysis": {**session_data.get("analysis", {}), **result},
+            "language": language,
+        },
+    )
 
     return {
         "sessionId": session_id,
@@ -521,25 +729,37 @@ def followup(data: dict, _user: dict | None = Depends(get_optional_user)):
 
 @app.post("/api/complaints/finalize")
 def finalize(
-    data: dict,
+    request: Request,
+    data: FinalizeRequest,
     background_tasks: BackgroundTasks,
     current_user: dict = Depends(get_current_user),
 ):
-    session_id = data.get("sessionId")
-    session = sessions.get(session_id, {}) if session_id else {}
+    enforce_rate_limit(
+        request,
+        "finalize",
+        max_requests=10,
+        window_seconds=300,
+        persistent=True,
+        subject_key=current_user["sub"],
+    )
+    session = {}
+    if data.sessionId and data.sessionId in sessions:
+        candidate = sessions[data.sessionId]
+        if candidate.get("user_id") != current_user["sub"] and current_user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Access denied to this complaint session.")
+        session = candidate
 
-    form_data = {**(session.get("formData") or {}), **(data.get("formData") or {})}
-    language = data.get("lang") or session.get("language") or "en"
+    form_data = {**(session.get("formData") or {}), **data.formData.to_sanitized_dict()}
+    language = _clean_text(data.lang or session.get("language") or "en", max_len=16)
 
     narrative = (
         str(form_data.get("narrative") or "").strip()
         or str(form_data.get("refinedNarrative") or "").strip()
         or str(session.get("analysis", {}).get("refinedNarrative") or "").strip()
     )
-    fir_text = str(data.get("firText") or narrative or "").strip()
+    fir_text = _clean_text(data.firText or narrative, max_len=12000)
     category = str(form_data.get("category") or "other")
 
-    # Enforce meaningful address on location & residential address if provided
     location_str = str(form_data.get("location") or "").strip()
     addr_ok, addr_reason = validate_meaningful_address(location_str, "Place / Landmark")
     if not addr_ok:
@@ -567,7 +787,6 @@ def finalize(
                 },
             )
 
-    # Hard Gate: 2-layer semantic complaint validation
     validation = validate_complaint_semantics(
         form_data=form_data,
         fir_text=fir_text,
@@ -589,8 +808,8 @@ def finalize(
         )
 
     raw_sections = (
-        data.get("selectedSectionObjects")
-        or data.get("selectedSections")
+        data.selectedSectionObjects
+        or data.selectedSections
         or form_data.get("selectedSections")
         or session.get("analysis", {}).get("detectedSections")
     )
@@ -599,13 +818,13 @@ def finalize(
     bns_records = build_bns_records_from_codes(raw_sections)
 
     evidence_files_input = (
-        data.get("evidenceNames")
+        data.evidenceNames
         or form_data.get("evidenceFiles")
         or session.get("evidenceNames")
         or []
     )
     evidence_names = [
-        f.get("name", "attachment") if isinstance(f, dict) else str(f)
+        _clean_text(f.get("name", "attachment") if isinstance(f, dict) else str(f), 120)
         for f in evidence_files_input
         if f
     ]
@@ -673,7 +892,7 @@ def finalize(
                 audio_url = generate_file_url(audio_key)
                 complaint_record["audioUrl"] = audio_url
         except Exception as error:
-            print("Audio processing error:", error)
+            logger.warning("Audio synthesis skipped: %s", type(error).__name__)
 
     save_complaint(complaint_record)
 
@@ -724,7 +943,8 @@ def finalize(
 
 @app.get("/api/complaints/track/{tracking_id}")
 def track(tracking_id: str, current_user: dict = Depends(get_current_user)):
-    complaint = get_complaint(tracking_id)
+    cleaned_id = _validate_tracking_id(tracking_id)
+    complaint = get_complaint(cleaned_id)
     if complaint is None:
         raise HTTPException(status_code=404, detail="Complaint not found")
 
@@ -755,9 +975,9 @@ def get_my_or_admin_complaints(current_user: dict = Depends(get_current_user)):
 
 @app.get("/api/admin/complaints")
 def get_admin_complaints(
-    status: str | None = None,
-    severity: str | None = None,
-    q: str | None = None,
+    status: str | None = Query(default=None, max_length=40),
+    severity: str | None = Query(default=None, max_length=20),
+    q: str | None = Query(default=None, max_length=100),
     _admin: dict = Depends(require_admin),
 ):
     items = list_complaints(user_id=None)
@@ -782,15 +1002,21 @@ def get_admin_complaints(
 @app.patch("/api/admin/complaints/{tracking_id}")
 def patch_complaint_status(
     tracking_id: str,
-    data: dict,
+    data: StatusUpdateRequest,
     background_tasks: BackgroundTasks,
     _admin: dict = Depends(require_admin),
 ):
-    updated = update_complaint_record(tracking_id, data)
+    cleaned_id = _validate_tracking_id(tracking_id)
+    patch_dict = data.model_dump(exclude_none=True)
+    for field in ("policeStation", "officerNote", "reviewRemarks", "latestNote"):
+        if field in patch_dict:
+            patch_dict[field] = _clean_text(patch_dict[field], 2000)
+
+    updated = update_complaint_record(cleaned_id, patch_dict)
     if updated is None:
         raise HTTPException(status_code=404, detail="Complaint not found")
 
-    channels = [str(c).upper() for c in (data.get("notifyChannel") or ["sms", "email"])]
+    channels = [str(c).upper() for c in data.notifyChannel]
     alert_entry = save_alert_log(
         {
             "id": f"SNS-{uuid4().hex[:6].upper()}",
@@ -845,20 +1071,16 @@ def delete_complaint_route(
     tracking_id: str,
     _admin: dict = Depends(require_admin),
 ):
-    deleted = delete_complaint_record(tracking_id)
+    cleaned_id = _validate_tracking_id(tracking_id)
+    deleted = delete_complaint_record(cleaned_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Complaint not found")
-    return {"ok": True, "deletedTrackingId": tracking_id}
+    return {"ok": True, "deletedTrackingId": cleaned_id}
 
 
 @app.get("/api/alerts/logs")
 def alerts_logs(_admin: dict = Depends(require_admin)):
     return get_alert_logs(limit=50)
-
-
-# ==================================================
-# NOTIFICATIONS & REMINDERS
-# ==================================================
 
 
 @app.get("/api/notifications")
@@ -871,83 +1093,83 @@ def get_user_notifications(current_user: dict = Depends(get_current_user)):
     }
 
 
-@app.patch("/api/notifications/{notification_id}/read")
-def read_single_notification(
-    notification_id: str,
-    current_user: dict = Depends(get_current_user),
-):
-    notif = get_notification_by_id(notification_id)
-    if notif is None:
-        raise HTTPException(status_code=404, detail="Notification not found")
-    if notif.get("user_id") != current_user.get("sub") and current_user.get("role") != "admin":
-        raise HTTPException(status_code=403, detail="Access denied: cannot modify another user's notification.")
-    mark_notification_read(notification_id)
-    return {"ok": True, "id": notification_id}
-
-
 @app.patch("/api/notifications/read-all")
 def read_all_notifications(current_user: dict = Depends(get_current_user)):
     updated_count = mark_all_notifications_read(current_user["sub"])
     return {"ok": True, "markedCount": updated_count}
 
 
-# ==================================================
-# AUDIO TRANSCRIPTION & EVIDENCE OCR
-# ==================================================
+@app.patch("/api/notifications/{notification_id}/read")
+def read_single_notification(
+    notification_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    notif = get_notification_by_id(_clean_text(notification_id, 100))
+    if notif is None:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    if notif.get("user_id") != current_user.get("sub") and current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Access denied: cannot modify another user's notification.")
+    mark_notification_read(notif["id"])
+    return {"ok": True, "id": notif["id"]}
 
 
 @app.post("/api/complaints/transcribe")
 async def transcribe_audio(
+    request: Request,
     audio: UploadFile = File(...),
-    language: str = Form("hi-IN"),
+    language: str = Form("hi-IN", max_length=16),
+    current_user: dict = Depends(get_current_user),
 ):
-    allowed_types = {
-        "audio/mpeg": "mp3",
-        "audio/mp3": "mp3",
-        "audio/mp4": "mp4",
-        "audio/wav": "wav",
-        "audio/x-wav": "wav",
-        "audio/webm": "webm",
-        "video/webm": "webm",
-        "audio/ogg": "ogg",
-    }
-
-    base_type = (audio.content_type or "").split(";")[0].strip().lower()
-    if base_type not in allowed_types:
-        raise HTTPException(status_code=400, detail="Unsupported audio format")
-
-    audio_bytes = await audio.read()
-    if not audio_bytes:
-        raise HTTPException(status_code=400, detail="Audio file is empty")
-
-    extension = allowed_types[base_type]
+    enforce_rate_limit(request, "transcribe", max_requests=20, window_seconds=60)
+    audio_bytes, extension, base_type = await validate_audio_upload(audio)
     audio_key = f"audio/{uuid4()}.{extension}"
 
     try:
         upload_file(audio_bytes, audio_key, base_type)
-        result = transcribe_audio_bytes(audio_bytes, language=language, media_format=extension)
+        result = transcribe_audio_bytes(
+            audio_bytes,
+            language=_clean_text(language, 16) or "hi-IN",
+            media_format=extension,
+            user_id=current_user["sub"],
+        )
         return {
             **result,
             "audioUrl": generate_file_url(audio_key),
         }
     except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
+        logger.warning("Audio transcription error: %s", type(error).__name__)
+        raise HTTPException(status_code=500, detail="Audio transcription failed.")
 
 
 @app.get("/api/complaints/transcribe/{job_name}")
-def transcribe_status(job_name: str):
-    return get_transcription(job_name)
+def transcribe_status(
+    job_name: str,
+    current_user: dict = Depends(get_current_user),
+):
+    cleaned_job = _clean_text(job_name, 100)
+    try:
+        return get_transcription(
+            cleaned_job,
+            requester_id=current_user["sub"],
+            is_admin=current_user.get("role") == "admin",
+        )
+    except PermissionError as err:
+        raise HTTPException(status_code=403, detail=str(err))
 
 
 @app.post("/api/complaints/extract")
-async def extract_evidence(file: UploadFile = File(...)):
-    file_bytes = await file.read()
-    if not file_bytes:
-        raise HTTPException(status_code=400, detail="Uploaded file is empty")
-
-    safe_name = Path(file.filename or "evidence.bin").name
+async def extract_evidence(
+    request: Request,
+    file: UploadFile = File(...),
+    _current_user: dict = Depends(get_current_user),
+):
+    enforce_rate_limit(request, "extract", max_requests=20, window_seconds=60)
+    file_bytes, safe_name, content_type = await validate_document_upload(
+        file,
+        max_bytes=MAX_EVIDENCE_UPLOAD_BYTES,
+        label="evidence",
+    )
     file_key = f"evidence/{uuid4().hex[:8]}_{safe_name}"
-    content_type = (file.content_type or "application/octet-stream").split(";")[0].strip()
 
     try:
         upload_file(file_bytes, file_key, content_type)
@@ -962,4 +1184,5 @@ async def extract_evidence(file: UploadFile = File(...)):
             **extracted,
         }
     except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
+        logger.warning("Evidence extraction error: %s", type(error).__name__)
+        raise HTTPException(status_code=500, detail="Evidence extraction failed.")

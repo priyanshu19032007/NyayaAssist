@@ -27,7 +27,6 @@
   color-scheme: dark;
 }
 
-/* Scroll reveal GPU-accelerated animation */
 .reveal-item {
   opacity: 0;
   transform: translate3d(0, 14px, 0);
@@ -42,7 +41,6 @@
   transform: translate3d(0, 0, 0);
 }
 
-/* Smooth step transition animation */
 @keyframes nyayaStepIn {
   from {
     opacity: 0;
@@ -58,7 +56,6 @@
   animation: nyayaStepIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Language switch smooth glide (180ms) */
 .lang-transition-wrapper {
   transition:
     opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -70,7 +67,6 @@
   transform: translate3d(0, 4px, 0);
 }
 
-/* Respect reduced motion globally */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -87,7 +83,6 @@
   }
 }
 
-/* Rock-solid A4 PDF Print Styles (removes browser headers/footers, prevents blank boxes) */
 @media print {
   @page {
     size: A4 portrait;

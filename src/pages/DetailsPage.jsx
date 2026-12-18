@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   FileText,
   Loader2,
   MapPin,
@@ -20,6 +21,7 @@ import {
   BNS_SECTIONS,
   INCIDENT_CATEGORIES,
   detectBnsSections,
+  getRequiredDocumentsForCategory,
 } from '../data/bnsDatabase';
 import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
 import { useToast } from '../components/Toast';
@@ -32,6 +34,22 @@ import {
 import { reverseGeocodeCoords } from '../services/authService';
 
 const MAX_EVIDENCE_FILES = 5;
+const MAX_EVIDENCE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_EVIDENCE_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+]);
+const ALLOWED_EVIDENCE_EXT_RE = /\.(jpe?g|png|webp|pdf)$/i;
+
+function isSafeEvidenceFile(file) {
+  if (!file || file.size <= 0 || file.size > MAX_EVIDENCE_BYTES) return false;
+  const typeOk = !file.type || ALLOWED_EVIDENCE_TYPES.has(file.type.toLowerCase());
+  const extOk = ALLOWED_EVIDENCE_EXT_RE.test(file.name || '');
+  return typeOk && extOk;
+}
 
 function formatBytes(bytes) {
   if (!bytes || bytes < 1024) return `${bytes || 0} B`;
@@ -45,6 +63,16 @@ function formatTimer(seconds) {
   return `${mins}:${secs}`;
 }
 
+function ChecklistLine({ text }) {
+  const translated = useDynamicText(text);
+  return (
+    <li className="flex items-start gap-1.5 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 leading-snug">
+      <CheckCircle2 className="h-3.5 w-3.5 text-[#059669] dark:text-[#34D399] shrink-0 mt-0.5" aria-hidden="true" />
+      <span>{translated || text}</span>
+    </li>
+  );
+}
+
 function BnsLawCard({ section, onRemove, t }) {
   const translatedTitle = useDynamicText(section.title);
   const translatedIpc = useDynamicText(section.ipcEquivalent);
@@ -56,7 +84,7 @@ function BnsLawCard({ section, onRemove, t }) {
       : `${t('bnsOldLabel')} ${translatedIpc}`;
 
   return (
-    <div className="min-w-0 rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-3.5 transition-colors">
+    <div className="min-w-0 rounded-2xl border border-slate-200/90 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-3 sm:p-3.5 transition-colors">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-1.5">
@@ -136,13 +164,14 @@ function DynamicFollowUpField({ question, index, value, onChange, fallbackPlaceh
   const translatedPlaceholder = useDynamicText(question.placeholder || fallbackPlaceholder);
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-4">
+    <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-3.5 sm:p-4">
       <label className="block">
         <span className="block text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-2">
           {index + 1}. {translatedQuestion}
         </span>
         <input
           type="text"
+          maxLength={1000}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={translatedPlaceholder}
@@ -198,7 +227,6 @@ export default function DetailsPage({
     latestNarrativeRef.current = formData.narrative || '';
   }, [formData.narrative]);
 
-  // Close custom BNS dropdown on outside click or Escape
   useEffect(() => {
     if (!isCustomPickerOpen) return undefined;
     const onOutside = (e) => {
@@ -217,7 +245,6 @@ export default function DetailsPage({
     };
   }, [isCustomPickerOpen]);
 
-  // Create/clean up audio preview URL when audioBlob changes
   useEffect(() => {
     if (!formData.audioBlob) {
       setAudioPreviewUrl('');
@@ -230,7 +257,6 @@ export default function DetailsPage({
     };
   }, [formData.audioBlob]);
 
-  // Cleanup active streams/recognition on unmount
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -238,14 +264,14 @@ export default function DetailsPage({
         try {
           recognitionRef.current.stop();
         } catch {
-          // Ignore stop errors
+          void 0;
         }
       }
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         try {
           mediaRecorderRef.current.stop();
         } catch {
-          // Ignore stop errors
+          void 0;
         }
       }
       if (mediaStreamRef.current) {
@@ -254,7 +280,6 @@ export default function DetailsPage({
     };
   }, []);
 
-  // Real-time BNS detection synced into formData.selectedSections
   const liveDetected = useMemo(
     () => detectBnsSections(formData.narrative, formData.category),
     [formData.narrative, formData.category]
@@ -312,6 +337,11 @@ export default function DetailsPage({
     [formData.category]
   );
 
+  const requiredDocs = useMemo(
+    () => getRequiredDocumentsForCategory(formData.category),
+    [formData.category]
+  );
+
   const stopRecording = () => {
     setIsRecording(false);
     setLiveInterimText('');
@@ -324,7 +354,7 @@ export default function DetailsPage({
       try {
         recognitionRef.current.stop();
       } catch {
-        // Ignore stop errors
+        void 0;
       }
       recognitionRef.current = null;
     }
@@ -333,7 +363,7 @@ export default function DetailsPage({
       try {
         mediaRecorderRef.current.stop();
       } catch {
-        // Ignore stop errors
+        void 0;
       }
     }
 
@@ -376,7 +406,7 @@ export default function DetailsPage({
         mediaRecorderRef.current = recorder;
         startedAny = true;
       } catch {
-        // Mic access refused or unavailable
+        void 0;
       }
     }
 
@@ -443,6 +473,12 @@ export default function DetailsPage({
     const incoming = Array.from(fileList || []);
     if (incoming.length === 0) return;
 
+    const validIncoming = incoming.filter(isSafeEvidenceFile);
+    if (validIncoming.length < incoming.length) {
+      showToast(t('uploadInvalidFile'), 'warning', 3200);
+    }
+    if (validIncoming.length === 0) return;
+
     const existing = formData.evidenceFiles || [];
     const remainingSlots = MAX_EVIDENCE_FILES - existing.length;
 
@@ -451,19 +487,21 @@ export default function DetailsPage({
       return;
     }
 
-    const accepted = incoming.slice(0, remainingSlots).map((file) => ({
+    const accepted = validIncoming.slice(0, remainingSlots).map((file) => ({
       id: `${file.name}-${file.size}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name: file.name,
       size: file.size,
       type: file.type,
       file,
-      previewUrl: file.type?.startsWith('image/') ? URL.createObjectURL(file) : null,
+      previewUrl: file.type?.startsWith('image/') && file.type !== 'image/svg+xml'
+        ? URL.createObjectURL(file)
+        : null,
     }));
 
     onUpdateForm({ evidenceFiles: [...existing, ...accepted] });
     showToast(t('toastFileAdded', { count: accepted.length }), 'success', 2200);
 
-    if (incoming.length > remainingSlots) {
+    if (validIncoming.length > remainingSlots) {
       showToast(t('toastFileLimit'), 'warning');
     }
   };
@@ -613,12 +651,11 @@ export default function DetailsPage({
   const BackIcon = currentLanguage.rtl ? ArrowRight : ArrowLeft;
   const ForwardIcon = currentLanguage.rtl ? ArrowLeft : ArrowRight;
 
-  // Follow-Up View (Max 2 Rounds)
   if (formData.needsFollowUp && formData.followUpQuestions?.length > 0) {
     const round = Math.min(2, Math.max(1, formData.followUpRound || 1));
 
     return (
-      <section className="rounded-3xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-5 sm:p-8 shadow-sm animate-step-in space-y-6">
+      <section className="rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 sm:p-8 shadow-sm animate-step-in space-y-4 sm:space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex items-center gap-2 rounded-full bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-900/50 px-3 py-1 text-xs font-bold text-[#EA580C] dark:text-[#FB923C]">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -639,7 +676,7 @@ export default function DetailsPage({
           </p>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           {formData.followUpQuestions.map((question, idx) => (
             <DynamicFollowUpField
               key={question.id || idx}
@@ -706,7 +743,6 @@ export default function DetailsPage({
 
   return (
     <form onSubmit={handleTriggerAnalyze} className="space-y-3 sm:space-y-4">
-      {/* Slim Top Strip: Category Pill + Change Link */}
       <div className="flex items-center gap-2 flex-wrap px-0.5 sm:px-1">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-900/70 px-3 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-300">
           <span className="h-1.5 w-1.5 rounded-full bg-[#1D4ED8] dark:bg-blue-400" aria-hidden="true" />
@@ -721,7 +757,6 @@ export default function DetailsPage({
         </button>
       </div>
 
-      {/* Main Clean Citizen Form */}
       <section className="rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-3.5 sm:p-8 shadow-sm space-y-4 sm:space-y-7 transition-colors duration-300">
         <div>
           <h2 className="text-lg sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -732,7 +767,6 @@ export default function DetailsPage({
           </p>
         </div>
 
-        {/* Section 1: YOUR DETAILS */}
         <div className="pt-3.5 sm:pt-5 border-t border-slate-200 dark:border-slate-800/80 space-y-3 sm:space-y-4">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t('step2SectionYourDetails')}
@@ -748,6 +782,7 @@ export default function DetailsPage({
               </span>
               <input
                 type="text"
+                maxLength={120}
                 value={formData.reporterName}
                 onChange={(e) => onUpdateForm({ reporterName: e.target.value })}
                 placeholder={t('reporterNamePlaceholder')}
@@ -759,6 +794,7 @@ export default function DetailsPage({
               <span className={LABEL_CLASS}>{t('guardianNameLabel')}</span>
               <input
                 type="text"
+                maxLength={120}
                 value={formData.guardianName}
                 onChange={(e) => onUpdateForm({ guardianName: e.target.value })}
                 placeholder={t('guardianNamePlaceholder')}
@@ -808,6 +844,7 @@ export default function DetailsPage({
               </div>
               <input
                 type="text"
+                maxLength={400}
                 aria-label={t('reporterAddressLabel')}
                 value={formData.reporterAddress}
                 onChange={(e) => {
@@ -826,7 +863,6 @@ export default function DetailsPage({
           </div>
         </div>
 
-        {/* Section 2: INCIDENT DETAILS */}
         <div className="pt-4 sm:pt-6 border-t border-slate-200 dark:border-slate-800/80 space-y-3 sm:space-y-4">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t('step2SectionIncidentDetails')}
@@ -847,6 +883,7 @@ export default function DetailsPage({
               <span className={LABEL_CLASS}>{t('incidentTimeLabel')}</span>
               <input
                 type="text"
+                maxLength={64}
                 value={formData.incidentTime}
                 onChange={(e) => onUpdateForm({ incidentTime: e.target.value })}
                 placeholder={t('incidentTimePlaceholder')}
@@ -882,6 +919,7 @@ export default function DetailsPage({
               </div>
               <input
                 type="text"
+                maxLength={400}
                 aria-label={t('locationLabel')}
                 value={formData.location}
                 onChange={(e) => {
@@ -902,6 +940,7 @@ export default function DetailsPage({
               <span className={LABEL_CLASS}>{t('policeStationLabel')}</span>
               <input
                 type="text"
+                maxLength={200}
                 value={formData.policeStation}
                 onChange={(e) => onUpdateForm({ policeStation: e.target.value })}
                 placeholder={t('policeStationPlaceholder')}
@@ -913,6 +952,7 @@ export default function DetailsPage({
               <span className={LABEL_CLASS}>{t('districtStateLabel')}</span>
               <input
                 type="text"
+                maxLength={160}
                 value={formData.districtState}
                 onChange={(e) => onUpdateForm({ districtState: e.target.value })}
                 placeholder={t('districtStatePlaceholder')}
@@ -924,6 +964,7 @@ export default function DetailsPage({
               <span className={LABEL_CLASS}>{t('accusedLabel')}</span>
               <input
                 type="text"
+                maxLength={500}
                 value={formData.accusedDetails}
                 onChange={(e) => onUpdateForm({ accusedDetails: e.target.value })}
                 placeholder={t('accusedPlaceholder')}
@@ -933,15 +974,13 @@ export default function DetailsPage({
           </div>
         </div>
 
-        {/* Section 3: COMPLAINT & EVIDENCE */}
         <div className="pt-4 sm:pt-6 border-t border-slate-200 dark:border-slate-800/80 space-y-3 sm:space-y-5">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t('step2SectionComplaintEvidence')}
           </h3>
 
-          {/* Voice Recorder + Evidence Upload */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-4 space-y-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-3.5 sm:p-4 space-y-2.5 sm:space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                   <Mic className="h-4 w-4 text-[#EA580C] dark:text-[#FB923C]" aria-hidden="true" />
@@ -1011,7 +1050,7 @@ export default function DetailsPage({
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-4 space-y-3">
+            <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-slate-50/70 dark:bg-[#0B1120] p-3.5 sm:p-4 space-y-2.5 sm:space-y-3">
               <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                 <UploadCloud className="h-4 w-4 text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
                 <span>{t('uploadSectionTitle')}</span>
@@ -1037,7 +1076,7 @@ export default function DetailsPage({
                     fileInputRef.current?.click();
                   }
                 }}
-                className={`cursor-pointer rounded-xl border-2 border-dashed p-3.5 text-center transition-colors ${
+                className={`cursor-pointer rounded-xl border-2 border-dashed p-3 sm:p-3.5 text-center transition-colors ${
                   isDraggingFiles
                     ? 'border-[#1D4ED8] bg-blue-50/70 dark:bg-blue-950/30'
                     : 'border-slate-300 dark:border-[#1E293B] hover:border-[#1D4ED8] dark:hover:border-blue-500'
@@ -1046,7 +1085,7 @@ export default function DetailsPage({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*,.pdf"
+                  accept="image/jpeg,image/png,image/webp,.pdf"
                   multiple
                   onChange={(e) => {
                     handleFilesSelected(e.target.files);
@@ -1060,6 +1099,17 @@ export default function DetailsPage({
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                   {t('uploadTypesHint')}
                 </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200/80 dark:border-[#1E293B] bg-white/80 dark:bg-[#111827]/70 p-2.5 sm:p-3 space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t('docsChecklistTitle')}
+                </p>
+                <ul className="space-y-1">
+                  {requiredDocs.map((doc) => (
+                    <ChecklistLine key={doc} text={doc} />
+                  ))}
+                </ul>
               </div>
 
               {formData.evidenceFiles?.length > 0 && (
@@ -1108,7 +1158,6 @@ export default function DetailsPage({
             </div>
           </div>
 
-          {/* Narrative Textarea */}
           <div className="space-y-1.5">
             <label className="block">
               <span className={LABEL_CLASS}>
@@ -1119,13 +1168,14 @@ export default function DetailsPage({
               </span>
               <textarea
                 rows={5}
+                maxLength={5000}
                 value={formData.narrative}
                 onChange={(e) => {
                   if (validationError) setValidationError('');
                   onUpdateForm({ narrative: e.target.value });
                 }}
                 placeholder={t('narrativePlaceholder')}
-                className={`w-full rounded-2xl border bg-slate-50/70 dark:bg-[#0B1120] px-4 py-3 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] ${
+                className={`w-full rounded-2xl border bg-slate-50/70 dark:bg-[#0B1120] px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] ${
                   validationError
                     ? 'border-rose-400 dark:border-rose-600'
                     : 'border-slate-200 dark:border-[#1E293B]'
@@ -1168,12 +1218,11 @@ export default function DetailsPage({
           </div>
         </div>
 
-        {/* Applicable Legal Sections (BNS 2023) — Zero-Overflow Grid */}
         <div
           ref={sectionRef}
           className={`reveal-item ${
             isRevealed ? 'is-revealed' : ''
-          } pt-6 border-t border-slate-200 dark:border-slate-800/80 space-y-3.5`}
+          } pt-4 sm:pt-6 border-t border-slate-200 dark:border-slate-800/80 space-y-3 sm:space-y-3.5`}
         >
           <div>
             <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
@@ -1190,7 +1239,7 @@ export default function DetailsPage({
               {t('bnsNoMatchYet')}
             </p>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
               {activeSections.map((sec) => (
                 <BnsLawCard
                   key={sec.id}
@@ -1202,7 +1251,6 @@ export default function DetailsPage({
             </div>
           )}
 
-          {/* Compact Searchable + Add Custom BNS Section Control */}
           <div className="relative pt-1" ref={pickerContainerRef}>
             <button
               type="button"
@@ -1250,8 +1298,7 @@ export default function DetailsPage({
           </div>
         </div>
 
-        {/* Navigation Actions */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800/80">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 pt-3 sm:pt-4 border-t border-slate-200 dark:border-slate-800/80">
           <button
             type="button"
             onClick={onBack}

@@ -1,5 +1,6 @@
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import urlencode
 
 from config import (
     AWS_REGION,
@@ -8,6 +9,7 @@ from config import (
     UPLOADS_DIR,
     has_aws_credentials,
 )
+from services.auth_service import sign_media_key
 
 try:
     import boto3
@@ -16,7 +18,11 @@ except ImportError:
 
 
 def _safe_relative_key(object_key):
-    parts = [p for p in str(object_key or "").replace("\\", "/").split("/") if p and p not in (".", "..")]
+    parts = [
+        p
+        for p in str(object_key or "").replace("\\", "/").split("/")
+        if p and p not in (".", "..") and not p.startswith(".")
+    ]
     if not parts:
         raise ValueError("Invalid object key")
     return "/".join(parts)
@@ -75,4 +81,6 @@ def generate_file_url(object_key, expires_in=3600):
         except Exception:
             pass
 
-    return f"{PUBLIC_BASE_URL}/uploads/{safe_key}"
+    exp, sig = sign_media_key(safe_key, expires_in=expires_in)
+    query = urlencode({"exp": exp, "sig": sig})
+    return f"{PUBLIC_BASE_URL}/uploads/{safe_key}?{query}"

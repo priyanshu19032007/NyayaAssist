@@ -54,7 +54,6 @@ export default function HomePage({
 
   return (
     <div className="space-y-4 sm:space-y-8">
-      {/* Clean Institutional Citizen Hero */}
       <section className="rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-3.5 sm:p-8 shadow-sm transition-colors duration-300">
         <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1 sm:mb-2">
           {t('heroBadge')}
@@ -68,7 +67,6 @@ export default function HomePage({
           {t('homeHeroSubtitle')}
         </p>
 
-        {/* Simple Inline Helpline Bar */}
         <div className="mt-3 pt-2.5 sm:mt-5 sm:pt-4 border-t border-slate-200 dark:border-neutral-800 text-xs sm:text-sm text-slate-600 dark:text-neutral-400 flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <span>{t('heroEmergencyPrefix')}</span>
           <a
@@ -88,7 +86,6 @@ export default function HomePage({
         </div>
       </section>
 
-      {/* 6-Card Incident Category Grid */}
       <section
         ref={gridRef}
         data-tour="category-grid"
@@ -175,12 +172,11 @@ export default function HomePage({
           })}
         </div>
 
-        {/* Subtle Secondary Link to Track Status */}
-        <div className="mt-6 flex justify-center">
+        <div className="mt-4 sm:mt-6 flex justify-center">
           <button
             type="button"
             onClick={onOpenTrack}
-            className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#1D4ED8] dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold text-[#1D4ED8] dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
           >
             <span>{t('homeAlreadyTracking')}</span>
             <DirectionalArrow className="h-4 w-4" aria-hidden="true" />

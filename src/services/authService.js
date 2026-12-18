@@ -1,6 +1,13 @@
-const API_BASE =
+const DEFAULT_API_BASE =
+  typeof window !== 'undefined' &&
+  window.location.hostname !== 'localhost' &&
+  window.location.hostname !== '127.0.0.1'
+    ? ''
+    : 'http://localhost:8000';
+
+export const API_BASE =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-  'http://localhost:8000';
+  DEFAULT_API_BASE;
 
 const TOKEN_STORAGE_KEY = 'nyaya_auth_token_v1';
 const USER_STORAGE_KEY = 'nyaya_auth_user_v1';
@@ -14,7 +21,7 @@ function readFromStorage(key) {
   }
 }
 
-export function getAuthToken() {
+function getAuthToken() {
   return readFromStorage(TOKEN_STORAGE_KEY);
 }
 
@@ -34,12 +41,12 @@ function isTokenInLocalStorage() {
     if (localStorage.getItem(TOKEN_STORAGE_KEY)) return true;
     if (sessionStorage.getItem(TOKEN_STORAGE_KEY)) return false;
   } catch {
-    // Default to localStorage semantics
+    return true;
   }
   return true;
 }
 
-export function setAuthSession({ accessToken, user, rememberMe = true }) {
+function setAuthSession({ accessToken, user, rememberMe = true }) {
   if (typeof window === 'undefined') return;
   try {
     const targetStorage = rememberMe ? localStorage : sessionStorage;
@@ -55,7 +62,7 @@ export function setAuthSession({ accessToken, user, rememberMe = true }) {
       targetStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
     }
   } catch {
-    // Ignore storage errors cleanly
+    return;
   }
 }
 
@@ -67,7 +74,7 @@ export function clearAuthSession() {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     sessionStorage.removeItem(USER_STORAGE_KEY);
   } catch {
-    // Ignore storage errors cleanly
+    return;
   }
 }
 
@@ -337,7 +344,7 @@ async function fetchNominatimFallback(lat, lon) {
     );
     if (backendData?.formattedAddress) return backendData;
   } catch {
-    // Fall back to direct public Nominatim client query when FastAPI backend is offline
+    void 0;
   }
 
   const osmPayload = await fetchJsonTimeout(
@@ -383,7 +390,7 @@ export async function reverseGeocodeCoords(lat, lon) {
       return osmResult;
     }
   } catch {
-    // If Nominatim fallback fails, return BigDataCloud result if resolved
+    void 0;
   }
 
   if (primaryResult?.formattedAddress) {

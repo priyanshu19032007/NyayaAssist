@@ -1,23 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { ToastProvider, useToast } from './components/Toast';
 import Navbar from './components/Navbar';
-import StepProgress from './components/StepProgress';
-import TutorialTour, { TOUR_STORAGE_KEY } from './components/TutorialTour';
 import AuthPage from './pages/AuthPage';
-import HomePage from './pages/HomePage';
-import DetailsPage from './pages/DetailsPage';
-import DraftPage from './pages/DraftPage';
-import AwsAnalyzerPage from './pages/AwsAnalyzerPage';
-import TrackPage from './pages/TrackPage';
-import TriageDashboard from './pages/TriageDashboard';
-import {
-  analyzeComplaint,
-  finalizeComplaint,
-  submitFollowUp,
-} from './services/api';
 import {
   clearAuthSession,
   fetchCurrentUser,
@@ -26,6 +13,25 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from './services/authService';
+
+const StepProgress = lazy(() => import('./components/StepProgress'));
+const TutorialTour = lazy(() => import('./components/TutorialTour'));
+const HomePage = lazy(() => import('./pages/HomePage'));
+const DetailsPage = lazy(() => import('./pages/DetailsPage'));
+const DraftPage = lazy(() => import('./pages/DraftPage'));
+const AwsAnalyzerPage = lazy(() => import('./pages/AwsAnalyzerPage'));
+const TrackPage = lazy(() => import('./pages/TrackPage'));
+const TriageDashboard = lazy(() => import('./pages/TriageDashboard'));
+
+const TOUR_STORAGE_KEY = 'nyaya_tour_seen';
+
+function PageLoader() {
+  return (
+    <div className="min-h-[260px] flex items-center justify-center">
+      <Loader2 className="h-6 w-6 animate-spin text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
+    </div>
+  );
+}
 
 function getTodayIsoDate() {
   try {
@@ -83,7 +89,7 @@ function AppShell() {
   const { showToast } = useToast();
 
   const [currentUser, setCurrentUser] = useState(() => getStoredUser());
-  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
+  const [authMode, setAuthMode] = useState('login');
 
   const [activeView, setActiveView] = useState(() => {
     const u = getStoredUser();
@@ -147,7 +153,7 @@ function AppShell() {
             try {
               new window.Notification(newest.title, { body: newest.message });
             } catch {
-              // Ignore browser notification failure
+              void 0;
             }
           }
         }
@@ -157,7 +163,6 @@ function AppShell() {
     [currentUser, showToast]
   );
 
-  // Verify existing stored JWT on initial load
   useEffect(() => {
     let active = true;
     fetchCurrentUser()
@@ -182,7 +187,6 @@ function AppShell() {
     };
   }, []);
 
-  // Poll notifications every 25s when logged in
   useEffect(() => {
     if (!currentUser) {
       setNotifications([]);
@@ -228,33 +232,30 @@ function AppShell() {
     [currentUser?.role, currentStep, navigateWithHistory]
   );
 
-  const handleAuthSuccess = useCallback(
-    (user) => {
-      setCurrentUser(user);
-      setAuthMode('login');
-      const startView = user?.role === 'admin' ? 'triage' : 'file';
-      setActiveView(startView);
-      setCurrentStep(1);
-      setHighestStepReached(1);
-      if (user?.role === 'user') {
-        setFirFormData({
-          ...INITIAL_FIR_FORM_DATA,
-          incidentDate: getTodayIsoDate(),
-          reporterName: user.fullName || '',
-          reporterPhone: user.mobile || '',
-        });
-      }
-      if (
-        typeof window !== 'undefined' &&
-        'Notification' in window &&
-        window.Notification.permission === 'default'
-      ) {
-        window.Notification.requestPermission().catch(() => {});
-      }
-      scrollPageToTop();
-    },
-    []
-  );
+  const handleAuthSuccess = useCallback((user) => {
+    setCurrentUser(user);
+    setAuthMode('login');
+    const startView = user?.role === 'admin' ? 'triage' : 'file';
+    setActiveView(startView);
+    setCurrentStep(1);
+    setHighestStepReached(1);
+    if (user?.role === 'user') {
+      setFirFormData({
+        ...INITIAL_FIR_FORM_DATA,
+        incidentDate: getTodayIsoDate(),
+        reporterName: user.fullName || '',
+        reporterPhone: user.mobile || '',
+      });
+    }
+    if (
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      window.Notification.permission === 'default'
+    ) {
+      window.Notification.requestPermission().catch(() => {});
+    }
+    scrollPageToTop();
+  }, []);
 
   const handleLogout = useCallback(() => {
     clearAuthSession();
@@ -286,6 +287,7 @@ function AppShell() {
   const handleAnalyzeComplaint = useCallback(async () => {
     setIsAnalyzing(true);
     try {
+      const { analyzeComplaint } = await import('./services/api');
       const response = await analyzeComplaint({
         formData: firFormData,
         audioBlob: firFormData.audioBlob,
@@ -329,6 +331,7 @@ function AppShell() {
     async ({ skipped = false } = {}) => {
       setIsSubmittingFollowUp(true);
       try {
+        const { submitFollowUp } = await import('./services/api');
         const currentRound = Math.max(1, firFormData.followUpRound || 1);
         const response = await submitFollowUp({
           sessionId: firFormData.followUpSessionId,
@@ -385,6 +388,7 @@ function AppShell() {
     async (firTextOverride) => {
       setIsFinalizing(true);
       try {
+        const { finalizeComplaint } = await import('./services/api');
         const firText =
           firTextOverride ||
           firFormData.finalFirText ||
@@ -475,13 +479,7 @@ function AppShell() {
       return;
     }
 
-    if (activeView === 'track') {
-      setActiveView('file');
-      scrollPageToTop();
-      return;
-    }
-
-    if (activeView === 'triage') {
+    if (activeView === 'track' || activeView === 'triage') {
       setActiveView('file');
       scrollPageToTop();
       return;
@@ -505,7 +503,6 @@ function AppShell() {
     }
   }, [currentUser, authMode, activeView, currentStep, firFormData.needsFollowUp, updateFormData]);
 
-  // Browser popstate sync for seamless browser Back support
   useEffect(() => {
     const onPopState = (event) => {
       const state = event.state;
@@ -623,90 +620,97 @@ function AppShell() {
             onModeChange={(nextMode) => setAuthMode(nextMode)}
             onAuthSuccess={handleAuthSuccess}
           />
-        ) : activeView === 'file' ? (
-          <>
-            <StepProgress
-              currentStep={currentStep}
-              highestStepReached={highestStepReached}
-              onSelectStep={(step) => goToStep(step)}
-            />
-
-            <div key={`step-${currentStep}`} className="animate-step-in">
-              {currentStep === 1 && (
-                <HomePage
-                  selectedCategory={firFormData.category}
-                  onSelectCategory={handleSelectCategory}
-                  onOpenTrack={() => handleOpenTrackWithId()}
-                />
-              )}
-
-              {currentStep === 2 && (
-                <DetailsPage
-                  formData={firFormData}
-                  onUpdateForm={updateFormData}
-                  onBack={() => goToStep(1)}
-                  onAnalyze={handleAnalyzeComplaint}
-                  onSubmitFollowUp={handleSubmitFollowUp}
-                  isAnalyzing={isAnalyzing}
-                  isSubmittingFollowUp={isSubmittingFollowUp}
-                />
-              )}
-
-              {currentStep === 3 && (
-                <DraftPage
-                  formData={firFormData}
-                  onUpdateForm={updateFormData}
-                  onBack={() => goToStep(2)}
-                  onNext={() => goToStep(4)}
-                  onFinalize={handleFinalizeComplaint}
-                  onTrackId={handleOpenTrackWithId}
-                  isFinalizing={isFinalizing}
-                />
-              )}
-
-              {currentStep === 4 && (
-                <AwsAnalyzerPage
-                  formData={firFormData}
-                  onBack={() => goToStep(3)}
-                  onFinalize={handleFinalizeComplaint}
-                  onTrackId={handleOpenTrackWithId}
-                  onNewComplaint={handleResetComplaint}
-                  isFinalizing={isFinalizing}
-                />
-              )}
-            </div>
-          </>
-        ) : activeView === 'triage' && currentUser.role === 'admin' ? (
-          <div key="view-triage" className="animate-step-in">
-            <TriageDashboard
-              showToast={showToast}
-              registerBackHandler={(fn) => {
-                detailBackHandlerRef.current = fn;
-              }}
-            />
-          </div>
         ) : (
-          <div key="view-track" className="animate-step-in">
-            <TrackPage
-              currentUser={currentUser}
-              initialTrackingId={trackPrefillId}
-              onFileNew={() => {
-                setActiveView('file');
-                scrollPageToTop();
-              }}
-            />
-          </div>
+          <Suspense fallback={<PageLoader />}>
+            {activeView === 'file' ? (
+              <>
+                <StepProgress
+                  currentStep={currentStep}
+                  highestStepReached={highestStepReached}
+                  onSelectStep={(step) => goToStep(step)}
+                />
+
+                <div key={`step-${currentStep}`} className="animate-step-in">
+                  {currentStep === 1 && (
+                    <HomePage
+                      selectedCategory={firFormData.category}
+                      onSelectCategory={handleSelectCategory}
+                      onOpenTrack={() => handleOpenTrackWithId()}
+                    />
+                  )}
+
+                  {currentStep === 2 && (
+                    <DetailsPage
+                      formData={firFormData}
+                      onUpdateForm={updateFormData}
+                      onBack={() => goToStep(1)}
+                      onAnalyze={handleAnalyzeComplaint}
+                      onSubmitFollowUp={handleSubmitFollowUp}
+                      isAnalyzing={isAnalyzing}
+                      isSubmittingFollowUp={isSubmittingFollowUp}
+                    />
+                  )}
+
+                  {currentStep === 3 && (
+                    <DraftPage
+                      formData={firFormData}
+                      onUpdateForm={updateFormData}
+                      onBack={() => goToStep(2)}
+                      onNext={() => goToStep(4)}
+                      onFinalize={handleFinalizeComplaint}
+                      onTrackId={handleOpenTrackWithId}
+                      isFinalizing={isFinalizing}
+                    />
+                  )}
+
+                  {currentStep === 4 && (
+                    <AwsAnalyzerPage
+                      formData={firFormData}
+                      onBack={() => goToStep(3)}
+                      onFinalize={handleFinalizeComplaint}
+                      onTrackId={handleOpenTrackWithId}
+                      onNewComplaint={handleResetComplaint}
+                      isFinalizing={isFinalizing}
+                    />
+                  )}
+                </div>
+              </>
+            ) : activeView === 'triage' && currentUser.role === 'admin' ? (
+              <div key="view-triage" className="animate-step-in">
+                <TriageDashboard
+                  showToast={showToast}
+                  onAuthError={handleLogout}
+                  registerBackHandler={(fn) => {
+                    detailBackHandlerRef.current = fn;
+                  }}
+                />
+              </div>
+            ) : (
+              <div key="view-track" className="animate-step-in">
+                <TrackPage
+                  currentUser={currentUser}
+                  initialTrackingId={trackPrefillId}
+                  onFileNew={() => {
+                    setActiveView('file');
+                    scrollPageToTop();
+                  }}
+                />
+              </div>
+            )}
+          </Suspense>
         )}
       </main>
 
-      <footer className="no-print border-t border-slate-200/80 dark:border-neutral-800 bg-white/70 dark:bg-neutral-950/90 py-4 px-4 text-center text-xs text-slate-500 dark:text-neutral-400 transition-colors duration-300">
+      <footer className="no-print border-t border-slate-200/80 dark:border-neutral-800 bg-white/70 dark:bg-neutral-950/90 py-3 sm:py-4 px-4 text-center text-xs text-slate-500 dark:text-neutral-400 transition-colors duration-300">
         <p>
           {t('brandName')} • {t('brandTagline')} • {t('awsPowered')}
         </p>
       </footer>
 
-      {currentUser && (
-        <TutorialTour isOpen={isTourOpen} onClose={() => setIsTourOpen(false)} />
+      {currentUser && isTourOpen && (
+        <Suspense fallback={null}>
+          <TutorialTour isOpen={isTourOpen} onClose={() => setIsTourOpen(false)} />
+        </Suspense>
       )}
     </div>
   );
