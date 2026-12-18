@@ -262,15 +262,18 @@ function AppShell() {
 
   const refreshNotifications = useCallback(
     async ({ announceNew = false, isBackgroundPoll = false } = {}) => {
-      if (!currentUser) return;
+      if (!currentUser) return { ok: true };
       if (isBackgroundPoll && Date.now() - lastNotifReadAtRef.current < 5000) {
-        return;
+        return { ok: true, skipped: true };
       }
       const seqAtStart = notifMutationSeqRef.current;
       try {
         const res = await fetchNotifications();
-        if (seqAtStart !== notifMutationSeqRef.current || res?.ok === false) {
-          return;
+        if (seqAtStart !== notifMutationSeqRef.current) {
+          return { ok: true, superseded: true };
+        }
+        if (res?.ok === false) {
+          return { ok: false };
         }
         const items = res.notifications || [];
         const count =
@@ -299,8 +302,9 @@ function AppShell() {
           }
         }
         prevUnreadRef.current = count;
+        return { ok: true };
       } catch {
-        return;
+        return { ok: false };
       }
     },
     [currentUser, showToast]
@@ -993,6 +997,7 @@ function AppShell() {
                 <TriageDashboard
                   showToast={showToast}
                   onAuthError={handleLogout}
+                  onRefreshNotifications={refreshNotifications}
                   registerBackHandler={(fn) => {
                     detailBackHandlerRef.current = fn;
                   }}

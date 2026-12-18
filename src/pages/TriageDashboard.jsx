@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
@@ -21,6 +21,9 @@ import {
   deleteComplaintRecord,
   fetchAlertLogs,
   fetchComplaints,
+  getFallbackAlerts,
+  getFallbackComplaints,
+  isOfflineDemoMode,
   updateComplaintStatus,
 } from '../services/triageApi';
 
@@ -79,10 +82,67 @@ function formatDateTime(iso) {
   }
 }
 
-export default function TriageDashboard({ showToast, onAuthError, registerBackHandler }) {
+function buildSyncErrorMessage({
+  complaintsRes,
+  alertsRes,
+  notifsFailed,
+  isManualRefresh,
+}) {
+  const complaintsErr =
+    complaintsRes.status === 'rejected' ? complaintsRes.reason : null;
+  const alertsErr =
+    alertsRes.status === 'rejected' ? alertsRes.reason : null;
+
+  if (complaintsErr?.isOfflineDemo || alertsErr?.isOfflineDemo) {
+    return (
+      complaintsErr?.message ||
+      alertsErr?.message ||
+      'Offline Demo session has no backend connection. Please sign out and log in again to load live records.'
+    );
+  }
+
+  const complaintsMsg = complaintsErr?.message || '';
+  const alertsMsg = alertsErr?.message || '';
+
+  if (complaintsErr && alertsErr) {
+    const reason =
+      complaintsMsg === alertsMsg ? complaintsMsg : `${complaintsMsg}; ${alertsMsg}`;
+    return isManualRefresh
+      ? `Unable to refresh triage queue and alerts from backend (${reason || 'request failed'}).`
+      : `Live backend fetch failed (${reason || 'request failed'}). Showing Demo Data fallback — click Refresh to retry.`;
+  }
+
+  if (complaintsErr) {
+    return isManualRefresh
+      ? `Unable to refresh complaints queue from backend (${complaintsMsg || 'request failed'}).`
+      : `Live complaints fetch failed (${complaintsMsg || 'request failed'}). Showing Demo Data fallback — click Refresh to retry.`;
+  }
+
+  if (alertsErr) {
+    return isManualRefresh
+      ? `Unable to refresh alerts log from backend (${alertsMsg || 'request failed'}).`
+      : `Live alerts log fetch failed (${alertsMsg || 'request failed'}). Showing fallback alerts — click Refresh to retry.`;
+  }
+
+  if (notifsFailed && isManualRefresh) {
+    return 'Triage queue and alerts refreshed, but failed to sync notifications.';
+  }
+
+  return '';
+}
+
+export default function TriageDashboard({
+  showToast,
+  onAuthError,
+  registerBackHandler,
+  onRefreshNotifications,
+}) {
   const [complaints, setComplaints] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isDemoFallback, setIsDemoFallback] = useState(false);
+  const [refreshError, setRefreshError] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [urgencyFilter, setUrgencyFilter] = useState('All');
@@ -96,30 +156,120 @@ export default function TriageDashboard({ showToast, onAuthError, registerBackHa
   const [deletingId, setDeletingId] = useState('');
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
+  const fetchSeqRef = useRef(0);
+  const callbacksRef = useRef({ showToast, onAuthError, onRefreshNotifications });
+  callbacksRef.current = { showToast, onAuthError, onRefreshNotifications };
+
+  const syncTriageData = useCallback(async ({ isManualRefresh = false } = {}) => {
+    const seq = ++fetchSeqRef.current;
+    if (isManualRefresh) {
+      setIsRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
+    setRefreshError('');
+
     try {
-      const [list, logs] = await Promise.all([
-        fetchComplaints(),
-        fetchAlertLogs(),
+      if (!isManualRefresh && isOfflineDemoMode()) {
+        setComplaints(getFallbackComplaints());
+        setAlerts(getFallbackAlerts());
+        setIsDemoFallback(true);
+        return;
+      }
+
+      const {
+        showToast: toastFn,
+        onAuthError: authErrFn,
+        onRefreshNotifications: refreshNotifsFn,
+      } = callbacksRef.current;
+
+      const [complaintsRes, alertsRes, notifsRes] = await Promise.allSettled([
+        fetchComplaints({ forceRefresh: true }),
+        fetchAlertLogs({ forceRefresh: true }),
+        refreshNotifsFn
+          ? refreshNotifsFn({ announceNew: false })
+          : Promise.resolve({ ok: true }),
       ]);
-      setComplaints(list);
-      setAlerts(logs);
-    } catch (err) {
-      if (err?.isAuthError) {
-        if (showToast) {
-          showToast('Admin session expired. Please login again.', 'warning', 3600);
+
+      if (seq !== fetchSeqRef.current) return;
+
+      const authErr =
+        (complaintsRes.status === 'rejected' &&
+          complaintsRes.reason?.isAuthError &&
+          complaintsRes.reason) ||
+        (alertsRes.status === 'rejected' &&
+          alertsRes.reason?.isAuthError &&
+          alertsRes.reason);
+
+      if (authErr) {
+        if (toastFn) {
+          toastFn('Admin session expired. Please login again.', 'warning', 3600);
         }
-        onAuthError?.();
+        authErrFn?.();
+        return;
+      }
+
+      if (complaintsRes.status === 'fulfilled') {
+        const liveList = complaintsRes.value;
+        setComplaints(liveList);
+        setIsDemoFallback(false);
+        setSelectedComplaint((prev) => {
+          if (!prev) return null;
+          return (
+            liveList.find(
+              (c) =>
+                String(c.trackingId || '').toUpperCase() ===
+                String(prev.trackingId || '').toUpperCase()
+            ) || null
+          );
+        });
+      } else if (!isManualRefresh) {
+        setComplaints(getFallbackComplaints());
+        setIsDemoFallback(true);
+      }
+
+      if (alertsRes.status === 'fulfilled') {
+        setAlerts(alertsRes.value);
+      } else if (!isManualRefresh) {
+        setAlerts(getFallbackAlerts());
+      }
+
+      const notifsFailed =
+        notifsRes.status === 'rejected' ||
+        (notifsRes.status === 'fulfilled' && notifsRes.value?.ok === false);
+
+      const errMsg = buildSyncErrorMessage({
+        complaintsRes,
+        alertsRes,
+        notifsFailed,
+        isManualRefresh,
+      });
+
+      if (errMsg) {
+        setRefreshError(errMsg);
+        if (toastFn) {
+          toastFn(errMsg, 'warning', 4500);
+        }
+      } else {
+        setRefreshError('');
       }
     } finally {
-      setIsLoading(false);
+      if (isManualRefresh) {
+        setIsRefreshing(false);
+      } else {
+        setIsLoading(false);
+      }
     }
-  }, [onAuthError, showToast]);
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    syncTriageData({ isManualRefresh: false });
+  }, [syncTriageData]);
+
+  const handleRefresh = useCallback(() => {
+    if (isRefreshing || isLoading) return;
+    syncTriageData({ isManualRefresh: true });
+  }, [isRefreshing, isLoading, syncTriageData]);
 
   useEffect(() => {
     if (!registerBackHandler) return undefined;
@@ -153,11 +303,6 @@ export default function TriageDashboard({ showToast, onAuthError, registerBackHa
     setOfficerNoteDraft(item.latestNote || '');
     setStationDraft(item.policeStation || '');
   };
-
-  const isDemoFallback = useMemo(
-    () => complaints.some((c) => Boolean(c.isDemo)),
-    [complaints]
-  );
 
   const kpis = useMemo(() => {
     const total = complaints.length;
@@ -245,10 +390,21 @@ export default function TriageDashboard({ showToast, onAuthError, registerBackHa
         notifyChannel: ['sms', 'email'],
       });
 
-      const [refreshedList, refreshedAlerts] = await Promise.all([
-        fetchComplaints(),
-        fetchAlertLogs(),
-      ]);
+      let refreshedList;
+      let refreshedAlerts;
+      if (res?.offlineMode) {
+        refreshedList = getFallbackComplaints();
+        refreshedAlerts = getFallbackAlerts();
+        setIsDemoFallback(true);
+      } else {
+        [refreshedList, refreshedAlerts] = await Promise.all([
+          fetchComplaints({ forceRefresh: true }),
+          fetchAlertLogs({ forceRefresh: true }),
+        ]);
+        setIsDemoFallback(false);
+        setRefreshError('');
+        callbacksRef.current.onRefreshNotifications?.({ announceNew: false });
+      }
       setComplaints(refreshedList);
       setAlerts(refreshedAlerts);
 
@@ -307,13 +463,15 @@ export default function TriageDashboard({ showToast, onAuthError, registerBackHa
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={isLoading}
-            onClick={loadData}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-[#1D4ED8] px-3.5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] shadow-sm disabled:opacity-60 transition-colors"
+            disabled={isRefreshing || isLoading}
+            onClick={handleRefresh}
+            aria-busy={isRefreshing}
+            title={isRefreshing ? 'Refreshing live data...' : 'Refresh live queue & alerts'}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-[#1D4ED8] px-3.5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] shadow-sm disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
           >
             <RefreshCw
               className={`h-4 w-4 text-[#1D4ED8] dark:text-blue-400 ${
-                isLoading ? 'animate-spin' : ''
+                isRefreshing || isLoading ? 'animate-spin' : ''
               }`}
               aria-hidden="true"
             />
@@ -333,6 +491,39 @@ export default function TriageDashboard({ showToast, onAuthError, registerBackHa
           </button>
         </div>
       </div>
+
+      {refreshError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/90 dark:bg-rose-950/40 px-4 py-3 text-xs sm:text-sm text-rose-800 dark:text-rose-200 shadow-sm"
+        >
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+            <AlertTriangle
+              className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5 sm:mt-0"
+              aria-hidden="true"
+            />
+            <p className="font-medium leading-snug">{refreshError}</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={isRefreshing || isLoading}
+              onClick={handleRefresh}
+              className="rounded-lg border border-rose-300 dark:border-rose-800 bg-white dark:bg-neutral-950 hover:bg-rose-100/70 dark:hover:bg-rose-950/60 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300 disabled:opacity-60 transition-colors"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => setRefreshError('')}
+              aria-label="Dismiss error message"
+              className="p-1 rounded-lg text-rose-500 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-200 hover:bg-rose-100/60 dark:hover:bg-rose-900/40 transition-colors"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <section
         aria-label="Complaint triage summary"
@@ -451,10 +642,12 @@ export default function TriageDashboard({ showToast, onAuthError, registerBackHa
         ) : filteredComplaints.length === 0 ? (
           <div className="p-10 text-center space-y-2">
             <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-              No matching complaints found
+              {complaints.length === 0 ? 'No complaints found' : 'No matching complaints found'}
             </p>
             <p className="text-xs text-slate-500 dark:text-neutral-400">
-              Try clearing your search query or adjusting the filters above.
+              {complaints.length === 0
+                ? 'No citizen complaints have been filed in the database yet.'
+                : 'Try clearing your search query or adjusting the filters above.'}
             </p>
           </div>
         ) : (

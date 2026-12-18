@@ -10,7 +10,7 @@ import {
   isOfflineDemoSession,
 } from './authService.js';
 
-const REQUEST_TIMEOUT_MS = 8000;
+const REQUEST_TIMEOUT_MS = 15000;
 const ALERTS_STORAGE_KEY = 'nyaya_sns_alerts_v1';
 const DEMO_ALERTS_STORAGE_KEY = 'nyaya_demo_sns_alerts_v1';
 const TRACKED_STORAGE_KEY = 'nyaya_tracked_complaints';
@@ -51,12 +51,18 @@ const SEED_ALERTS = [
   },
 ];
 
+function withCacheBuster(url) {
+  const separator = url.includes('?') ? '&' : '?';
+  return `${url}${separator}t=${Date.now()}`;
+}
+
 async function fetchJsonWithTimeout(url, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
       ...options,
+      cache: options.cache || 'no-store',
       headers: {
         ...getAuthHeaders(),
         ...(options.headers || {}),
@@ -64,14 +70,43 @@ async function fetchJsonWithTimeout(url, options = {}) {
       signal: controller.signal,
     });
     if (!response.ok) {
-      const err = new Error(`HTTP ${response.status}`);
+      let detailMsg = '';
+      try {
+        const errBody = await response.json();
+        detailMsg =
+          (typeof errBody?.detail === 'string'
+            ? errBody.detail
+            : errBody?.detail?.message) ||
+          errBody?.message ||
+          '';
+      } catch {
+        detailMsg = '';
+      }
+      const err = new Error(
+        detailMsg ? `HTTP ${response.status}: ${detailMsg}` : `HTTP ${response.status}`
+      );
       err.status = response.status;
       if (response.status === 401 || response.status === 403) {
         err.isAuthError = true;
       }
       throw err;
     }
-    return await response.json();
+    const contentType = response.headers?.get?.('content-type') || '';
+    if (contentType && !contentType.includes('application/json')) {
+      throw new Error('Unexpected non-JSON response from backend.');
+    }
+    try {
+      return await response.json();
+    } catch {
+      throw new Error('Invalid JSON response from backend.');
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      const timeoutErr = new Error('Backend request timed out. Please try again.');
+      timeoutErr.isTimeout = true;
+      throw timeoutErr;
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -124,27 +159,56 @@ function appendLocalAlert(alertEntry, useDemoScope = false) {
   return updated;
 }
 
-export async function fetchComplaints() {
-  const useDemoScope = isDemoSession();
+export function isOfflineDemoMode() {
+  return isOfflineDemoSession();
+}
+
+export function getFallbackComplaints() {
+  return sortComplaintsByPriority(readTriageComplaints(isDemoSession()));
+}
+
+export function getFallbackAlerts() {
+  return readLocalAlerts(isDemoSession());
+}
+
+async function fetchTriageResource({
+  endpoint,
+  forceRefresh = false,
+  readOffline,
+  extractData,
+}) {
   if (isOfflineDemoSession()) {
-    return sortComplaintsByPriority(readTriageComplaints(true));
-  }
-  try {
-    const data = await fetchJsonWithTimeout(`${API_BASE}/api/admin/complaints`, {
-      method: 'GET',
-    });
-    const list = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.complaints)
-      ? data.complaints
-      : [];
-    return sortComplaintsByPriority(list);
-  } catch (err) {
-    if (err?.isAuthError) {
+    if (forceRefresh) {
+      const err = new Error(
+        'Offline Demo session has no backend connection. Please sign out and log in again to load live records.'
+      );
+      err.isOfflineDemo = true;
       throw err;
     }
-    return sortComplaintsByPriority(readTriageComplaints(useDemoScope));
+    return readOffline();
   }
+
+  const data = await fetchJsonWithTimeout(withCacheBuster(`${API_BASE}${endpoint}`), {
+    method: 'GET',
+    cache: 'no-store',
+  });
+  return extractData(data);
+}
+
+export async function fetchComplaints({ forceRefresh = false } = {}) {
+  return fetchTriageResource({
+    endpoint: '/api/admin/complaints',
+    forceRefresh,
+    readOffline: () => sortComplaintsByPriority(readTriageComplaints(true)),
+    extractData: (data) => {
+      const list = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.complaints)
+        ? data.complaints
+        : [];
+      return sortComplaintsByPriority(list);
+    },
+  });
 }
 
 function applyOfflineStatusUpdate(trackingId, body, useDemoScope) {
@@ -308,24 +372,12 @@ export async function deleteComplaintRecord(trackingId) {
   }
 }
 
-export async function fetchAlertLogs() {
-  const useDemoScope = isDemoSession();
-  if (isOfflineDemoSession()) {
-    return readLocalAlerts(true);
-  }
-  try {
-    const data = await fetchJsonWithTimeout(`${API_BASE}/api/alerts/logs`, {
-      method: 'GET',
-    });
-    return Array.isArray(data)
-      ? data
-      : Array.isArray(data?.logs)
-      ? data.logs
-      : [];
-  } catch (err) {
-    if (err?.isAuthError) {
-      throw err;
-    }
-    return readLocalAlerts(useDemoScope);
-  }
+export async function fetchAlertLogs({ forceRefresh = false } = {}) {
+  return fetchTriageResource({
+    endpoint: '/api/alerts/logs',
+    forceRefresh,
+    readOffline: () => readLocalAlerts(true),
+    extractData: (data) =>
+      Array.isArray(data) ? data : Array.isArray(data?.logs) ? data.logs : [],
+  });
 }
