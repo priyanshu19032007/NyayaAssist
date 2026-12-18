@@ -20,6 +20,8 @@ let inflightGeoPromise = null;
 const reverseCache = new Map();
 const inflightReverseMap = new Map();
 const pincodeCache = new Map();
+const inflightPincodeMap = new Map();
+const PINCODE_FETCH_TIMEOUT_MS = 15000;
 
 function normalizeWhitespace(val) {
   return String(val || '')
@@ -511,14 +513,24 @@ export async function lookupIndianPincode(rawPincode) {
   if (pincodeCache.has(pincode)) {
     return pincodeCache.get(pincode);
   }
-
-  const payload = await fetchJsonWithTimeout(
-    `${API_BASE}/api/pincode/${encodeURIComponent(pincode)}`,
-    5000
-  );
-  const offices = parseIndianPostOffices(payload, pincode);
-  if (offices.length > 0) {
-    pincodeCache.set(pincode, offices);
+  if (inflightPincodeMap.has(pincode)) {
+    return inflightPincodeMap.get(pincode);
   }
-  return offices;
+
+  const job = (async () => {
+    const payload = await fetchJsonWithTimeout(
+      `${API_BASE}/api/pincode/${encodeURIComponent(pincode)}`,
+      PINCODE_FETCH_TIMEOUT_MS
+    );
+    const offices = parseIndianPostOffices(payload, pincode);
+    if (offices.length > 0) {
+      pincodeCache.set(pincode, offices);
+    }
+    return offices;
+  })().finally(() => {
+    inflightPincodeMap.delete(pincode);
+  });
+
+  inflightPincodeMap.set(pincode, job);
+  return job;
 }

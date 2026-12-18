@@ -310,6 +310,7 @@ function LocationFieldExtras({
               type="text"
               inputMode="numeric"
               maxLength={6}
+              disabled={isLookingUpPin}
               aria-label={t('pinInputPlaceholder')}
               value={pinInput}
               onChange={(e) => onPinChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -325,7 +326,7 @@ function LocationFieldExtras({
                 }
               }}
               placeholder={t('pinInputPlaceholder')}
-              className="w-28 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] px-2.5 py-1 text-xs text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-28 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] px-2.5 py-1 text-xs text-[#0F172A] dark:text-[#F1F5F9] disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
             />
             <button
               type="button"
@@ -345,6 +346,13 @@ function LocationFieldExtras({
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
+
+          {isLookingUpPin && (
+            <p className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+              <Loader2 className="h-3 w-3 animate-spin text-[#1D4ED8] dark:text-blue-400" aria-hidden="true" />
+              <span>Fetching post offices for PIN {pinInput}...</span>
+            </p>
+          )}
 
           {showOffices && (
             <div className="space-y-1.5 pt-1.5 border-t border-slate-200/80 dark:border-[#1E293B]">
