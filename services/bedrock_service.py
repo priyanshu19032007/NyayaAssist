@@ -486,6 +486,32 @@ _KEYBOARD_MASH_PATTERNS = (
     "qazw", "wsxe", "edcr", "qwerty", "asdfgh", "zxcvbn", "123456", "abcdef",
 )
 
+_LONG_KEYBOARD_MASH_PATTERNS = (
+    "asdfg", "sdfgh", "dfghj", "fghjk", "ghjkl",
+    "qwert", "werty", "ertyu", "rtyui", "tyuio", "yuiop",
+    "zxcvb", "xcvbn", "cvbnm",
+    "qazws", "wsxed", "edcrf",
+    "qwerty", "asdfgh", "zxcvbn", "123456", "abcdef",
+)
+
+_COMPACT_MASH_PATTERNS = ("qwerty", "asdfgh", "zxcvbn", "123456", "abcdef")
+
+_PURE_MASH_TOKEN_RE = re.compile(
+    r"^(?:asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwer|wert|erty|rtyu|tyui|yuio|uiop|zxcv|xcvb|cvbn|vbnm|qazw|wsxe|edcr)+$",
+    re.IGNORECASE,
+)
+
+_SHORT_ABBREVIATION_SET = {
+    "olx", "pdf", "upi", "otp", "kyc", "atm", "fir", "sho", "bns", "ipc", "bnss",
+    "cctv", "imei", "gps", "sms", "sim", "url", "pin", "cvv", "emi", "noc", "mlc",
+    "rc", "dl", "id", "sbi", "hdfc", "icici", "pnb", "bob", "boi", "kotak", "axis",
+    "idfc", "rbl", "paytm", "gpay", "phonepe", "bhim", "npci", "uidai", "rto", "ncr",
+    "bhk", "rk", "sqft", "utr", "txn", "trn", "imps", "neft", "rtgs", "ifsc", "pnr",
+    "awb", "pan", "gst", "uid", "crn", "ack", "ord", "inv", "qr", "pos", "cod",
+    "whatsapp", "telegram", "instagram", "facebook", "youtube", "amazon", "flipkart",
+    "meesho", "swiggy", "zomato", "quikr", "jio", "airtel", "bsnl", "vi",
+}
+
 _EXPLICIT_FAKE_OR_TEST_PHRASES = (
     "just testing", "only testing", "testing 123", "test 123", "test fir",
     "test complaint", "fake complaint", "fake fir", "just checking", "only checking",
@@ -561,9 +587,109 @@ _IST_TZ = timezone(timedelta(hours=5, minutes=30))
 def _tokenize_multilingual(text):
     return [
         tok
-        for tok in re.split(r"[\s,.;:!?()\[\]{}\"'“”‘’/\\|<>~`@#$%^&*_+=—–-]+", str(text or ""))
+        for tok in re.split(r"[\s,.;:!?()\[\]{}\"'“”‘’/\\|<>~`@#$%^&*_+=—–।॥-]+", str(text or ""))
         if tok
     ]
+
+
+def _strip_valid_complaint_tokens_for_gibberish(raw_text=""):
+    s = str(raw_text or "")
+    s = re.sub(r"(?<![\w.])[\w.+-]{1,64}@[a-zA-Z0-9-]{2,32}(?:\.[a-zA-Z]{2,10})?(?![\w.])", " ", s)
+    s = re.sub(r"(?:₹|Rs\.?|INR)\s*\d[\d,]*(?:\.\d+)?(?:\s*/-)?", " ", s, flags=re.IGNORECASE)
+    s = re.sub(
+        r"\b\d[\d,]*(?:\.\d+)?(?:\s*/-)?\s*(?:rs\.?|inr|rupees?|rupay|rupaiye)\b",
+        " ",
+        s,
+        flags=re.IGNORECASE,
+    )
+    s = re.sub(r"\b\d{1,3}(?:,\d{2,3})+\b", " ", s)
+    s = re.sub(r"\b\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}\b", " ", s)
+    s = re.sub(r"\b\d{1,2}:\d{2}(?:\s*(?:am|pm|a\.m\.|p\.m\.))?\b", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)", " ", s)
+    s = re.sub(r"(?<!\d)0[6-9]\d{9}(?!\d)", " ", s)
+    s = re.sub(
+        r"\b(?:UTR|TXN|TRN|IMPS|NEFT|RTGS|REF|IFSC|PNR|AWB|IMEI|CRN|ACK|ORD|ORDER|INV|UPI|UID|PAN|GST|FIR|MLC)[-_:#/]?[A-Z0-9]{3,}\b",
+        " ",
+        s,
+        flags=re.IGNORECASE,
+    )
+    s = re.sub(r"\b[A-Z]{2}[-\s]?\d{1,2}[-\s]?[A-Z]{1,3}[-\s]?\d{3,4}\b", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\b(?=[A-Z0-9_-]*\d{4,})[A-Z0-9_-]{5,}\b", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\b\d{1,3}[a-zA-Z]{1,4}\b", " ", s)
+
+    def _replace_abbrev(match):
+        word = match.group(0)
+        low = word.lower()
+        if low in _SHORT_ABBREVIATION_SET:
+            return " "
+        if (
+            word == word.upper()
+            and len(word) <= 5
+            and re.search(r"[AEIOUY]", word)
+            and not _PURE_MASH_TOKEN_RE.fullmatch(low)
+        ):
+            return " "
+        return word
+
+    return re.sub(r"\b[A-Za-z]{2,12}\b", _replace_abbrev, s)
+
+
+def _is_consonant_heavy_latin_mash(alpha=""):
+    if not alpha or len(alpha) < 6:
+        return False
+    return not re.search(r"[aeiouy]", alpha) or bool(re.search(r"[bcdfghjklmnpqrstvwxz]{5,}", alpha))
+
+
+def _classify_complaint_prose_tokens(raw_text=""):
+    stripped = _strip_valid_complaint_tokens_for_gibberish(raw_text)
+    tokens = [tok for tok in _tokenize_multilingual(stripped) if _word_has_letter(tok)]
+    real_words = []
+    mash_words = []
+
+    for tok in tokens:
+        if any(ord(ch) > 127 for ch in tok):
+            if not re.search(r"(.)\1{4,}", tok.lower()):
+                real_words.append(tok)
+            continue
+
+        ascii_alnum = re.sub(r"[^a-z0-9]", "", tok.lower())
+        alpha = re.sub(r"[^a-z]", "", ascii_alnum)
+        if not alpha:
+            continue
+
+        is_mash = (
+            any(pat in ascii_alnum for pat in _LONG_KEYBOARD_MASH_PATTERNS)
+            or (len(alpha) >= 4 and bool(_PURE_MASH_TOKEN_RE.fullmatch(alpha)))
+            or _is_consonant_heavy_latin_mash(alpha)
+        )
+        if is_mash:
+            mash_words.append(tok)
+        elif (
+            len(alpha) >= 2
+            and alpha not in _CASUAL_OR_TEST_WORDS
+            and (alpha in _HINGLISH_MARKERS or alpha in _INCIDENT_INDICATORS or bool(re.search(r"[aeiouy]", alpha)))
+        ):
+            real_words.append(tok)
+
+    return stripped, tokens, real_words, mash_words
+
+
+def _has_keyboard_mash(raw_text=""):
+    raw = str(raw_text or "")
+    compact = re.sub(r"\s+", "", raw.lower())
+    if any(pat in compact for pat in _COMPACT_MASH_PATTERNS):
+        return True
+
+    for tok in _tokenize_multilingual(raw):
+        ascii_alnum = re.sub(r"[^a-z0-9]", "", tok.lower())
+        if not ascii_alnum:
+            continue
+        if any(pat in ascii_alnum for pat in _LONG_KEYBOARD_MASH_PATTERNS):
+            return True
+        alpha_only = re.sub(r"[^a-z]", "", ascii_alnum)
+        if len(alpha_only) >= 4 and _PURE_MASH_TOKEN_RE.fullmatch(alpha_only):
+            return True
+    return False
 
 
 def _word_has_letter(token):
@@ -642,14 +768,45 @@ def _has_gibberish_latin_mash(tokens):
 
     long_consonant_heavy = 0
     for tok in latin_tokens:
-        if len(tok) >= 6:
-            if not re.search(r"[aeiouy]", tok) or re.search(r"[bcdfghjklmnpqrstvwxz]{5,}", tok):
-                long_consonant_heavy += 1
+        if _is_consonant_heavy_latin_mash(tok):
+            long_consonant_heavy += 1
 
     return long_consonant_heavy >= max(1, (len(latin_tokens) + 1) // 2)
 
 
-def _run_heuristic_validation(text):
+def _has_real_words_and_bns_match(text, category="", extra_sections=None):
+    raw = str(text or "").strip()
+    if not raw:
+        return False
+    normalized = raw.lower()
+    if any(phrase in normalized for phrase in _EXPLICIT_FAKE_OR_TEST_PHRASES):
+        return False
+
+    letters_and_marks = [ch for ch in raw if unicodedata.category(ch)[0] in ("L", "M")]
+    meaningful_chars = [ch for ch in raw if unicodedata.category(ch)[0] in ("L", "M", "N")]
+    if len(letters_and_marks) < 8 or len(meaningful_chars) < 15:
+        return False
+
+    compact = re.sub(r"\s+", "", normalized)
+    if re.search(r"(.)\1{4,}", compact):
+        return False
+
+    all_words = [tok for tok in _tokenize_multilingual(raw) if _word_has_letter(tok)]
+    unique_words = {w.lower() for w in all_words}
+    if len(unique_words) == 1 or (len(all_words) >= 5 and len(unique_words) <= 2):
+        return False
+
+    _, _, real_words, mash_words = _classify_complaint_prose_tokens(raw)
+    if len(real_words) < 3 or len(mash_words) >= len(real_words):
+        return False
+
+    matched = detect_bns_sections(raw, category)
+    if matched:
+        return True
+    return bool(extra_sections)
+
+
+def _run_heuristic_validation(text, category=""):
     raw = str(text or "").strip()
     detected_lang = detect_language_label(raw)
 
@@ -685,7 +842,15 @@ def _run_heuristic_validation(text):
             "rejection_reason": "Please write at least 3 meaningful words describing what happened, where, and when.",
         }
 
-    compact = re.sub(r"\s+", "", raw.lower())
+    normalized = raw.lower()
+    if any(phrase in normalized for phrase in _EXPLICIT_FAKE_OR_TEST_PHRASES):
+        return {
+            "is_valid_complaint": False,
+            "detected_language": detected_lang,
+            "rejection_reason": "Test, prank, or joke entries cannot be submitted as an official FIR complaint.",
+        }
+
+    compact = re.sub(r"\s+", "", normalized)
     if re.search(r"(.)\1{4,}", compact):
         return {
             "is_valid_complaint": False,
@@ -709,7 +874,13 @@ def _run_heuristic_validation(text):
             "rejection_reason": "Repeated word spam detected. Please describe the real incident clearly.",
         }
 
-    if any(pat in compact for pat in _KEYBOARD_MASH_PATTERNS) or _has_gibberish_latin_mash(words):
+    stripped, prose_tokens, real_words, mash_words = _classify_complaint_prose_tokens(raw)
+    matched_bns = detect_bns_sections(raw, category)
+    has_real_words_and_bns = (
+        len(real_words) >= 3 and len(mash_words) < len(real_words) and len(matched_bns) > 0
+    )
+
+    if (_has_keyboard_mash(stripped) or _has_gibberish_latin_mash(prose_tokens)) and not has_real_words_and_bns:
         return {
             "is_valid_complaint": False,
             "detected_language": detected_lang,
@@ -719,7 +890,7 @@ def _run_heuristic_validation(text):
     return {"is_valid_complaint": True, "detected_language": detected_lang, "rejection_reason": ""}
 
 
-def _has_incident_signal(text):
+def _has_incident_signal(text, category=""):
     normalized = str(text or "").lower()
     tokens = _tokenize_multilingual(normalized)
     for tok in tokens:
@@ -727,12 +898,14 @@ def _has_incident_signal(text):
             return True
         if any(tok.startswith(stem) for stem in _INCIDENT_INDICATORS if len(stem) >= 5):
             return True
-    return any(ind in normalized for ind in _INCIDENT_INDICATORS if not ind.isascii())
+    if any(ind in normalized for ind in _INCIDENT_INDICATORS if not ind.isascii()):
+        return True
+    return bool(detect_bns_sections(normalized, category))
 
 
-def _local_semantic_guardrail(text, detected_lang):
+def _local_semantic_guardrail(text, detected_lang, category=""):
     normalized = str(text or "").lower()
-    has_incident = _has_incident_signal(normalized)
+    has_incident = _has_incident_signal(normalized, category=category)
 
     if any(phrase in normalized for phrase in _EXPLICIT_FAKE_OR_TEST_PHRASES):
         return {
@@ -774,7 +947,7 @@ def validate_meaningful_address(address_str="", field_label="Address"):
         return False, f"{field_label} must include at least one valid place or town name."
 
     compact = re.sub(r"\s+", "", raw.lower())
-    if re.search(r"(.)\1{4,}", compact) or any(pat in compact for pat in _KEYBOARD_MASH_PATTERNS):
+    if re.search(r"(.)\1{4,}", compact) or _has_keyboard_mash(raw):
         return False, f"{field_label} appears invalid. Please enter a real village, town, street, or landmark."
 
     non_dummy_words = [w for w in words if w.lower() not in _DUMMY_ADDRESS_WORDS]
@@ -882,15 +1055,16 @@ def _invoke_llm_json(prompt, max_tokens=1400, timeout_sec=10.0):
 
 def validate_complaint_semantics(form_data=None, fir_text="", language="en"):
     fd = form_data if isinstance(form_data, dict) else {}
+    category = str(fd.get("category") or "").strip()
     narrative_candidate = str(fd.get("narrative") or fd.get("refinedNarrative") or "").strip()
     user_text = narrative_candidate or str(fir_text or "").strip()
 
-    heuristic = _run_heuristic_validation(user_text)
+    heuristic = _run_heuristic_validation(user_text, category=category)
     if not heuristic["is_valid_complaint"]:
         return heuristic
 
     if narrative_candidate and fir_text and bool(fd.get("hasEditedFirText")):
-        edited_check = _run_heuristic_validation(fir_text)
+        edited_check = _run_heuristic_validation(fir_text, category=category)
         if not edited_check["is_valid_complaint"]:
             return edited_check
 
@@ -898,7 +1072,7 @@ def validate_complaint_semantics(form_data=None, fir_text="", language="en"):
     if detected_lang == "Unknown":
         detected_lang = str(language or "English")
 
-    local_semantic = _local_semantic_guardrail(user_text, detected_lang)
+    local_semantic = _local_semantic_guardrail(user_text, detected_lang, category=category)
     if not local_semantic["is_valid_complaint"]:
         return local_semantic
 
@@ -924,6 +1098,12 @@ Respond strictly as JSON:
             parsed = _parse_json_object(llm_raw)
             if isinstance(parsed.get("is_valid_complaint"), bool):
                 if not parsed["is_valid_complaint"]:
+                    if _has_real_words_and_bns_match(user_text, category=category):
+                        return {
+                            "is_valid_complaint": True,
+                            "detected_language": detected_lang,
+                            "rejection_reason": "",
+                        }
                     return {
                         "is_valid_complaint": False,
                         "detected_language": str(parsed.get("detected_language") or detected_lang),
@@ -1379,6 +1559,11 @@ Respond STRICTLY as valid JSON matching this schema:
             if parsed_sections:
                 detected_sections = parsed_sections
 
+            if not is_valid_complaint and detected_sections:
+                if _has_real_words_and_bns_match(narrative, category=category, extra_sections=detected_sections):
+                    is_valid_complaint = True
+                    rejection_reason = ""
+
             if isinstance(parsed.get("required_documents"), list):
                 cleaned_docs = [str(d).strip() for d in parsed["required_documents"] if str(d).strip()]
                 if cleaned_docs:
@@ -1526,6 +1711,13 @@ def verify_complaint_summary(form_data=None, summary_text="", selected_sections=
     chosen_sections = _normalize_ai_bns_sections(selected_sections)
     detected = detect_bns_sections(narrative, category)
     verified_list = chosen_sections or detected
+    if not validation["is_valid_complaint"] and verified_list:
+        if _has_real_words_and_bns_match(narrative, category=category, extra_sections=verified_list):
+            validation = {
+                "is_valid_complaint": True,
+                "detected_language": validation.get("detected_language") or detect_language_label(narrative),
+                "rejection_reason": "",
+            }
     required_documents = (
         fd.get("requiredDocuments")
         if isinstance(fd.get("requiredDocuments"), list) and fd.get("requiredDocuments")

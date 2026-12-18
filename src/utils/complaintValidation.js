@@ -30,6 +30,17 @@ const COMPACT_MASH_PATTERNS = ['qwerty', 'asdfgh', 'zxcvbn', '123456', 'abcdef']
 const PURE_MASH_TOKEN_RX =
   /^(?:asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwer|wert|erty|rtyu|tyui|yuio|uiop|zxcv|xcvb|cvbn|vbnm|qazw|wsxe|edcr)+$/i;
 
+const SHORT_ABBREVIATION_SET = new Set([
+  'olx', 'pdf', 'upi', 'otp', 'kyc', 'atm', 'fir', 'sho', 'bns', 'ipc', 'bnss',
+  'cctv', 'imei', 'gps', 'sms', 'sim', 'url', 'pin', 'cvv', 'emi', 'noc', 'mlc',
+  'rc', 'dl', 'id', 'sbi', 'hdfc', 'icici', 'pnb', 'bob', 'boi', 'kotak', 'axis',
+  'idfc', 'rbl', 'paytm', 'gpay', 'phonepe', 'bhim', 'npci', 'uidai', 'rto', 'ncr',
+  'bhk', 'rk', 'sqft', 'utr', 'txn', 'trn', 'imps', 'neft', 'rtgs', 'ifsc', 'pnr',
+  'awb', 'pan', 'gst', 'uid', 'crn', 'ack', 'ord', 'inv', 'qr', 'pos', 'cod',
+  'whatsapp', 'telegram', 'instagram', 'facebook', 'youtube', 'amazon', 'flipkart',
+  'meesho', 'swiggy', 'zomato', 'quikr', 'jio', 'airtel', 'bsnl', 'vi',
+]);
+
 const EXPLICIT_FAKE_OR_TEST_PHRASES = [
   'just testing', 'only testing', 'testing 123', 'test 123', 'test fir',
   'test complaint', 'fake complaint', 'fake fir', 'just checking', 'only checking',
@@ -203,6 +214,82 @@ function tokenizeMultilingual(text) {
     .filter(Boolean);
 }
 
+function stripValidComplaintTokensForGibberish(rawText = '') {
+  let s = String(rawText || '');
+  s = s.replace(/(?<![\w.])[\w.+-]{1,64}@[a-zA-Z0-9-]{2,32}(?:\.[a-zA-Z]{2,10})?(?![\w.])/g, ' ');
+  s = s.replace(/(?:₹|Rs\.?|INR)\s*\d[\d,]*(?:\.\d+)?(?:\s*\/-)?/gi, ' ');
+  s = s.replace(/\b\d[\d,]*(?:\.\d+)?(?:\s*\/-)?\s*(?:rs\.?|inr|rupees?|rupay|rupaiye)\b/gi, ' ');
+  s = s.replace(/\b\d{1,3}(?:,\d{2,3})+\b/g, ' ');
+  s = s.replace(/\b\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}\b/g, ' ');
+  s = s.replace(/\b\d{1,2}:\d{2}(?:\s*(?:am|pm|a\.m\.|p\.m\.))?\b/gi, ' ');
+  s = s.replace(/(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)/g, ' ');
+  s = s.replace(/(?<!\d)0[6-9]\d{9}(?!\d)/g, ' ');
+  s = s.replace(
+    /\b(?:UTR|TXN|TRN|IMPS|NEFT|RTGS|REF|IFSC|PNR|AWB|IMEI|CRN|ACK|ORD|ORDER|INV|UPI|UID|PAN|GST|FIR|MLC)[-_:#/]?[A-Z0-9]{3,}\b/gi,
+    ' '
+  );
+  s = s.replace(/\b[A-Z]{2}[-\s]?\d{1,2}[-\s]?[A-Z]{1,3}[-\s]?\d{3,4}\b/gi, ' ');
+  s = s.replace(/\b(?=[A-Z0-9_-]*\d{4,})[A-Z0-9_-]{5,}\b/gi, ' ');
+  s = s.replace(/\b\d{1,3}[a-zA-Z]{1,4}\b/g, ' ');
+  s = s.replace(/\b[A-Za-z]{2,12}\b/g, (word) => {
+    const low = word.toLowerCase();
+    if (SHORT_ABBREVIATION_SET.has(low)) return ' ';
+    if (
+      word === word.toUpperCase() &&
+      word.length <= 5 &&
+      /[AEIOUY]/.test(word) &&
+      !PURE_MASH_TOKEN_RX.test(low)
+    ) {
+      return ' ';
+    }
+    return word;
+  });
+  return s;
+}
+
+function isConsonantHeavyLatinMash(alpha = '') {
+  if (!alpha || alpha.length < 6) return false;
+  return !/[aeiouy]/.test(alpha) || /[bcdfghjklmnpqrstvwxz]{5,}/.test(alpha);
+}
+
+function classifyComplaintProseTokens(rawText = '') {
+  const stripped = stripValidComplaintTokensForGibberish(rawText);
+  const tokens = tokenizeMultilingual(stripped).filter((tok) => /\p{L}/u.test(tok));
+  const realWords = [];
+  const mashWords = [];
+
+  for (const tok of tokens) {
+    const hasNonAscii = /[^\x00-\x7F]/.test(tok);
+    if (hasNonAscii) {
+      if (!/(.)\1{4,}/u.test(tok.toLowerCase())) {
+        realWords.push(tok);
+      }
+      continue;
+    }
+
+    const asciiAlnum = tok.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const alpha = asciiAlnum.replace(/[^a-z]/g, '');
+    if (!alpha) continue;
+
+    const isMash =
+      LONG_KEYBOARD_MASH_PATTERNS.some((pat) => asciiAlnum.includes(pat)) ||
+      (alpha.length >= 4 && PURE_MASH_TOKEN_RX.test(alpha)) ||
+      isConsonantHeavyLatinMash(alpha);
+
+    if (isMash) {
+      mashWords.push(tok);
+    } else if (
+      alpha.length >= 2 &&
+      !CASUAL_OR_TEST_WORDS.has(alpha) &&
+      (HINGLISH_MARKERS.has(alpha) || INCIDENT_INDICATORS.has(alpha) || /[aeiouy]/i.test(alpha))
+    ) {
+      realWords.push(tok);
+    }
+  }
+
+  return { stripped, tokens, realWords, mashWords };
+}
+
 function hasKeyboardMash(rawText = '') {
   const raw = String(rawText || '');
   const compact = raw.toLowerCase().replace(/\s+/g, '');
@@ -289,16 +376,14 @@ function hasGibberishLatinMash(tokens) {
   if (latinWords.length === 0) return false;
   let mashCount = 0;
   for (const word of latinWords) {
-    if (word.length >= 6) {
-      if (!/[aeiouy]/.test(word) || /[bcdfghjklmnpqrstvwxz]{5,}/.test(word)) {
-        mashCount += 1;
-      }
+    if (isConsonantHeavyLatinMash(word)) {
+      mashCount += 1;
     }
   }
   return mashCount >= Math.max(1, Math.ceil(latinWords.length / 2));
 }
 
-function hasIncidentSignal(text) {
+function hasIncidentSignal(text, category = '') {
   const normalized = String(text || '').toLowerCase();
   const tokens = tokenizeMultilingual(normalized);
   for (const tok of tokens) {
@@ -310,7 +395,7 @@ function hasIncidentSignal(text) {
   for (const ind of INCIDENT_INDICATORS) {
     if (/[^\x00-\x7F]/.test(ind) && normalized.includes(ind)) return true;
   }
-  return false;
+  return detectBnsSections(normalized, category).length > 0;
 }
 
 const DUMMY_ADDRESS_WORDS = new Set([
@@ -537,8 +622,9 @@ function buildInvalidValidation(detectedLanguage, reason) {
   };
 }
 
-export function validateComplaintInput(text) {
+export function validateComplaintInput(text, options = {}) {
   const raw = String(text || '').trim();
+  const category = String(options?.category || '');
   const detectedLanguage = detectComplaintLanguage(raw);
 
   if (!raw) {
@@ -573,7 +659,15 @@ export function validateComplaintInput(text) {
     );
   }
 
-  const compact = raw.toLowerCase().replace(/\s+/g, '');
+  const normalized = raw.toLowerCase();
+  if (EXPLICIT_FAKE_OR_TEST_PHRASES.some((phrase) => normalized.includes(phrase))) {
+    return buildInvalidValidation(
+      detectedLanguage,
+      'Test, prank, or joke entries cannot be submitted as an official FIR complaint.'
+    );
+  }
+
+  const compact = normalized.replace(/\s+/g, '');
   if (/(.)\1{4,}/u.test(compact)) {
     return buildInvalidValidation(
       detectedLanguage,
@@ -599,25 +693,20 @@ export function validateComplaintInput(text) {
     );
   }
 
-  if (
-    hasKeyboardMash(raw) ||
-    hasGibberishLatinMash(words)
-  ) {
+  const { stripped, tokens: proseTokens, realWords, mashWords } =
+    classifyComplaintProseTokens(raw);
+  const matchedBns = detectBnsSections(raw, category);
+  const hasRealWordsAndBns =
+    realWords.length >= 3 && mashWords.length < realWords.length && matchedBns.length > 0;
+
+  if ((hasKeyboardMash(stripped) || hasGibberishLatinMash(proseTokens)) && !hasRealWordsAndBns) {
     return buildInvalidValidation(
       detectedLanguage,
       'Gibberish or random keyboard input detected. Please describe the actual incident in English, Hinglish, or an Indian language.'
     );
   }
 
-  const normalized = raw.toLowerCase();
-  if (EXPLICIT_FAKE_OR_TEST_PHRASES.some((phrase) => normalized.includes(phrase))) {
-    return buildInvalidValidation(
-      detectedLanguage,
-      'Test, prank, or joke entries cannot be submitted as an official FIR complaint.'
-    );
-  }
-
-  if (!hasIncidentSignal(normalized)) {
+  if (!hasIncidentSignal(normalized, category)) {
     const casualHits = words.filter((w) => CASUAL_OR_TEST_WORDS.has(w.toLowerCase())).length;
     if (
       casualHits >= 2 ||
@@ -647,7 +736,7 @@ export function buildLocalDeepVerification({ formData = {}, summaryText = '', se
     formData.narrative || formData.refinedNarrative || summaryText || ''
   ).trim();
   const category = String(formData.category || 'other');
-  const validation = validateComplaintInput(narrative);
+  const validation = validateComplaintInput(narrative, { category });
   const extracted = {
     ...extractUniversalEntitiesOffline(narrative, formData),
     ...(formData.extractedEntities || {}),
@@ -679,6 +768,35 @@ export function buildLocalDeepVerification({ formData = {}, summaryText = '', se
 
   const detected = detectBnsSections(narrative, category);
   const verifiedList = normalizedSelected.length > 0 ? normalizedSelected : detected;
+  let effectiveValidation = validation;
+  if (!effectiveValidation.isValid && verifiedList.length > 0) {
+    const normalizedNarrative = narrative.toLowerCase();
+    const isTestOrFake = EXPLICIT_FAKE_OR_TEST_PHRASES.some((phrase) =>
+      normalizedNarrative.includes(phrase)
+    );
+    const lettersAndMarks = narrative.match(/[\p{L}\p{M}]/gu) || [];
+    const meaningfulChars = narrative.match(/[\p{L}\p{M}\p{N}]/gu) || [];
+    const allWords = tokenizeMultilingual(narrative).filter((tok) => /\p{L}/u.test(tok));
+    const uniqueWords = new Set(allWords.map((w) => w.toLowerCase()));
+    const { realWords, mashWords } = classifyComplaintProseTokens(narrative);
+    if (
+      !isTestOrFake &&
+      lettersAndMarks.length >= 8 &&
+      meaningfulChars.length >= 15 &&
+      !/(.)\1{4,}/u.test(normalizedNarrative.replace(/\s+/g, '')) &&
+      !(uniqueWords.size === 1 || (allWords.length >= 5 && uniqueWords.size <= 2)) &&
+      realWords.length >= 3 &&
+      mashWords.length < realWords.length
+    ) {
+      effectiveValidation = {
+        ...effectiveValidation,
+        isValid: true,
+        is_valid_complaint: true,
+        rejectionReason: '',
+        rejection_reason: '',
+      };
+    }
+  }
   const hasCognizable = verifiedList.some((s) => Boolean(s.cognizable));
   const needsDeepVerification = verifiedList.length === 0;
   const missingDetails = [];
@@ -712,7 +830,7 @@ export function buildLocalDeepVerification({ formData = {}, summaryText = '', se
       : hasCognizable
       ? 'Cognizable Zero-FIR Eligible (Sec 173 BNSS)'
       : 'Non-Cognizable / Police Diary Report',
-    zero_fir_eligible: hasCognizable && validation.isValid,
+    zero_fir_eligible: hasCognizable && effectiveValidation.isValid,
     summary: verifiedList.length === 0
       ? 'No preset keyword match found offline. Use AWS PartyRock or submit directly for Station SHO classification under Section 173 BNSS, 2023.'
       : hasCognizable
@@ -720,12 +838,12 @@ export function buildLocalDeepVerification({ formData = {}, summaryText = '', se
       : 'Section 174 BNSS applies to non-cognizable complaints; station duty officer records an NCR.',
   };
 
-  if (!validation.isValid) {
-    severity = { level: 'Invalid', rationale: validation.rejectionReason };
+  if (!effectiveValidation.isValid) {
+    severity = { level: 'Invalid', rationale: effectiveValidation.rejectionReason };
     legalValidity = {
       status: 'Needs Valid Incident Details',
       zero_fir_eligible: false,
-      summary: validation.rejectionReason,
+      summary: effectiveValidation.rejectionReason,
     };
   } else if (
     category === 'harassment' ||
@@ -745,9 +863,9 @@ export function buildLocalDeepVerification({ formData = {}, summaryText = '', se
   }
 
   return {
-    is_valid_complaint: validation.isValid,
-    detected_language: validation.detectedLanguage,
-    rejection_reason: validation.rejectionReason,
+    is_valid_complaint: effectiveValidation.isValid,
+    detected_language: effectiveValidation.detectedLanguage,
+    rejection_reason: effectiveValidation.rejectionReason,
     verified_sections: verifiedList.map((sec) => ({
       ...sec,
       applicability: sec.applicability || 'Primary statutory fit under BNS 2023 based on citizen statement.',
