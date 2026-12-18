@@ -316,10 +316,9 @@ const en = {
   step4Heading: 'Verify Legal Accuracy & Know Your Citizen Rights',
   step4Subheading:
     'Double-check your BNS sections with AWS PartyRock and keep essential BNSS 2023 legal rights and helplines handy.',
-  awsPoweredBadge: 'Powered by AWS PartyRock',
   awsVerifierTitle: 'AWS PartyRock Deep BNS Verifier',
-  awsVerifierInstruction:
-    'Review the live BNS 2023 verification below, or click Open Live in AWS PartyRock to auto-copy your summary and launch in a new tab.',
+  awsVerifierShortNote:
+    'For deep analysis, copy your summary and click on PartyRock.',
   awsCopySummaryBtn: 'Copy Incident & BNS Summary for AWS',
   awsOpenLiveBtn: 'Open Live in AWS PartyRock',
   awsVerifierPanelTitle: 'In-App Deep BNS Legal Verification',
@@ -343,21 +342,6 @@ const en = {
     'Please verify this Indian citizen FIR draft under Bharatiya Nyaya Sanhita (BNS), 2023 and BNSS, 2023, and suggest any missing facts or sections:',
   awsSummaryNoNarrative:
     'No incident narrative provided yet. Please review standard BNS 2023 sections for this category.',
-  awsArchHeading: 'End-to-End AWS Hackathon Architecture',
-  awsArchSubheading:
-    'FastAPI orchestrates cloud AI services while keeping the citizen UI fast and offline-resilient.',
-  awsArchPartyRock: 'AWS PartyRock',
-  awsArchPartyRockDesc: 'Deep BNS cross-verification',
-  awsArchBedrock: 'Amazon Bedrock',
-  awsArchBedrockDesc: 'BNS mapping & follow-ups',
-  awsArchTranscribe: 'Amazon Transcribe',
-  awsArchTranscribeDesc: '22-language voice input',
-  awsArchTextract: 'Amazon Textract',
-  awsArchTextractDesc: 'Bills & screenshot OCR',
-  awsArchPolly: 'Amazon Polly',
-  awsArchPollyDesc: 'Natural FIR audio readout',
-  awsArchInfra: 'S3, DynamoDB & SNS',
-  awsArchInfraDesc: 'Storage, tracking & SMS',
 
   bnssRightsTitle: 'Know Your Legal Rights (BNSS, 2023)',
   bnssRightsSubtitle:

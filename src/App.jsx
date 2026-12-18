@@ -778,9 +778,12 @@ function AppShell() {
         )}
       </main>
 
-      <footer className="no-print border-t border-slate-200/80 dark:border-neutral-800 bg-white/70 dark:bg-neutral-950/90 py-3 sm:py-4 px-4 text-center text-xs text-slate-500 dark:text-neutral-400 transition-colors duration-300">
+      <footer className="no-print border-t border-slate-200/80 dark:border-neutral-800 bg-white/70 dark:bg-neutral-950/90 py-3 sm:py-4 px-4 text-center text-xs text-slate-500 dark:text-neutral-400 transition-colors duration-300 space-y-1">
         <p>
           {t('brandName')} • {t('brandTagline')} • {t('awsPowered')}
+        </p>
+        <p className="text-[11px] text-slate-400 dark:text-neutral-500">
+          Developed by Team Nexora
         </p>
       </footer>
 
