@@ -90,6 +90,8 @@ export default function Navbar({
   const searchInputRef = useRef(null);
 
   const isAdmin = currentUser?.role === 'admin';
+  const navTabBaseClass =
+    'min-h-[34px] sm:min-h-[38px] grow lg:grow-0 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200';
 
   const filteredLanguages = useMemo(() => {
     const query = langSearch.trim().toLowerCase();
@@ -193,12 +195,12 @@ export default function Navbar({
           {currentUser && (
             <nav
               aria-label={t('primaryNavLabel')}
-              className="order-3 lg:order-2 w-full lg:w-auto flex items-center overflow-x-auto rounded-xl bg-slate-100 dark:bg-neutral-950 p-0.5 sm:p-1 border border-slate-200/80 dark:border-neutral-800 gap-0.5 sm:gap-1"
+              className="order-3 lg:order-2 w-full lg:w-auto lg:shrink-0 flex items-center gap-1 overflow-x-auto no-scrollbar rounded-xl bg-slate-100 dark:bg-neutral-950 p-0.5 sm:p-1 border border-slate-200/80 dark:border-neutral-800"
             >
               <button
                 type="button"
                 onClick={() => onChangeView('file')}
-                className={`min-h-[34px] sm:min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-sm font-semibold transition-all duration-200 ${
+                className={`${navTabBaseClass} ${
                   activeView === 'file'
                     ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
                     : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -211,7 +213,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => onChangeView('track')}
-                className={`min-h-[34px] sm:min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-sm font-semibold transition-all duration-200 ${
+                className={`${navTabBaseClass} ${
                   activeView === 'track'
                     ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
                     : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -225,7 +227,7 @@ export default function Navbar({
                 <button
                   type="button"
                   onClick={() => onChangeView('triage')}
-                  className={`min-h-[34px] sm:min-h-[38px] flex-1 lg:flex-initial inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-sm font-semibold transition-all duration-200 ${
+                  className={`${navTabBaseClass} ${
                     activeView === 'triage'
                       ? 'bg-white dark:bg-black text-[#1D4ED8] dark:text-blue-400 shadow-sm'
                       : 'text-slate-600 dark:text-neutral-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'

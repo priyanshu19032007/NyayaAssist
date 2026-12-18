@@ -27,6 +27,15 @@
   color-scheme: dark;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .reveal-item {
   opacity: 0;
   transform: translate3d(0, 14px, 0);
