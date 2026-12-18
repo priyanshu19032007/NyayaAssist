@@ -53,21 +53,17 @@ export default function HomePage({
   const DirectionalArrow = currentLanguage.rtl ? ArrowLeft : ArrowRight;
 
   return (
-    <div className="space-y-4 sm:space-y-8">
-      <section className="rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-3.5 sm:p-8 shadow-sm transition-colors duration-300">
-        <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1 sm:mb-2">
-          {t('heroBadge')}
-        </p>
-
-        <h1 className="text-xl sm:text-4xl lg:text-5xl font-bold tracking-normal text-[#0F172A] dark:text-[#F1F5F9] leading-tight mb-1.5 sm:mb-3">
+    <div className="space-y-3 sm:space-y-5">
+      <section className="px-0.5 sm:px-1 pb-2.5 sm:pb-3 border-b border-slate-200/80 dark:border-neutral-800 transition-colors duration-300">
+        <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] leading-snug mb-1">
           {t('homeHeroTitle')}
         </h1>
 
-        <p className="text-xs sm:text-base text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl leading-snug">
           {t('homeHeroSubtitle')}
         </p>
 
-        <div className="mt-3 pt-2.5 sm:mt-5 sm:pt-4 border-t border-slate-200 dark:border-neutral-800 text-xs sm:text-sm text-slate-600 dark:text-neutral-400 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 dark:text-neutral-400">
           <span>{t('heroEmergencyPrefix')}</span>
           <a
             href="tel:112"
@@ -75,14 +71,15 @@ export default function HomePage({
           >
             {t('heroEmergencyPolice')}
           </a>
-          <span>{t('heroEmergencyOr')}</span>
+          <span aria-hidden="true" className="text-slate-400 dark:text-neutral-600">
+            •
+          </span>
           <a
             href="tel:1930"
             className="font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline"
           >
             {t('heroEmergencyCyber')}
           </a>
-          <span>.</span>
         </div>
       </section>
 
@@ -91,16 +88,16 @@ export default function HomePage({
         data-tour="category-grid"
         className={`reveal-item ${isRevealed ? 'is-revealed' : ''}`}
       >
-        <div className="mb-2.5 sm:mb-4 px-0.5 sm:px-1">
-          <h2 className="text-base sm:text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+        <div className="mb-2 sm:mb-3 px-0.5 sm:px-1">
+          <h2 className="text-sm sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             {t('catSectionTitle')}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
             {t('catSectionSubtitle')}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
           {INCIDENT_CATEGORIES.map((cat) => {
             const meta = CATEGORY_META[cat.id] || CATEGORY_META.other;
             const IconComponent = meta.Icon;
@@ -113,7 +110,7 @@ export default function HomePage({
                 type="button"
                 onClick={() => onSelectCategory(cat.id)}
                 aria-pressed={isSelected}
-                className={`group relative flex flex-col justify-between text-start rounded-xl sm:rounded-2xl border p-3.5 sm:p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
+                className={`group relative flex flex-col justify-between text-start rounded-xl sm:rounded-2xl border p-3 sm:p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
                   isSelected
                     ? 'border-[#1D4ED8] dark:border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-2 ring-[#1D4ED8]/20 shadow-sm'
                     : isHighlighted

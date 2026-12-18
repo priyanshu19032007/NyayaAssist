@@ -77,7 +77,7 @@ function getTrackedStorageKey() {
 function readStoredComplaints() {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = localStorage.getItem(getTrackedStorageKey());
+    const raw = sessionStorage.getItem(getTrackedStorageKey());
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -90,11 +90,11 @@ function saveStoredComplaint(record, forceDemoIsolation = false) {
   if (typeof window === 'undefined' || !record?.trackingId) return;
   const key = forceDemoIsolation || isDemoSession() ? DEMO_TRACKED_STORAGE_KEY : TRACKED_STORAGE_KEY;
   try {
-    const raw = localStorage.getItem(key);
+    const raw = sessionStorage.getItem(key);
     const existing = raw ? JSON.parse(raw) : {};
     const safeMap = existing && typeof existing === 'object' ? existing : {};
     safeMap[record.trackingId] = record;
-    localStorage.setItem(key, JSON.stringify(safeMap));
+    sessionStorage.setItem(key, JSON.stringify(safeMap));
   } catch {
     return;
   }

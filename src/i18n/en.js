@@ -103,13 +103,8 @@ const en = {
   step4Title: '4. AWS Verify & Rights',
   stepCounterLabel: 'Step {current} of {total}',
 
-  heroBadge: 'BNS & BNSS 2023 Citizen Portal',
-  homeHeroTitle: 'Draft Your Official FIR in 2 Minutes',
-  homeHeroSubtitle:
-    'Select your incident below to get the right BNS legal sections and a ready-to-submit police application in your language.',
   heroEmergencyPrefix: 'Emergency? Call',
   heroEmergencyPolice: '112 (Police)',
-  heroEmergencyOr: 'or',
   heroEmergencyCyber: '1930 (Cyber Fraud)',
 
   catSectionTitle: 'What happened? Select the closest category',
@@ -297,9 +292,6 @@ const en = {
   firSubmittedBadge: 'FIR Submitted',
   step4SubmittedBannerDesc:
     'Your official FIR complaint has been submitted and queued for Police Station verification.',
-  step4SubmitReadyTitle: 'Ready to Submit Your Official FIR?',
-  step4SubmitReadyDesc:
-    'After reviewing your BNS 2023 legal sections above, submit directly to save your complaint, get a Tracking ID, and route it to the Officer Portal.',
   finalizeSuccessTitle: 'Official Complaint Finalized!',
   finalizeSuccessSubtitle:
     'Save your Tracking ID below to monitor police station routing and FIR status.',
@@ -313,13 +305,10 @@ const en = {
   trackLiveStatusBtn: 'Track Live Status',
   nextVerifyAwsBtn: 'Next: Verify with AWS PartyRock',
 
-  step4Heading: 'Verify Legal Accuracy & Know Your Citizen Rights',
-  step4Subheading:
-    'Double-check your BNS sections with AWS PartyRock and keep essential BNSS 2023 legal rights and helplines handy.',
   awsVerifierTitle: 'AWS PartyRock Deep BNS Verifier',
   awsVerifierShortNote:
     'For deep analysis, copy your summary and click on PartyRock.',
-  awsCopySummaryBtn: 'Copy Incident & BNS Summary for AWS',
+  awsCopySummaryBtn: 'Copy Summary for PartyRock',
   awsOpenLiveBtn: 'Open Live in AWS PartyRock',
   awsVerifierPanelTitle: 'In-App Deep BNS Legal Verification',
   awsVerifierPanelLoading: 'Running BNS 2023 legal verification...',
@@ -332,8 +321,7 @@ const en = {
     'All key incident details are present. Your FIR draft is ready to submit.',
   awsVerifierDetectedLangLabel: 'Input Language',
   awsApplyBnsBtn: 'Apply Verified BNS Section(s) to FIR Draft',
-  awsApplyBnsPlaceholder: 'e.g. 291, 125(a) or BNS 318(4)',
-  awsApplyBnsInvalidToast: 'Enter valid BNS 2023 section number(s) between 1 and 358 (e.g. 291, 125(a)).',
+  awsAppliedBnsBadge: 'Included in FIR Draft',
   awsApplyBnsSuccessToast: 'Applied BNS {sections} to your FIR draft!',
   toastAwsSummaryCopied: 'Incident & BNS summary copied! Paste it into AWS PartyRock.',
   awsVerifierAutoCopiedOpen:
@@ -343,21 +331,7 @@ const en = {
   awsSummaryNoNarrative:
     'No incident narrative provided yet. Please review standard BNS 2023 sections for this category.',
 
-  bnssRightsTitle: 'Know Your Legal Rights (BNSS, 2023)',
-  bnssRightsSubtitle:
-    'Every Indian citizen is legally protected by these mandatory police rules.',
-  bnssRight1Title: 'Zero FIR Right (Section 173 BNSS)',
-  bnssRight1Desc:
-    'Police cannot refuse to register a cognizable FIR citing jurisdiction. Any police station must record it and transfer it to the right station.',
-  bnssRight2Title: 'Free Copy of FIR',
-  bnssRight2Desc:
-    'As the informant, you are legally entitled to receive a signed copy of the registered FIR immediately and free of cost.',
-  bnssRight3Title: "Electronic FIR & Women's Protection",
-  bnssRight3Desc:
-    'Complaints can be initiated electronically (e-FIR), with mandatory safeguards and woman-officer recording for women-safety cases.',
-
-  helplinesStripTitle: 'Emergency Indian Helplines (24x7 Toll-Free)',
-  helplinesStripSubtitle: 'Tap any number below to call directly from your phone.',
+  helplinesStripTitle: 'Emergency Indian Helplines (24×7 Toll-Free)',
   helpline112Title: 'National Emergency',
   helpline112Num: '112',
   helpline1930Title: 'National Cyber Crime Helpline',

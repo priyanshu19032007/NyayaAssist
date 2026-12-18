@@ -159,9 +159,9 @@ export function readTriageComplaints(isDemoScope = false) {
   }
   const key = getTriageStorageKey(isDemoScope);
   try {
-    const raw = localStorage.getItem(key);
+    const raw = sessionStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(key, JSON.stringify(MOCK_COMPLAINTS));
+      sessionStorage.setItem(key, JSON.stringify(MOCK_COMPLAINTS));
       return [...MOCK_COMPLAINTS];
     }
     const parsed = JSON.parse(raw);
@@ -170,7 +170,7 @@ export function readTriageComplaints(isDemoScope = false) {
         DEMO_TRACKING_IDS.has(item?.trackingId) ? { ...item, isDemo: true } : item
       );
     }
-    localStorage.setItem(key, JSON.stringify(MOCK_COMPLAINTS));
+    sessionStorage.setItem(key, JSON.stringify(MOCK_COMPLAINTS));
     return [...MOCK_COMPLAINTS];
   } catch {
     return [...MOCK_COMPLAINTS];
@@ -180,7 +180,7 @@ export function readTriageComplaints(isDemoScope = false) {
 export function writeTriageComplaints(list, isDemoScope = false) {
   if (typeof window === 'undefined' || !Array.isArray(list)) return;
   try {
-    localStorage.setItem(getTriageStorageKey(isDemoScope), JSON.stringify(list));
+    sessionStorage.setItem(getTriageStorageKey(isDemoScope), JSON.stringify(list));
   } catch {
     return;
   }

@@ -100,9 +100,9 @@ function readLocalAlerts(useDemoScope = false) {
   if (typeof window === 'undefined') return [...SEED_ALERTS];
   const key = getAlertStorageKey(useDemoScope);
   try {
-    const raw = localStorage.getItem(key);
+    const raw = sessionStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(key, JSON.stringify(SEED_ALERTS));
+      sessionStorage.setItem(key, JSON.stringify(SEED_ALERTS));
       return [...SEED_ALERTS];
     }
     const parsed = JSON.parse(raw);
@@ -117,7 +117,7 @@ function appendLocalAlert(alertEntry, useDemoScope = false) {
   const existing = readLocalAlerts(useDemoScope);
   const updated = [alertEntry, ...existing].slice(0, 50);
   try {
-    localStorage.setItem(getAlertStorageKey(useDemoScope), JSON.stringify(updated));
+    sessionStorage.setItem(getAlertStorageKey(useDemoScope), JSON.stringify(updated));
   } catch {
     return updated;
   }
@@ -171,7 +171,7 @@ function applyOfflineStatusUpdate(trackingId, body, useDemoScope) {
 
   try {
     const tKey = getTrackedStorageKey(useDemoScope);
-    const rawTracked = localStorage.getItem(tKey);
+    const rawTracked = sessionStorage.getItem(tKey);
     if (rawTracked && updatedItem) {
       const trackedMap = JSON.parse(rawTracked);
       if (trackedMap && trackedMap[updatedItem.trackingId]) {
@@ -183,7 +183,7 @@ function applyOfflineStatusUpdate(trackingId, body, useDemoScope) {
           officerNote: updatedItem.latestNote,
           lastUpdated: now,
         };
-        localStorage.setItem(tKey, JSON.stringify(trackedMap));
+        sessionStorage.setItem(tKey, JSON.stringify(trackedMap));
       }
     }
   } catch {
@@ -276,12 +276,12 @@ export async function deleteComplaintRecord(trackingId) {
 
     try {
       const tKey = getTrackedStorageKey(useDemoScope);
-      const rawTracked = localStorage.getItem(tKey);
+      const rawTracked = sessionStorage.getItem(tKey);
       if (rawTracked) {
         const trackedMap = JSON.parse(rawTracked);
         if (trackedMap && trackedMap[trackingId]) {
           delete trackedMap[trackingId];
-          localStorage.setItem(tKey, JSON.stringify(trackedMap));
+          sessionStorage.setItem(tKey, JSON.stringify(trackedMap));
         }
       }
     } catch {

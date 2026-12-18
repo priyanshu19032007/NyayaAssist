@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -8,13 +8,11 @@ import {
   ClipboardCheck,
   Copy,
   ExternalLink,
-  FileCheck,
   FileCheck2,
   Loader2,
   PhoneCall,
   RefreshCw,
   RotateCcw,
-  Scale,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -25,13 +23,13 @@ import {
   INCIDENT_CATEGORIES,
   PENDING_CLASSIFICATION_LABEL,
   getRequiredDocumentsForCategory,
-  parseCustomBnsInput,
 } from '../data/bnsDatabase';
 import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
 import { useToast } from '../components/Toast';
-import { useScrollReveal } from '../hooks/useScrollReveal';
 import { verifyComplaintSummary } from '../services/api';
 import { resolveFirDraftFields } from '../utils/firDraftFields';
+
+const SESSION_VERIFIER_STORAGE_KEY = 'nyaya_session_verifier_v1';
 
 const DEFAULT_PARTYROCK_URL =
   'https://partyrock.aws/u/priyanshu19032007/rQdj8EA0G-tY/NyayaAssist%3A-BNS-Legal-Section-Verifier';
@@ -50,12 +48,6 @@ const PARTYROCK_URL = sanitizeHttpsUrl(
   DEFAULT_PARTYROCK_URL
 );
 
-const BNSS_RIGHTS = [
-  { id: 'zero-fir', Icon: Scale, titleKey: 'bnssRight1Title', descKey: 'bnssRight1Desc' },
-  { id: 'free-copy', Icon: FileCheck, titleKey: 'bnssRight2Title', descKey: 'bnssRight2Desc' },
-  { id: 'efir-women', Icon: ShieldCheck, titleKey: 'bnssRight3Title', descKey: 'bnssRight3Desc' },
-];
-
 const HELPLINES = [
   { id: '112', titleKey: 'helpline112Title', numKey: 'helpline112Num', tel: '112', Icon: PhoneCall },
   { id: '1930', titleKey: 'helpline1930Title', numKey: 'helpline1930Num', tel: '1930', Icon: Smartphone },
@@ -71,6 +63,73 @@ const SEVERITY_BADGE_MAP = {
     'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800',
 };
 
+function buildVerificationSignature(formData, lang) {
+  const sections = (formData?.selectedSections || [])
+    .map((s) => String(s?.bnsSection || s?.bns || s?.id || '').trim())
+    .filter(Boolean)
+    .sort();
+  const evidence = (formData?.evidenceFiles || [])
+    .map((f) => String(f?.name || f || '').trim())
+    .filter(Boolean);
+
+  return JSON.stringify({
+    lang: lang || 'en',
+    category: formData?.category || '',
+    narrative: formData?.narrative || '',
+    formalStatement: formData?.formalStatement || '',
+    refinedNarrative: formData?.refinedNarrative || '',
+    incidentDate: formData?.incidentDate || '',
+    incidentTime: formData?.incidentTime || '',
+    location: formData?.location || '',
+    policeStation: formData?.policeStation || '',
+    accusedDetails: formData?.accusedDetails || '',
+    evidence,
+    sections,
+  });
+}
+
+function readSessionVerification(signature) {
+  if (typeof window === 'undefined' || !signature) return null;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_VERIFIER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.signature === signature && parsed?.result) {
+      return parsed.result;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionVerification(signature, result) {
+  if (typeof window === 'undefined' || !signature || !result) return;
+  try {
+    window.sessionStorage.setItem(
+      SESSION_VERIFIER_STORAGE_KEY,
+      JSON.stringify({ signature, result })
+    );
+  } catch {
+    return;
+  }
+}
+
+function normalizeVerifiedSection(sec) {
+  const code = String(sec?.bnsSection || sec?.bns || '').trim();
+  if (!code) return null;
+  const slug = code.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return {
+    ...sec,
+    id: sec.id || `bns-verified-${slug}`,
+    bnsSection: code,
+    title: sec.title || `Section ${code} BNS, 2023`,
+    ipcEquivalent: sec.ipcEquivalent || sec.ipc || 'BNS 2023',
+    cognizable: Boolean(sec.cognizable),
+    legalSummary: sec.legalSummary || sec.applicability || '',
+  };
+}
+
 function DynamicTextSpan({ text }) {
   const translated = useDynamicText(text || '');
   return <>{translated || text}</>;
@@ -82,19 +141,19 @@ function VerifiedSectionItem({ section, t }) {
   const summary = useDynamicText(section.legalSummary || section.applicability || '');
 
   return (
-    <div className="rounded-xl bg-slate-50/70 dark:bg-[#0B1120]/70 border border-slate-200/70 dark:border-[#1E293B] p-3 space-y-1">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="inline-flex items-center rounded-md bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 text-xs font-bold text-[#1D4ED8] dark:text-blue-300">
+    <div className="rounded-lg bg-slate-50/80 dark:bg-[#0B1120]/70 border border-slate-200/70 dark:border-[#1E293B] p-2.5 space-y-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          <span className="inline-flex items-center rounded bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 text-[11px] font-bold text-[#1D4ED8] dark:text-blue-300">
             {t('bnsSecFullPrefix')} {section.bnsSection || section.bns}
           </span>
-          <span className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+          <span className="text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
             {title || section.title}
           </span>
         </div>
 
         <span
-          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+          className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
             section.cognizable
               ? 'bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-[#34D399]'
               : 'bg-slate-100 text-slate-700 dark:bg-neutral-900 dark:text-slate-300'
@@ -104,14 +163,17 @@ function VerifiedSectionItem({ section, t }) {
         </span>
       </div>
 
-      {ipc && (
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          {t('bnsIpcLegacyLabel')}: {ipc}
-        </p>
-      )}
-
-      {summary && (
-        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+      {(ipc || summary) && (
+        <p
+          title={summary || ipc}
+          className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2"
+        >
+          {ipc ? (
+            <span className="font-medium text-slate-600 dark:text-slate-300">
+              {t('bnsIpcLegacyLabel')}: {ipc}
+            </span>
+          ) : null}
+          {ipc && summary ? ' • ' : ''}
           {summary}
         </p>
       )}
@@ -131,14 +193,28 @@ export default function AwsAnalyzerPage({
   const { lang, currentLanguage, t, translateDynamic } = useLanguage();
   const { showToast } = useToast();
 
-  const { ref: rightsRef, isRevealed: rightsRevealed } = useScrollReveal();
+  const verificationSignature = useMemo(
+    () => buildVerificationSignature(formData, lang),
+    [formData, lang]
+  );
 
   const [translatedSectionTitles, setTranslatedSectionTitles] = useState({});
   const [isCopying, setIsCopying] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(true);
-  const [verificationResult, setVerificationResult] = useState(null);
+  const [verificationResult, setVerificationResult] = useState(() =>
+    readSessionVerification(verificationSignature)
+  );
+  const [isVerifying, setIsVerifying] = useState(
+    () => !readSessionVerification(verificationSignature)
+  );
   const [submitError, setSubmitError] = useState('');
-  const [manualBnsInput, setManualBnsInput] = useState('');
+
+  const latestVerifyInputsRef = useRef({
+    formData,
+    awsSummaryText: '',
+    lang,
+    verificationSignature,
+  });
+  const verifyRequestIdRef = useRef(0);
 
   const resolvedFields = useMemo(
     () =>
@@ -241,24 +317,52 @@ export default function AwsAnalyzerPage({
     t,
   ]);
 
-  const runInAppVerification = useCallback(async () => {
+  latestVerifyInputsRef.current = {
+    formData,
+    awsSummaryText,
+    lang,
+    verificationSignature,
+  };
+
+  const runInAppVerification = useCallback(async ({ force = false } = {}) => {
+    const {
+      formData: latestForm,
+      awsSummaryText: latestSummary,
+      lang: latestLang,
+      verificationSignature: sig,
+    } = latestVerifyInputsRef.current;
+
+    if (!force) {
+      const cached = readSessionVerification(sig);
+      if (cached) {
+        setVerificationResult(cached);
+        setIsVerifying(false);
+        return;
+      }
+    }
+
+    const reqId = ++verifyRequestIdRef.current;
     setIsVerifying(true);
     try {
       const result = await verifyComplaintSummary({
-        formData,
-        summaryText: awsSummaryText,
-        selectedSections: formData.selectedSections || [],
-        lang,
+        formData: latestForm,
+        summaryText: latestSummary,
+        selectedSections: latestForm.selectedSections || [],
+        lang: latestLang,
       });
+      if (reqId !== verifyRequestIdRef.current) return;
       setVerificationResult(result);
+      writeSessionVerification(sig, result);
     } finally {
-      setIsVerifying(false);
+      if (reqId === verifyRequestIdRef.current) {
+        setIsVerifying(false);
+      }
     }
-  }, [formData, awsSummaryText, lang]);
+  }, []);
 
   useEffect(() => {
-    runInAppVerification();
-  }, [runInAppVerification]);
+    runInAppVerification({ force: false });
+  }, [verificationSignature, runInAppVerification]);
 
   const copyTextToClipboard = async (text) => {
     try {
@@ -314,40 +418,70 @@ export default function AwsAnalyzerPage({
     }
   };
 
-  const handleApplyPartyRockSections = (e) => {
-    e.preventDefault();
-    const { sections: parsed, invalidTokens } = parseCustomBnsInput(manualBnsInput);
-    if (parsed.length === 0) {
-      showToast(t('awsApplyBnsInvalidToast'), 'warning', 3200);
-      return;
+  const normalizedVerifiedSections = useMemo(
+    () =>
+      (verificationResult?.verified_sections || [])
+        .map(normalizeVerifiedSection)
+        .filter(Boolean),
+    [verificationResult?.verified_sections]
+  );
+
+  const areVerifiedApplied = useMemo(() => {
+    if (normalizedVerifiedSections.length === 0) return false;
+    const selectedCodes = new Set(
+      (formData.selectedSections || []).map((s) =>
+        String(s?.bnsSection || s?.bns || '').trim().toLowerCase()
+      )
+    );
+    return normalizedVerifiedSections.every((s) =>
+      selectedCodes.has(s.bnsSection.toLowerCase())
+    );
+  }, [normalizedVerifiedSections, formData.selectedSections]);
+
+  const handleApplyVerifiedSections = () => {
+    if (normalizedVerifiedSections.length === 0) return;
+
+    const current = Array.isArray(formData.selectedSections) ? formData.selectedSections : [];
+    const existingCustoms = Array.isArray(formData.customSectionObjects)
+      ? formData.customSectionObjects
+      : [];
+    const map = new Map();
+    current.forEach((s) => map.set(String(s.bnsSection || s.bns || '').toLowerCase(), s));
+    normalizedVerifiedSections.forEach((s) => map.set(s.bnsSection.toLowerCase(), s));
+
+    const customMap = new Map();
+    existingCustoms.forEach((s) =>
+      customMap.set(String(s.bnsSection || s.bns || '').toLowerCase(), s)
+    );
+    normalizedVerifiedSections.forEach((s) => customMap.set(s.bnsSection.toLowerCase(), s));
+
+    const nextSelected = Array.from(map.values());
+    const verifiedIds = new Set(normalizedVerifiedSections.map((s) => s.id));
+    const nextRemoved = (formData.removedSectionIds || []).filter((id) => !verifiedIds.has(id));
+
+    const nextSignature = buildVerificationSignature(
+      { ...formData, selectedSections: nextSelected },
+      lang
+    );
+    if (verificationResult) {
+      writeSessionVerification(nextSignature, verificationResult);
     }
+
     if (onUpdateForm) {
-      onUpdateForm((prev) => {
-        const current = Array.isArray(prev.selectedSections) ? prev.selectedSections : [];
-        const existingCustoms = Array.isArray(prev.customSectionObjects)
-          ? prev.customSectionObjects
-          : [];
-        const map = new Map();
-        current.forEach((s) => map.set(String(s.bnsSection || '').toLowerCase(), s));
-        parsed.forEach((s) => map.set(String(s.bnsSection || '').toLowerCase(), s));
-        const customMap = new Map();
-        existingCustoms.forEach((s) => customMap.set(String(s.bnsSection || '').toLowerCase(), s));
-        parsed.forEach((s) => customMap.set(String(s.bnsSection || '').toLowerCase(), s));
-        return {
-          selectedSections: Array.from(map.values()),
-          aiAnalyzedSections: Array.from(map.values()),
-          customSectionObjects: Array.from(customMap.values()),
-        };
+      onUpdateForm({
+        selectedSections: nextSelected,
+        aiAnalyzedSections: nextSelected,
+        customSectionObjects: Array.from(customMap.values()),
+        removedSectionIds: nextRemoved,
       });
     }
-    setManualBnsInput('');
-    const suffix = invalidTokens.length > 0 ? ` (Skipped invalid: ${invalidTokens.join(', ')})` : '';
+
     showToast(
-      `${t('awsApplyBnsSuccessToast', {
-        sections: parsed.map((s) => s.bnsSection).join(', '),
-      })}${suffix}`,
+      t('awsApplyBnsSuccessToast', {
+        sections: normalizedVerifiedSections.map((s) => s.bnsSection).join(', '),
+      }),
       'success',
-      3200
+      3000
     );
   };
 
@@ -369,26 +503,17 @@ export default function AwsAnalyzerPage({
     getRequiredDocumentsForCategory(formData.category);
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-lg sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-          {t('step4Heading')}
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          {t('step4Subheading')}
-        </p>
-      </div>
-
+    <div className="space-y-3">
       <section
         data-tour="aws-verify"
-        className="rounded-2xl border border-slate-200/80 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-4 sm:p-6 shadow-sm space-y-5 transition-colors duration-300"
+        className="rounded-xl sm:rounded-2xl border border-slate-200/80 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-3 sm:p-4 shadow-sm space-y-3 transition-colors duration-300"
       >
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 border-b border-slate-100 dark:border-[#1E293B]">
-          <div className="space-y-1">
-            <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pb-2.5 border-b border-slate-100 dark:border-[#1E293B]">
+          <div>
+            <h1 className="text-base sm:text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
               {t('awsVerifierTitle')}
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {t('awsVerifierShortNote')}
             </p>
           </div>
@@ -397,12 +522,12 @@ export default function AwsAnalyzerPage({
             <button
               type="button"
               onClick={handleCopyForAws}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
             >
               {isCopying ? (
-                <Check className="h-4 w-4" aria-hidden="true" />
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <Copy className="h-4 w-4" aria-hidden="true" />
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               <span>{t('awsCopySummaryBtn')}</span>
             </button>
@@ -412,40 +537,40 @@ export default function AwsAnalyzerPage({
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleOpenLivePartyRock}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#EA580C] hover:bg-orange-700 dark:bg-[#FB923C] dark:text-[#0B1120] dark:hover:bg-orange-300 px-3.5 py-2 text-xs sm:text-sm font-bold text-white transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#EA580C] hover:bg-orange-700 dark:bg-[#FB923C] dark:text-[#0B1120] dark:hover:bg-orange-300 px-3 py-1.5 text-xs font-bold text-white transition-colors"
             >
               <span>{t('awsOpenLiveBtn')}</span>
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 min-w-0">
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
               <ClipboardCheck
                 className="h-4 w-4 text-[#1D4ED8] dark:text-blue-400 shrink-0"
                 aria-hidden="true"
               />
-              <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              <h2 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 {t('awsVerifierPanelTitle')}
-              </h3>
+              </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {verificationResult?.detected_language && (
-                <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-[#0B1120] px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-[#0B1120] px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
                   {t('awsVerifierDetectedLangLabel')}: {verificationResult.detected_language}
                 </span>
               )}
               <button
                 type="button"
                 disabled={isVerifying}
-                onClick={runInAppVerification}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0B1120] hover:border-[#1D4ED8] px-2.5 py-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 disabled:opacity-60 transition-colors"
+                onClick={() => runInAppVerification({ force: true })}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0B1120] hover:border-[#1D4ED8] px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-blue-400 disabled:opacity-60 transition-colors"
               >
                 <RefreshCw
-                  className={`h-3.5 w-3.5 ${isVerifying ? 'animate-spin' : ''}`}
+                  className={`h-3 w-3 ${isVerifying ? 'animate-spin' : ''}`}
                   aria-hidden="true"
                 />
                 <span>{t('awsVerifierReverifyBtn')}</span>
@@ -454,34 +579,34 @@ export default function AwsAnalyzerPage({
           </div>
 
           {isVerifying && !verificationResult ? (
-            <div className="py-8 flex flex-col items-center justify-center gap-2.5 text-center">
-              <Loader2 className="h-7 w-7 animate-spin text-[#1D4ED8]" aria-hidden="true" />
-              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+            <div className="py-5 flex flex-col items-center justify-center gap-2 text-center">
+              <Loader2 className="h-6 w-6 animate-spin text-[#1D4ED8]" aria-hidden="true" />
+              <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">
                 {t('awsVerifierPanelLoading')}
               </p>
             </div>
           ) : verificationResult ? (
-            <div className="space-y-4">
+            <div className="space-y-2.5">
               {!verificationResult.is_valid_complaint && verificationResult.rejection_reason && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3 flex items-start gap-2.5 text-xs sm:text-sm text-rose-800 dark:text-rose-200"
+                  className="rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-2.5 flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200"
                 >
                   <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
-                  <p className="leading-relaxed">
+                  <p className="leading-snug">
                     <DynamicTextSpan text={verificationResult.rejection_reason} />
                   </p>
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-50/70 dark:bg-[#0B1120]/70 p-3.5 space-y-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div className="rounded-lg bg-slate-50/80 dark:bg-[#0B1120]/70 border border-slate-200/60 dark:border-[#1E293B] p-2.5 space-y-0.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       {t('awsVerifierValidityLabel')}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         verificationResult.legal_validity?.zero_fir_eligible
                           ? 'bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-[#34D399]'
                           : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
@@ -495,18 +620,21 @@ export default function AwsAnalyzerPage({
                       </span>
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p
+                    title={verificationResult.legal_validity?.summary || ''}
+                    className="text-xs text-slate-600 dark:text-slate-300 leading-snug line-clamp-2"
+                  >
                     <DynamicTextSpan text={verificationResult.legal_validity?.summary || ''} />
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-slate-50/70 dark:bg-[#0B1120]/70 p-3.5 space-y-1">
+                <div className="rounded-lg bg-slate-50/80 dark:bg-[#0B1120]/70 border border-slate-200/60 dark:border-[#1E293B] p-2.5 space-y-0.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       {t('awsVerifierSeverityLabel')}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
                         SEVERITY_BADGE_MAP[severityLevel] || SEVERITY_BADGE_MAP.Medium
                       }`}
                     >
@@ -514,74 +642,73 @@ export default function AwsAnalyzerPage({
                       <span>{severityLevel}</span>
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p
+                    title={verificationResult.severity?.rationale || ''}
+                    className="text-xs text-slate-600 dark:text-slate-300 leading-snug line-clamp-2"
+                  >
                     <DynamicTextSpan text={verificationResult.severity?.rationale || ''} />
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-2.5">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {t('awsVerifierSectionsLabel')} (
-                  {(verificationResult.verified_sections || []).length})
-                </h4>
-                {(verificationResult.verified_sections || []).length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-amber-300 dark:border-amber-800/70 bg-amber-50/60 dark:bg-amber-950/30 p-3 text-xs sm:text-sm font-semibold text-amber-800 dark:text-amber-300">
+              <div className="space-y-1.5">
+                <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t('awsVerifierSectionsLabel')} ({normalizedVerifiedSections.length})
+                </h3>
+                {normalizedVerifiedSections.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-amber-300 dark:border-amber-800/70 bg-amber-50/60 dark:bg-amber-950/30 p-2.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
                     <DynamicTextSpan
                       text={verificationResult.classificationLabel || PENDING_CLASSIFICATION_LABEL}
                     />
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                    {(verificationResult.verified_sections || []).map((sec, idx) => (
-                      <VerifiedSectionItem
-                        key={`${sec.id || sec.bnsSection || idx}`}
-                        section={sec}
-                        t={t}
-                      />
-                    ))}
-                  </div>
-                )}
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      {normalizedVerifiedSections.map((sec, idx) => (
+                        <VerifiedSectionItem
+                          key={`${sec.id || sec.bnsSection || idx}`}
+                          section={sec}
+                          t={t}
+                        />
+                      ))}
+                    </div>
 
-                {onUpdateForm && (
-                  <form
-                    onSubmit={handleApplyPartyRockSections}
-                    className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1"
-                  >
-                    <input
-                      type="text"
-                      maxLength={80}
-                      value={manualBnsInput}
-                      onChange={(e) => setManualBnsInput(e.target.value)}
-                      placeholder={t('awsApplyBnsPlaceholder')}
-                      aria-label={t('awsApplyBnsBtn')}
-                      className="flex-1 min-w-0 rounded-lg border border-slate-200 dark:border-[#1E293B] bg-slate-50/80 dark:bg-[#0B1120] px-3 py-1.5 text-xs sm:text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
-                    />
-                    <button
-                      type="submit"
-                      className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors"
-                    >
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t('awsApplyBnsBtn')}</span>
-                    </button>
-                  </form>
+                    {onUpdateForm && (
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={handleApplyVerifiedSections}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                        >
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t('awsApplyBnsBtn')}</span>
+                        </button>
+                        {areVerifiedApplied && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] dark:text-[#34D399]">
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{t('awsAppliedBnsBadge')}</span>
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-50/70 dark:bg-[#0B1120]/70 p-3.5 space-y-1.5">
-                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div className="rounded-lg bg-slate-50/80 dark:bg-[#0B1120]/70 border border-slate-200/60 dark:border-[#1E293B] p-2.5 space-y-1">
+                  <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t('awsVerifierMissingLabel')}
-                  </h4>
+                  </h3>
                   {(verificationResult.missing_details || []).length === 0 ? (
-                    <p className="text-xs sm:text-sm font-medium text-[#059669] dark:text-[#34D399] flex items-center gap-1.5">
-                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <p className="text-xs font-medium text-[#059669] dark:text-[#34D399] flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{t('awsVerifierAllComplete')}</span>
                     </p>
                   ) : (
-                    <ul className="space-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-disc ps-5">
+                    <ul className="space-y-0.5 text-xs text-slate-600 dark:text-slate-300 list-disc ps-4">
                       {verificationResult.missing_details.map((item, idx) => (
-                        <li key={idx} className="leading-relaxed">
+                        <li key={idx} className="leading-snug">
                           <DynamicTextSpan text={item} />
                         </li>
                       ))}
@@ -589,13 +716,13 @@ export default function AwsAnalyzerPage({
                   )}
                 </div>
 
-                <div className="rounded-xl bg-slate-50/70 dark:bg-[#0B1120]/70 p-3.5 space-y-1.5">
-                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div className="rounded-lg bg-slate-50/80 dark:bg-[#0B1120]/70 border border-slate-200/60 dark:border-[#1E293B] p-2.5 space-y-1">
+                  <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t('docsChecklistTitle')}
-                  </h4>
-                  <ul className="space-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-disc ps-5">
+                  </h3>
+                  <ul className="space-y-0.5 text-xs text-slate-600 dark:text-slate-300 list-disc ps-4">
                     {checklistDocs.map((doc, idx) => (
-                      <li key={idx} className="leading-relaxed">
+                      <li key={idx} className="leading-snug">
                         <DynamicTextSpan text={doc} />
                       </li>
                     ))}
@@ -607,109 +734,66 @@ export default function AwsAnalyzerPage({
         </div>
       </section>
 
-      <section
-        ref={rightsRef}
-        className={`reveal-item ${rightsRevealed ? 'is-revealed' : ''} space-y-4`}
-      >
-        <div className="space-y-0.5">
-          <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            {t('bnssRightsTitle')}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            {t('bnssRightsSubtitle')}
-          </p>
-        </div>
+      <section className="rounded-xl border border-orange-200/70 dark:border-orange-900/40 bg-orange-50/40 dark:bg-orange-950/15 p-2.5 sm:p-3 space-y-2 transition-colors duration-300">
+        <h2 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+          {t('helplinesStripTitle')}
+        </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {BNSS_RIGHTS.map((right) => {
-            const IconComponent = right.Icon;
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {HELPLINES.map((line) => {
+            const IconComponent = line.Icon;
             return (
-              <div
-                key={right.id}
-                className="rounded-xl border border-slate-200/80 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-3.5 space-y-1.5 transition-colors duration-300"
+              <a
+                key={line.id}
+                href={`tel:${line.tel}`}
+                className="flex items-center justify-between gap-2 rounded-lg border border-orange-200/80 dark:border-orange-900/50 bg-white dark:bg-[#111827] px-2.5 py-1.5 hover:border-[#EA580C] dark:hover:border-[#FB923C] transition-colors"
               >
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-[#059669] dark:text-[#34D399]">
-                    <IconComponent className="h-4 w-4" aria-hidden="true" />
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-100/80 dark:bg-orange-950/70 text-[#EA580C] dark:text-[#FB923C]">
+                    <IconComponent className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
-                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
-                    {t(right.titleKey)}
-                  </h3>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate leading-tight">
+                      {t(line.titleKey)}
+                    </p>
+                    <p className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
+                      {t(line.numKey)}
+                    </p>
+                  </div>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {t(right.descKey)}
-                </p>
-              </div>
+
+                <span className="rounded bg-[#EA580C] dark:bg-[#FB923C] dark:text-[#0B1120] px-2 py-0.5 text-[10px] font-bold text-white shrink-0">
+                  {t('dialNowBtn')}
+                </span>
+              </a>
             );
           })}
         </div>
-
-        <div className="rounded-xl border border-orange-200/70 dark:border-orange-900/40 bg-orange-50/40 dark:bg-orange-950/15 p-3.5 space-y-2.5 transition-colors duration-300">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              {t('helplinesStripTitle')}
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {t('helplinesStripSubtitle')}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {HELPLINES.map((line) => {
-              const IconComponent = line.Icon;
-              return (
-                <a
-                  key={line.id}
-                  href={`tel:${line.tel}`}
-                  className="flex items-center justify-between gap-2.5 rounded-lg border border-orange-200/80 dark:border-orange-900/50 bg-white dark:bg-[#111827] px-3 py-2 hover:border-[#EA580C] dark:hover:border-[#FB923C] transition-colors"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-100/80 dark:bg-orange-950/70 text-[#EA580C] dark:text-[#FB923C]">
-                      <IconComponent className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                        {t(line.titleKey)}
-                      </p>
-                      <p className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
-                        {t(line.numKey)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <span className="rounded-md bg-[#EA580C] dark:bg-[#FB923C] dark:text-[#0B1120] px-2 py-1 text-[11px] font-bold text-white shrink-0">
-                    {t('dialNowBtn')}
-                  </span>
-                </a>
-              );
-            })}
-          </div>
-        </div>
       </section>
 
-      {isSubmitted ? (
-        <section className="rounded-xl border border-emerald-300/80 dark:border-[#34D399]/40 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 sm:p-4 space-y-2.5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#059669] dark:bg-[#34D399] text-white dark:text-[#0B1120]">
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+      {isSubmitted && (
+        <section className="rounded-xl border border-emerald-300/80 dark:border-[#34D399]/40 bg-emerald-50/70 dark:bg-emerald-950/30 p-3 space-y-2">
+          <div className="flex flex-wrap items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#059669] dark:bg-[#34D399] text-white dark:text-[#0B1120]">
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-900/70 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-900/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
                     {t('firSubmittedBadge')}
                   </span>
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     {t('currentStatusLabel')}: <strong>{trackingResult.status || 'Submitted'}</strong>
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 mt-1">
+                <p className="text-xs text-slate-700 dark:text-slate-200 mt-0.5">
                   {t('step4SubmittedBannerDesc')}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-[#111827] px-3 py-1.5">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-[#111827] px-2.5 py-1">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {t('trackingIdLabel')}:
               </span>
@@ -720,22 +804,13 @@ export default function AwsAnalyzerPage({
                 type="button"
                 onClick={handleCopyTrackingId}
                 aria-label={t('copyTrackingIdBtn')}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] hover:border-[#059669] px-2 py-0.5 text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] transition-colors"
+                className="inline-flex items-center gap-1 rounded border border-slate-200 dark:border-[#1E293B] bg-slate-50 dark:bg-[#0B1120] hover:border-[#059669] px-1.5 py-0.5 text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] transition-colors"
               >
                 <Copy className="h-3 w-3" aria-hidden="true" />
                 <span>{t('copyTrackingIdBtn')}</span>
               </button>
             </div>
           </div>
-        </section>
-      ) : (
-        <section className="rounded-xl border border-slate-200/80 dark:border-[#1E293B] bg-white/80 dark:bg-[#111827] px-4 py-3">
-          <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            {t('step4SubmitReadyTitle')}
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {t('step4SubmitReadyDesc')}
-          </p>
         </section>
       )}
 

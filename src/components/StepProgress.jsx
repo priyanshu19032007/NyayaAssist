@@ -20,9 +20,9 @@ export default function StepProgress({
     <section
       aria-label={t('stepProgressAria')}
       data-tour="step-progress"
-      className="no-print mb-3 sm:mb-6 rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-2.5 sm:p-4 shadow-sm transition-colors duration-300"
+      className="no-print mb-3 sm:mb-4 rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-2 sm:p-3 shadow-sm transition-colors duration-300"
     >
-      <div className="flex items-center justify-between mb-2 sm:mb-3 px-0.5 sm:px-1">
+      <div className="flex items-center justify-between mb-1.5 sm:mb-2 px-0.5 sm:px-1">
         <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {t('stepCounterLabel', { current: currentStep, total: 4 })}
         </span>

@@ -12,7 +12,7 @@ import { DEFAULT_LANGUAGE_CODE, LANGUAGES, getLanguageByCode } from './languages
 import { API_BASE } from '../services/authService.js';
 
 const LANG_STORAGE_KEY = 'nyaya_lang';
-const I18N_CACHE_PREFIX = 'nyaya_i18n_v10_';
+const I18N_CACHE_PREFIX = 'nyaya_i18n_v11_';
 const DYN_CACHE_PREFIX = 'nyaya_dyn_i18n_';
 
 const BACKEND_TIMEOUT_MS = 400;
@@ -218,7 +218,7 @@ function readCachedDict(code) {
   }
   if (typeof window === 'undefined') return null;
   try {
-    const raw = localStorage.getItem(`${I18N_CACHE_PREFIX}${code}`);
+    const raw = sessionStorage.getItem(`${I18N_CACHE_PREFIX}${code}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === 'object') {
@@ -236,7 +236,7 @@ function writeCachedDict(code, dict) {
   dictMemoryCache.set(code, dict);
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(`${I18N_CACHE_PREFIX}${code}`, JSON.stringify(dict));
+    sessionStorage.setItem(`${I18N_CACHE_PREFIX}${code}`, JSON.stringify(dict));
   } catch {
     return;
   }
@@ -245,7 +245,7 @@ function writeCachedDict(code, dict) {
 function hydrateDynStorageToMemory(code) {
   if (typeof window === 'undefined' || code === 'en') return {};
   try {
-    const raw = localStorage.getItem(`${DYN_CACHE_PREFIX}${code}`);
+    const raw = sessionStorage.getItem(`${DYN_CACHE_PREFIX}${code}`);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === 'object') {
@@ -268,7 +268,7 @@ function writeDynCache(code, map) {
       keys.length > 300
         ? Object.fromEntries(keys.slice(-300).map((k) => [k, map[k]]))
         : map;
-    localStorage.setItem(`${DYN_CACHE_PREFIX}${code}`, JSON.stringify(trimmed));
+    sessionStorage.setItem(`${DYN_CACHE_PREFIX}${code}`, JSON.stringify(trimmed));
   } catch {
     return;
   }

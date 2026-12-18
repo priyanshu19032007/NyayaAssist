@@ -1623,9 +1623,9 @@ export default function DetailsPage({
                             {item.name}
                           </p>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {item.previewUrl
-                              ? formatBytes(item.size)
-                              : `${t('uploadPdfBadge')} • ${formatBytes(item.size)}`}
+                            {item.type === 'application/pdf' || item.name?.toLowerCase().endsWith('.pdf')
+                              ? `${t('uploadPdfBadge')} • ${formatBytes(item.size)}`
+                              : formatBytes(item.size)}
                           </p>
                         </div>
                       </div>

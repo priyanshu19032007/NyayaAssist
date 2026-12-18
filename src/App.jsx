@@ -26,6 +26,42 @@ const TrackPage = lazy(() => import('./pages/TrackPage'));
 const TriageDashboard = lazy(() => import('./pages/TriageDashboard'));
 
 const TOUR_STORAGE_KEY = 'nyaya_tour_seen';
+const SESSION_DRAFT_STORAGE_KEY = 'nyaya_session_draft_v1';
+const SESSION_VERIFIER_STORAGE_KEY = 'nyaya_session_verifier_v1';
+
+const PRESERVED_LOCAL_KEYS = new Set([
+  'nyaya_auth_token_v1',
+  'nyaya_auth_user_v1',
+  'nyaya_demo_offline_user_v1',
+  'nyaya_demo_notifications_v1',
+  'nyaya_theme',
+  'nyaya_lang',
+  'nyaya_tour_seen',
+]);
+
+const LEGACY_STALE_LOCAL_KEYS = [
+  'firFormData',
+  'firDraft',
+  'draftFir',
+  'selectedCategory',
+  'complaintDraft',
+];
+
+function cleanupStaleLocalStorage() {
+  if (typeof window === 'undefined') return;
+  try {
+    Object.keys(window.localStorage).forEach((key) => {
+      if ((key.startsWith('nyaya_') || key.startsWith('fir_')) && !PRESERVED_LOCAL_KEYS.has(key)) {
+        window.localStorage.removeItem(key);
+      }
+    });
+    LEGACY_STALE_LOCAL_KEYS.forEach((key) => window.localStorage.removeItem(key));
+  } catch {
+    return;
+  }
+}
+
+cleanupStaleLocalStorage();
 
 function PageLoader() {
   return (
@@ -72,6 +108,71 @@ const INITIAL_FIR_FORM_DATA = {
   trackingResult: null,
 };
 
+function getSessionOwnerId(user) {
+  if (!user) return '';
+  return String(user.id || user.userCode || user.role || 'user');
+}
+
+function sanitizeFormDataForSession(data = {}) {
+  const safeEvidence = Array.isArray(data.evidenceFiles)
+    ? data.evidenceFiles
+        .filter((item) => item && item.name)
+        .map(({ id, name, size, type }) => ({
+          id: id || `${name}-${size || 0}`,
+          name,
+          size: Number(size) || 0,
+          type: type || '',
+          file: null,
+          previewUrl: null,
+        }))
+    : [];
+
+  return {
+    ...INITIAL_FIR_FORM_DATA,
+    ...data,
+    audioBlob: null,
+    evidenceFiles: safeEvidence,
+  };
+}
+
+function readSessionDraft(user) {
+  if (typeof window === 'undefined' || !user) return null;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+
+    const expectedOwner = getSessionOwnerId(user);
+    const sameDemoSession = Boolean(user.isDemo) && Boolean(parsed.isDemo);
+    if (parsed.ownerId && parsed.ownerId !== expectedOwner && !sameDemoSession) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionDraft(payload) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(SESSION_DRAFT_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    return;
+  }
+}
+
+function clearSessionDraftState() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(SESSION_DRAFT_STORAGE_KEY);
+    window.sessionStorage.removeItem(SESSION_VERIFIER_STORAGE_KEY);
+  } catch {
+    return;
+  }
+}
+
 function scrollPageToTop() {
   if (typeof window !== 'undefined') {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -91,19 +192,40 @@ function AppShell() {
 
   const [currentUser, setCurrentUser] = useState(() => getStoredUser());
   const [authMode, setAuthMode] = useState('login');
+  const initialDraftRef = useRef(undefined);
+  if (initialDraftRef.current === undefined) {
+    initialDraftRef.current = readSessionDraft(currentUser);
+  }
+  const initialDraft = initialDraftRef.current;
 
   const [activeView, setActiveView] = useState(() => {
-    const u = getStoredUser();
-    return u?.role === 'admin' ? 'triage' : 'file';
+    const savedView = initialDraft?.activeView;
+    if (savedView === 'file' || savedView === 'track') return savedView;
+    if (savedView === 'triage' && currentUser?.role === 'admin') return 'triage';
+    return currentUser?.role === 'admin' ? 'triage' : 'file';
   });
-  const [currentStep, setCurrentStep] = useState(1);
-  const [highestStepReached, setHighestStepReached] = useState(1);
+  const [currentStep, setCurrentStep] = useState(() => {
+    const s = Number(initialDraft?.currentStep);
+    return Number.isInteger(s) && s >= 1 && s <= 4 ? s : 1;
+  });
+  const [highestStepReached, setHighestStepReached] = useState(() => {
+    const s = Number(initialDraft?.currentStep);
+    const h = Number(initialDraft?.highestStepReached);
+    const boundedStep = Number.isInteger(s) && s >= 1 && s <= 4 ? s : 1;
+    const boundedHigh = Number.isInteger(h) && h >= 1 && h <= 4 ? h : 1;
+    return Math.max(boundedStep, boundedHigh);
+  });
   const [firFormData, setFirFormData] = useState(() => {
-    const u = getStoredUser();
+    const restored = initialDraft?.firFormData;
+    const base = restored
+      ? sanitizeFormDataForSession(restored)
+      : { ...INITIAL_FIR_FORM_DATA };
     return {
-      ...INITIAL_FIR_FORM_DATA,
-      reporterName: u?.role === 'user' ? u.fullName || '' : '',
-      reporterPhone: u?.role === 'user' ? u.mobile || '' : '',
+      ...base,
+      reporterName:
+        base.reporterName || (currentUser?.role === 'user' ? currentUser.fullName || '' : ''),
+      reporterPhone:
+        base.reporterPhone || (currentUser?.role === 'user' ? currentUser.mobile || '' : ''),
     };
   });
 
@@ -112,7 +234,7 @@ function AppShell() {
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [isSwitchingDemoRole, setIsSwitchingDemoRole] = useState(false);
   const [demoSwitchKey, setDemoSwitchKey] = useState(0);
-  const [trackPrefillId, setTrackPrefillId] = useState('');
+  const [trackPrefillId, setTrackPrefillId] = useState(() => initialDraft?.trackPrefillId || '');
 
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -166,12 +288,53 @@ function AppShell() {
     [currentUser, showToast]
   );
 
+  const sessionSnapshotRef = useRef(null);
+
+  useEffect(() => {
+    if (!currentUser) {
+      sessionSnapshotRef.current = null;
+      return;
+    }
+    const payload = {
+      ownerId: getSessionOwnerId(currentUser),
+      isDemo: Boolean(currentUser.isDemo),
+      activeView,
+      currentStep,
+      highestStepReached,
+      trackPrefillId,
+      firFormData: sanitizeFormDataForSession(firFormData),
+    };
+    sessionSnapshotRef.current = payload;
+    writeSessionDraft(payload);
+  }, [currentUser, activeView, currentStep, highestStepReached, trackPrefillId, firFormData]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const flushSessionSnapshot = () => {
+      if (sessionSnapshotRef.current) {
+        writeSessionDraft(sessionSnapshotRef.current);
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushSessionSnapshot();
+      }
+    };
+    window.addEventListener('pagehide', flushSessionSnapshot);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flushSessionSnapshot);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
   useEffect(() => {
     let active = true;
     fetchCurrentUser()
       .then((verified) => {
         if (!active) return;
         if (!verified) {
+          clearSessionDraftState();
           setCurrentUser(null);
           return;
         }
@@ -236,19 +399,19 @@ function AppShell() {
   );
 
   const handleAuthSuccess = useCallback((user) => {
+    clearSessionDraftState();
     setCurrentUser(user);
     setAuthMode('login');
     const startView = user?.role === 'admin' ? 'triage' : 'file';
     setActiveView(startView);
     setCurrentStep(1);
     setHighestStepReached(1);
-    if (user?.role === 'user') {
-      setFirFormData({
-        ...INITIAL_FIR_FORM_DATA,
-        reporterName: user.fullName || '',
-        reporterPhone: user.mobile || '',
-      });
-    }
+    setTrackPrefillId('');
+    setFirFormData({
+      ...INITIAL_FIR_FORM_DATA,
+      reporterName: user?.role === 'user' ? user.fullName || '' : '',
+      reporterPhone: user?.role === 'user' ? user.mobile || '' : '',
+    });
     if (
       typeof window !== 'undefined' &&
       'Notification' in window &&
@@ -261,6 +424,7 @@ function AppShell() {
 
   const handleLogout = useCallback(() => {
     clearAuthSession();
+    clearSessionDraftState();
     setCurrentUser(null);
     setAuthMode('login');
     setActiveView('file');
@@ -529,6 +693,7 @@ function AppShell() {
       }
     });
 
+    clearSessionDraftState();
     setFirFormData({
       ...INITIAL_FIR_FORM_DATA,
       reporterName: currentUser?.role === 'user' ? currentUser.fullName || '' : '',
@@ -686,7 +851,7 @@ function AppShell() {
       </div>
 
       <main
-        className={`flex-1 mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8 py-3 sm:py-8 lang-transition-wrapper ${
+        className={`flex-1 mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8 py-3 sm:py-5 lang-transition-wrapper ${
           isTransitioning ? 'is-switching' : ''
         }`}
       >
