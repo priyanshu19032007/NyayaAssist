@@ -516,3 +516,23 @@ export async function markAllNotificationsAsRead() {
   }
   return response.json();
 }
+
+export function updateStoredUserSession(patch = {}) {
+  if (typeof window === 'undefined' || !patch || typeof patch !== 'object') {
+    return null;
+  }
+  const current = getStoredUser();
+  if (!current) return null;
+  const merged = { ...current, ...patch };
+  try {
+    if (current.demoOffline && !getAuthToken()) {
+      localStorage.setItem(DEMO_OFFLINE_USER_KEY, JSON.stringify(merged));
+      return merged;
+    }
+    const targetStorage = isTokenInLocalStorage() ? localStorage : sessionStorage;
+    targetStorage.setItem(USER_STORAGE_KEY, JSON.stringify(merged));
+  } catch {
+    return merged;
+  }
+  return merged;
+}

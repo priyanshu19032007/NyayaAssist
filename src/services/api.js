@@ -26,6 +26,7 @@ const AI_TIMEOUT_MS = 20000;
 const STANDARD_TIMEOUT_MS = 8000;
 const TRACKED_STORAGE_KEY = 'nyaya_tracked_complaints';
 const DEMO_TRACKED_STORAGE_KEY = 'nyaya_demo_tracked_complaints_v1';
+const DEMO_PROFILE_STORAGE_KEY = 'nyaya_demo_profile_v1';
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = AI_TIMEOUT_MS) {
   const controller = new AbortController();
@@ -764,7 +765,7 @@ export async function fetchMyComplaints() {
   try {
     const data = await fetchWithTimeout(
       `${API_BASE}/api/complaints`,
-      { method: 'GET' },
+      { method: 'GET', cache: 'no-store' },
       STANDARD_TIMEOUT_MS
     );
     return Array.isArray(data) ? data : [];
@@ -945,13 +946,14 @@ export async function trackComplaint(trackingId) {
   try {
     const data = await fetchWithTimeout(
       `${API_BASE}/api/complaints/track/${encodeURIComponent(normalizedId)}`,
-      { method: 'GET' },
+      { method: 'GET', cache: 'no-store' },
       STANDARD_TIMEOUT_MS
     );
     return {
       ...data,
       found: data.found !== false,
       trackingId: data.trackingId || normalizedId,
+      officerNote: data.officerNote || data.reviewRemarks || data.latestNote || '',
       offlineMode: false,
     };
   } catch (err) {
@@ -991,4 +993,127 @@ export async function trackComplaint(trackingId) {
       offlineMode: true,
     };
   }
+}
+
+export function clearTrackedComplaintsStorage() {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(TRACKED_STORAGE_KEY);
+    sessionStorage.removeItem(DEMO_TRACKED_STORAGE_KEY);
+    sessionStorage.removeItem(DEMO_PROFILE_STORAGE_KEY);
+  } catch {
+    return;
+  }
+}
+
+function buildMaskedAadhaar(last4) {
+  const digits = String(last4 || '').replace(/\D/g, '').slice(-4);
+  return digits ? `XXXX-XXXX-${digits}` : 'XXXX-XXXX-XXXX';
+}
+
+function readOfflineDemoProfileExtras() {
+  if (typeof window === 'undefined') {
+    return { email: '', address: '', emergencyContact: '', preferredLanguage: '' };
+  }
+  try {
+    const raw = sessionStorage.getItem(DEMO_PROFILE_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      email: parsed?.email || '',
+      address: parsed?.address || '',
+      emergencyContact: parsed?.emergencyContact || '',
+      preferredLanguage: parsed?.preferredLanguage || '',
+    };
+  } catch {
+    return { email: '', address: '', emergencyContact: '', preferredLanguage: '' };
+  }
+}
+
+export async function fetchUserProfile() {
+  if (isOfflineDemoSession()) {
+    const user = getStoredUser() || {};
+    const extras = readOfflineDemoProfileExtras();
+    const last4 = String(user.aadhaarLast4 || '').replace(/\D/g, '').slice(-4);
+    return {
+      id: user.id || 'demo-citizen-01',
+      userCode: user.userCode || 'DEMO-CITIZEN-01',
+      fullName: user.fullName || 'Aarav Sharma',
+      verifiedDob: user.verifiedDob || '15/08/1998',
+      dob: user.verifiedDob || '15/08/1998',
+      mobile: user.mobile || '',
+      aadhaarLast4: last4,
+      maskedAadhaar: buildMaskedAadhaar(last4),
+      ...extras,
+      role: user.role || 'user',
+      isVerified: Boolean(user.isVerified ?? true),
+      isDemo: true,
+      offlineMode: true,
+    };
+  }
+
+  return fetchWithTimeout(
+    `${API_BASE}/api/user/profile`,
+    { method: 'GET', cache: 'no-store' },
+    STANDARD_TIMEOUT_MS
+  );
+}
+
+export async function updateUserProfile(payload = {}) {
+  const body = {
+    email: String(payload.email || '').trim(),
+    address: String(payload.address || '').trim(),
+    emergencyContact: String(payload.emergencyContact || '').trim(),
+    preferredLanguage: String(payload.preferredLanguage || '').trim(),
+  };
+
+  if (isOfflineDemoSession()) {
+    if (body.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) {
+      const err = new Error('Please enter a valid email address.');
+      err.status = 422;
+      err.isValidationError = true;
+      throw err;
+    }
+    if (body.emergencyContact) {
+      const digits = body.emergencyContact.replace(/\D/g, '');
+      if (/[A-Za-z]/.test(body.emergencyContact) || digits.length < 10 || digits.length > 15) {
+        const err = new Error('Please enter a valid 10-digit emergency contact number.');
+        err.status = 422;
+        err.isValidationError = true;
+        throw err;
+      }
+    }
+    try {
+      sessionStorage.setItem(DEMO_PROFILE_STORAGE_KEY, JSON.stringify(body));
+    } catch {
+      void 0;
+    }
+    const profile = await fetchUserProfile();
+    return { ok: true, profile, offlineMode: true };
+  }
+
+  return fetchWithTimeout(
+    `${API_BASE}/api/user/profile`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify(body),
+    },
+    STANDARD_TIMEOUT_MS
+  );
+}
+
+export async function deleteUserAccount() {
+  if (isOfflineDemoSession()) {
+    clearTrackedComplaintsStorage();
+    return { ok: true, offlineMode: true };
+  }
+
+  const data = await fetchWithTimeout(
+    `${API_BASE}/api/user/account`,
+    { method: 'DELETE', cache: 'no-store' },
+    STANDARD_TIMEOUT_MS
+  );
+  clearTrackedComplaintsStorage();
+  return data;
 }

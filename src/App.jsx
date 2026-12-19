@@ -4,8 +4,10 @@ import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { ToastProvider, useToast } from './components/Toast';
 import Navbar from './components/Navbar';
+import ProfileDrawer from './components/ProfileDrawer';
 import IntroSplash from './components/IntroSplash';
 import AuthPage from './pages/AuthPage';
+import { clearTrackedComplaintsStorage } from './services/api';
 import {
   clearAuthSession,
   fetchCurrentUser,
@@ -14,6 +16,7 @@ import {
   loginDemoRole,
   markAllNotificationsAsRead,
   markNotificationAsRead,
+  updateStoredUserSession,
 } from './services/authService';
 
 const StepProgress = lazy(() => import('./components/StepProgress'));
@@ -182,6 +185,7 @@ function scrollPageToTop() {
 function AppShell() {
   const {
     lang,
+    setLanguage,
     currentLanguage,
     t,
     isTranslating,
@@ -235,6 +239,7 @@ function AppShell() {
   const [isSwitchingDemoRole, setIsSwitchingDemoRole] = useState(false);
   const [demoSwitchKey, setDemoSwitchKey] = useState(0);
   const [trackPrefillId, setTrackPrefillId] = useState(() => initialDraft?.trackPrefillId || '');
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -557,6 +562,7 @@ function AppShell() {
 
   const handleAuthSuccess = useCallback((user) => {
     clearSessionDraftState();
+    setIsProfileOpen(false);
     setCurrentUser(user);
     setAuthMode('login');
     const startView = user?.role === 'admin' ? 'triage' : 'file';
@@ -580,6 +586,7 @@ function AppShell() {
   }, []);
 
   const handleLogout = useCallback(() => {
+    setIsProfileOpen(false);
     clearAuthSession();
     clearSessionDraftState();
     setCurrentUser(null);
@@ -594,6 +601,40 @@ function AppShell() {
     scrollPageToTop();
   }, []);
 
+  const handleProfileUpdated = useCallback(
+    (updatedProfile, { languageChanged, nextLang } = {}) => {
+      if (!updatedProfile) return;
+      setCurrentUser((prev) => (prev ? { ...prev, ...updatedProfile } : prev));
+      updateStoredUserSession(updatedProfile);
+      if (languageChanged && nextLang && nextLang !== lang) {
+        setLanguage(nextLang);
+      }
+    },
+    [lang, setLanguage]
+  );
+
+  const handleAccountDeleted = useCallback(() => {
+    setIsProfileOpen(false);
+    clearAuthSession();
+    clearSessionDraftState();
+    clearTrackedComplaintsStorage();
+    notificationsRef.current = [];
+    setNotifications([]);
+    setUnreadCount(0);
+    prevUnreadRef.current = 0;
+    setCurrentUser(null);
+    setAuthMode('login');
+    setActiveView('file');
+    setCurrentStep(1);
+    setHighestStepReached(1);
+    setTrackPrefillId('');
+    setFirFormData({
+      ...INITIAL_FIR_FORM_DATA,
+    });
+    scrollPageToTop();
+    showToast(t('profileDeleteSuccessToast'), 'info', 4200);
+  }, [showToast, t]);
+
   const handleSwitchDemoRole = useCallback(async () => {
     if (!currentUser?.isDemo || isSwitchingDemoRole) return;
     const targetRole = currentUser.role === 'admin' ? 'citizen' : 'admin';
@@ -603,6 +644,7 @@ function AppShell() {
       setCurrentUser(res.user);
       setDemoSwitchKey((k) => k + 1);
       if (targetRole === 'admin') {
+        setIsProfileOpen(false);
         setActiveView('triage');
       } else {
         setActiveView('file');
@@ -960,7 +1002,7 @@ function AppShell() {
         </div>
       )}
 
-      <div className="no-print sticky top-0 z-[100]">
+      <div className="no-print sticky top-0 z-[35]">
         <Navbar
           currentUser={currentUser}
           activeView={activeView}
@@ -971,6 +1013,7 @@ function AppShell() {
             }
             handleChangeView(view);
           }}
+          onOpenProfile={() => setIsProfileOpen(true)}
           onOpenTour={() => {
             setActiveView('file');
             setIsTourOpen(true);
@@ -1122,6 +1165,16 @@ function AppShell() {
         <Suspense fallback={null}>
           <TutorialTour isOpen={isTourOpen} onClose={() => setIsTourOpen(false)} />
         </Suspense>
+      )}
+
+      {currentUser && currentUser.role !== 'admin' && (
+        <ProfileDrawer
+          isOpen={isProfileOpen}
+          currentUser={currentUser}
+          onClose={() => setIsProfileOpen(false)}
+          onProfileUpdated={handleProfileUpdated}
+          onAccountDeleted={handleAccountDeleted}
+        />
       )}
     </div>
   );

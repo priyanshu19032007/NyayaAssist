@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  XCircle,
 } from 'lucide-react';
 import { INCIDENT_CATEGORIES } from '../data/bnsDatabase';
 import { useDynamicText, useLanguage } from '../i18n/LanguageContext';
@@ -46,16 +47,18 @@ const TRACK_STAGES = [
 
 function resolveStageIndex(result) {
   if (!result) return 0;
+  const normalized = String(result.status || '').toLowerCase();
+  if (normalized.includes('reject')) {
+    return 1;
+  }
   if (typeof result.currentStageIndex === 'number') {
     return Math.min(2, Math.max(0, result.currentStageIndex));
   }
-  const normalized = String(result.status || '').toLowerCase();
   if (
     normalized.includes('investigation') ||
     normalized.includes('registered') ||
     normalized.includes('assigned') ||
-    normalized.includes('action taken') ||
-    normalized.includes('rejected')
+    normalized.includes('action taken')
   ) {
     return 2;
   }
@@ -158,9 +161,12 @@ export default function TrackPage({
       (!result?.user_id || !currentUser?.id || result.user_id === currentUser.id)
   );
 
+  const isRejected = String(result?.status || '').toLowerCase().includes('reject');
   const stageIndex = useMemo(() => resolveStageIndex(result), [result]);
   const translatedStation = useDynamicText(result?.policeStation || '');
-  const translatedOfficerNote = useDynamicText(result?.officerNote || '');
+  const rawOfficerRemark =
+    result?.officerNote || result?.reviewRemarks || result?.latestNote || '';
+  const translatedOfficerNote = useDynamicText(rawOfficerRemark);
 
   const categoryMeta = useMemo(() => {
     if (!result?.category) return INCIDENT_CATEGORIES[5];
@@ -179,9 +185,14 @@ export default function TrackPage({
     }
   }, [result?.lastUpdated]);
 
-  const activeStageStatusText = t(
-    TRACK_STAGES[stageIndex]?.statusKey || 'trackStatusSubmitted'
-  );
+  const activeStageStatusText = isRejected
+    ? t('trackStatusRejected')
+    : t(TRACK_STAGES[stageIndex]?.statusKey || 'trackStatusSubmitted');
+
+  const displayedOfficerRemark =
+    translatedOfficerNote ||
+    rawOfficerRemark ||
+    (isRejected ? t('trackRejectedDefaultNote') : '');
 
   const whatsappUrl = useMemo(() => {
     if (!result?.found || !result?.trackingId) return '#';
@@ -257,6 +268,9 @@ export default function TrackPage({
                 {t('trackRecentHeading')}:
               </span>
               {myComplaints.slice(0, 6).map((item) => {
+                const itemIsRejected = String(item.status || '')
+                  .toLowerCase()
+                  .includes('reject');
                 const canDeleteItem = Boolean(
                   !isAdmin &&
                     !item.isDemo &&
@@ -266,7 +280,9 @@ export default function TrackPage({
                 return (
                   <div
                     key={item.trackingId}
-                    className="inline-flex items-center rounded-full border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-black hover:border-[#059669] transition-colors overflow-hidden"
+                    className={`inline-flex items-center rounded-full border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-black transition-colors overflow-hidden ${
+                      itemIsRejected ? 'hover:border-red-500' : 'hover:border-[#059669]'
+                    }`}
                   >
                     <button
                       type="button"
@@ -274,8 +290,14 @@ export default function TrackPage({
                       className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-mono font-semibold text-slate-700 dark:text-neutral-200"
                     >
                       <span>{item.trackingId}</span>
-                      <span className="font-sans text-[10px] text-[#059669] dark:text-[#34D399]">
-                        ({item.status})
+                      <span
+                        className={`font-sans text-[10px] ${
+                          itemIsRejected
+                            ? 'font-semibold text-red-600 dark:text-red-400'
+                            : 'text-[#059669] dark:text-[#34D399]'
+                        }`}
+                      >
+                        ({itemIsRejected ? t('trackStatusRejected') : item.status})
                       </span>
                     </button>
                     {canDeleteItem && (
@@ -318,8 +340,18 @@ export default function TrackPage({
                 <h2 className="text-xl sm:text-2xl font-bold font-mono tracking-wide text-[#1D4ED8] dark:text-blue-400">
                   {result.trackingId}
                 </h2>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900 px-3 py-1 text-xs font-bold text-[#059669] dark:text-[#34D399]">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold ${
+                    isRejected
+                      ? 'bg-red-50 dark:bg-red-950/60 border-red-200 dark:border-red-900 text-red-600 dark:text-red-400'
+                      : 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-900 text-[#059669] dark:text-[#34D399]'
+                  }`}
+                >
+                  {isRejected ? (
+                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
                   <span>{activeStageStatusText}</span>
                 </span>
                 {result.isDeletedByUser && (
@@ -395,163 +427,236 @@ export default function TrackPage({
             </div>
           </dl>
 
-          <div className="space-y-3 sm:space-y-4">
+          <div className="relative space-y-3 sm:space-y-4">
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {t('trackStepperHeading')}
             </h3>
 
-            <div className="hidden md:block space-y-3">
-              <div className="relative grid grid-cols-3 gap-4 py-2 overflow-visible">
+            <div className="relative">
+              {isRejected && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 -translate-y-1/2 left-[16.66%] right-[16.66%] h-1 rounded-full bg-slate-200 dark:bg-neutral-800 z-0 overflow-hidden"
+                  className="pointer-events-none select-none absolute inset-0 z-20 flex items-center justify-center"
                 >
+                  <span className="rounded-xl border-4 border-red-600/80 bg-white/65 dark:bg-neutral-950/65 px-5 py-1.5 sm:px-7 sm:py-2 text-xl sm:text-3xl font-black uppercase tracking-[0.2em] text-red-600/85 -rotate-12 opacity-80 ring-2 ring-red-600/30 shadow-sm">
+                    REJECTED
+                  </span>
+                </div>
+              )}
+
+              <div className="hidden md:block space-y-3">
+                <div className="relative grid grid-cols-3 gap-4 py-2 overflow-visible">
                   <div
-                    style={{ width: `${(stageIndex / 2) * 100}%` }}
-                    className="absolute inset-y-0 start-0 rounded-full bg-[#059669] dark:bg-[#34D399] transition-all duration-700 ease-out"
-                  />
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 -translate-y-1/2 left-[16.66%] right-[16.66%] h-1 rounded-full bg-slate-200 dark:bg-neutral-800 z-0 overflow-hidden"
+                  >
+                    <div
+                      style={{ width: `${(stageIndex / 2) * 100}%` }}
+                      className={`absolute inset-y-0 start-0 rounded-full transition-all duration-700 ease-out ${
+                        isRejected ? 'bg-red-500' : 'bg-[#059669] dark:bg-[#34D399]'
+                      }`}
+                    />
+                  </div>
+
+                  {TRACK_STAGES.map((stage) => {
+                    const isCompleted = stage.index <= stageIndex;
+                    const isCurrent = stage.index === stageIndex;
+                    const isRejectedStep = isRejected && stage.index === 1;
+                    const IconComponent = isRejectedStep ? XCircle : stage.Icon;
+
+                    return (
+                      <div
+                        key={`node-${stage.index}`}
+                        className="flex items-center justify-center overflow-visible"
+                      >
+                        <div className="relative flex items-center justify-center p-1.5">
+                          {isCurrent && (
+                            <span
+                              aria-hidden="true"
+                              className={`absolute h-12 w-12 rounded-full animate-ping ${
+                                isRejected
+                                  ? 'bg-red-500/25'
+                                  : 'bg-[#059669]/25 dark:bg-[#34D399]/25'
+                              }`}
+                            />
+                          )}
+                          <span
+                            className={`relative z-10 flex h-12 w-12 items-center justify-center rounded-full ring-4 ring-white dark:ring-neutral-950 shadow-sm transition-colors duration-300 ${
+                              isCompleted
+                                ? isRejected
+                                  ? 'bg-red-500 border border-red-500 text-white'
+                                  : 'bg-[#059669] dark:bg-[#34D399] text-white dark:text-black'
+                                : 'bg-slate-200 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400'
+                            }`}
+                          >
+                            <IconComponent className="h-5 w-5" aria-hidden="true" />
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
-                {TRACK_STAGES.map((stage) => {
-                  const isCompleted = stage.index <= stageIndex;
-                  const isCurrent = stage.index === stageIndex;
-                  const IconComponent = stage.Icon;
+                <ol className="grid grid-cols-3 gap-4">
+                  {TRACK_STAGES.map((stage) => {
+                    const isCompleted = stage.index <= stageIndex;
+                    const isRejectedStep = isRejected && stage.index === 1;
+                    const stepTitle = isRejectedStep
+                      ? t('trackStep2RejectedTitle')
+                      : t(stage.titleKey);
+                    const stepDesc = isRejectedStep
+                      ? t('trackStep2RejectedDesc')
+                      : t(stage.descKey);
 
-                  return (
-                    <div
-                      key={`node-${stage.index}`}
-                      className="flex items-center justify-center overflow-visible"
-                    >
-                      <div className="relative flex items-center justify-center p-1.5">
-                        {isCurrent && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute h-12 w-12 rounded-full bg-[#059669]/25 dark:bg-[#34D399]/25 animate-ping"
-                          />
-                        )}
-                        <span
-                          className={`relative z-10 flex h-12 w-12 items-center justify-center rounded-full ring-4 ring-white dark:ring-neutral-950 shadow-sm transition-colors duration-300 ${
-                            isCompleted
-                              ? 'bg-[#059669] dark:bg-[#34D399] text-white dark:text-black'
-                              : 'bg-slate-200 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400'
+                    return (
+                      <li
+                        key={`card-${stage.index}`}
+                        className={`rounded-2xl border p-4 sm:p-5 text-center transition-all duration-300 ${
+                          isCompleted
+                            ? isRejected
+                              ? 'border-red-500/70 bg-red-50/70 dark:bg-red-950/25'
+                              : 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/25'
+                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-black/60 opacity-80'
+                        }`}
+                      >
+                        <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                          {t('stepCounterLabel', {
+                            current: stage.index + 1,
+                            total: 3,
+                          })}
+                        </p>
+                        <h4
+                          className={`text-sm sm:text-base font-bold ${
+                            isRejectedStep
+                              ? 'text-red-500 dark:text-red-400'
+                              : 'text-[#0F172A] dark:text-[#F1F5F9]'
                           }`}
                         >
-                          <IconComponent className="h-5 w-5" aria-hidden="true" />
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
+                          {stepTitle}
+                        </h4>
+                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mt-1">
+                          {stepDesc}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ol>
               </div>
 
-              <ol className="grid grid-cols-3 gap-4">
-                {TRACK_STAGES.map((stage) => {
+              <ol className="flex flex-col md:hidden">
+                {TRACK_STAGES.map((stage, idx) => {
                   const isCompleted = stage.index <= stageIndex;
+                  const isCurrent = stage.index === stageIndex;
+                  const isConnectorFilled = stage.index < stageIndex;
+                  const isLast = idx === TRACK_STAGES.length - 1;
+                  const isRejectedStep = isRejected && stage.index === 1;
+                  const IconComponent = isRejectedStep ? XCircle : stage.Icon;
+                  const stepTitle = isRejectedStep
+                    ? t('trackStep2RejectedTitle')
+                    : t(stage.titleKey);
+                  const stepDesc = isRejectedStep
+                    ? t('trackStep2RejectedDesc')
+                    : t(stage.descKey);
+
                   return (
                     <li
-                      key={`card-${stage.index}`}
-                      className={`rounded-2xl border p-4 sm:p-5 text-center transition-all duration-300 ${
-                        isCompleted
-                          ? 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/25'
-                          : 'border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-black/60 opacity-80'
-                      }`}
+                      key={`mobile-${stage.index}`}
+                      className="flex items-stretch gap-3"
                     >
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                        {t('stepCounterLabel', {
-                          current: stage.index + 1,
-                          total: 3,
-                        })}
-                      </p>
-                      <h4 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                        {t(stage.titleKey)}
-                      </h4>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mt-1">
-                        {t(stage.descKey)}
-                      </p>
+                      <div className="flex flex-col items-center shrink-0">
+                        <div className="relative flex items-center justify-center p-1">
+                          {isCurrent && (
+                            <span
+                              aria-hidden="true"
+                              className={`absolute h-10 w-10 rounded-full animate-ping ${
+                                isRejected
+                                  ? 'bg-red-500/25'
+                                  : 'bg-[#059669]/25 dark:bg-[#34D399]/25'
+                              }`}
+                            />
+                          )}
+                          <span
+                            className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full ring-4 ring-white dark:ring-neutral-950 transition-colors duration-300 ${
+                              isCompleted
+                                ? isRejected
+                                  ? 'bg-red-500 border border-red-500 text-white'
+                                  : 'bg-[#059669] dark:bg-[#34D399] text-white dark:text-black'
+                                : 'bg-slate-200 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400'
+                            }`}
+                          >
+                            <IconComponent className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                        </div>
+                        {!isLast && (
+                          <div
+                            aria-hidden="true"
+                            className={`w-1 flex-1 min-h-[18px] rounded-full my-1 transition-colors duration-500 ${
+                              isConnectorFilled
+                                ? isRejected
+                                  ? 'bg-red-500'
+                                  : 'bg-[#059669] dark:bg-[#34D399]'
+                                : 'bg-slate-200 dark:bg-neutral-800'
+                            }`}
+                          />
+                        )}
+                      </div>
+
+                      <div
+                        className={`flex-1 ${
+                          isLast ? '' : 'mb-2.5'
+                        } rounded-2xl border p-3.5 transition-all duration-300 ${
+                          isCompleted
+                            ? isRejected
+                              ? 'border-red-500/70 bg-red-50/70 dark:bg-red-950/25'
+                              : 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/25'
+                            : 'border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-black/60 opacity-80'
+                        }`}
+                      >
+                        <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">
+                          {t('stepCounterLabel', {
+                            current: stage.index + 1,
+                            total: 3,
+                          })}
+                        </p>
+                        <h4
+                          className={`text-sm font-bold ${
+                            isRejectedStep
+                              ? 'text-red-500 dark:text-red-400'
+                              : 'text-[#0F172A] dark:text-[#F1F5F9]'
+                          }`}
+                        >
+                          {stepTitle}
+                        </h4>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-1">
+                          {stepDesc}
+                        </p>
+                      </div>
                     </li>
                   );
                 })}
               </ol>
             </div>
-
-            <ol className="flex flex-col md:hidden">
-              {TRACK_STAGES.map((stage, idx) => {
-                const isCompleted = stage.index <= stageIndex;
-                const isCurrent = stage.index === stageIndex;
-                const isConnectorFilled = stage.index < stageIndex;
-                const isLast = idx === TRACK_STAGES.length - 1;
-                const IconComponent = stage.Icon;
-
-                return (
-                  <li
-                    key={`mobile-${stage.index}`}
-                    className="flex items-stretch gap-3"
-                  >
-                    <div className="flex flex-col items-center shrink-0">
-                      <div className="relative flex items-center justify-center p-1">
-                        {isCurrent && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute h-10 w-10 rounded-full bg-[#059669]/25 dark:bg-[#34D399]/25 animate-ping"
-                          />
-                        )}
-                        <span
-                          className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full ring-4 ring-white dark:ring-neutral-950 transition-colors duration-300 ${
-                            isCompleted
-                              ? 'bg-[#059669] dark:bg-[#34D399] text-white dark:text-black'
-                              : 'bg-slate-200 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400'
-                          }`}
-                        >
-                          <IconComponent className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                      </div>
-                      {!isLast && (
-                        <div
-                          aria-hidden="true"
-                          className={`w-1 flex-1 min-h-[18px] rounded-full my-1 transition-colors duration-500 ${
-                            isConnectorFilled
-                              ? 'bg-[#059669] dark:bg-[#34D399]'
-                              : 'bg-slate-200 dark:bg-neutral-800'
-                          }`}
-                        />
-                      )}
-                    </div>
-
-                    <div
-                      className={`flex-1 ${
-                        isLast ? '' : 'mb-2.5'
-                      } rounded-2xl border p-3.5 transition-all duration-300 ${
-                        isCompleted
-                          ? 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/25'
-                          : 'border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-black/60 opacity-80'
-                      }`}
-                    >
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">
-                        {t('stepCounterLabel', {
-                          current: stage.index + 1,
-                          total: 3,
-                        })}
-                      </p>
-                      <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                        {t(stage.titleKey)}
-                      </h4>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-1">
-                        {t(stage.descKey)}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
           </div>
 
-          {(translatedOfficerNote || result.officerNote) && (
-            <div className="rounded-2xl border border-blue-200/80 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/30 p-3.5 sm:p-4 space-y-1">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400">
+          {displayedOfficerRemark && (
+            <div
+              className={`rounded-2xl border p-3.5 sm:p-4 space-y-1 ${
+                isRejected
+                  ? 'border-red-500/40 dark:border-red-500/40 bg-red-50/70 dark:bg-red-950/30'
+                  : 'border-blue-200/80 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/30'
+              }`}
+            >
+              <p
+                className={`text-xs font-bold uppercase tracking-wider ${
+                  isRejected
+                    ? 'text-red-600 dark:text-red-400'
+                    : 'text-[#1D4ED8] dark:text-blue-400'
+                }`}
+              >
                 {t('trackOfficerNoteHeading')}
               </p>
               <p className="text-sm text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
-                {translatedOfficerNote || result.officerNote}
+                {displayedOfficerRemark}
               </p>
             </div>
           )}

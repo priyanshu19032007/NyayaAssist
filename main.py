@@ -33,6 +33,7 @@ from database.neon_db import (
     create_notification,
     create_user_record,
     delete_complaint_record,
+    delete_user_account,
     get_alert_logs,
     get_complaint,
     get_notification_by_id,
@@ -48,6 +49,7 @@ from database.neon_db import (
     save_complaint,
     soft_delete_complaint_record,
     update_complaint_record,
+    update_user_profile,
 )
 from services.aadhaar_ocr_service import (
     AadhaarValidationError,
@@ -309,6 +311,42 @@ class StatusUpdateRequest(BaseModel):
     notifyChannel: list[Literal["sms", "email", "SMS", "Email"]] = Field(
         default_factory=lambda: ["sms", "email"], max_length=4
     )
+
+
+class ProfileUpdateRequest(BaseModel):
+    model_config = {"extra": "ignore"}
+
+    email: str = Field(default="", max_length=255)
+    address: str = Field(default="", max_length=500)
+    emergencyContact: str = Field(default="", max_length=24)
+    preferredLanguage: str = Field(default="", max_length=32)
+
+
+def _format_masked_aadhaar(last4: str) -> str:
+    digits = re.sub(r"\D", "", str(last4 or ""))[-4:]
+    return f"XXXX-XXXX-{digits}" if digits else "XXXX-XXXX-XXXX"
+
+
+def _serialize_citizen_profile(db_user: dict, is_demo: bool = False) -> dict:
+    last4 = re.sub(r"\D", "", str(db_user.get("aadhaar_last4") or ""))[-4:]
+    is_demo_account = bool(is_demo or db_user.get("id") == "demo-citizen-01")
+    return {
+        "id": db_user["id"],
+        "userCode": db_user["user_code"],
+        "fullName": db_user["verified_name"],
+        "verifiedDob": db_user["verified_dob"],
+        "dob": db_user["verified_dob"],
+        "mobile": "" if db_user["id"] == "demo-citizen-01" else db_user["mobile"],
+        "aadhaarLast4": last4,
+        "maskedAadhaar": _format_masked_aadhaar(last4),
+        "email": db_user.get("email") or "",
+        "address": db_user.get("address") or "",
+        "emergencyContact": db_user.get("emergency_contact") or "",
+        "preferredLanguage": db_user.get("preferred_language") or "",
+        "role": db_user.get("role", "user"),
+        "isVerified": bool(db_user.get("is_verified", True)),
+        "isDemo": is_demo_account,
+    }
 
 
 @app.get("/")
@@ -690,6 +728,104 @@ def auth_me(current_user: dict = Depends(get_current_user)):
         "role": db_user.get("role", "user"),
         "isVerified": db_user["is_verified"],
         "isDemo": is_demo_account,
+    }
+
+
+@app.get("/api/user/profile")
+def get_citizen_profile(current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") == "admin":
+        raise HTTPException(status_code=403, detail="Citizen account required.")
+
+    db_user = get_user_by_id(current_user["sub"])
+    if not db_user:
+        raise HTTPException(status_code=401, detail="User account no longer exists.")
+
+    return _serialize_citizen_profile(db_user, is_demo=bool(current_user.get("isDemo")))
+
+
+@app.patch("/api/user/profile")
+def patch_citizen_profile(
+    request: Request,
+    data: ProfileUpdateRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    enforce_rate_limit(
+        request,
+        "profile_update",
+        max_requests=30,
+        window_seconds=60,
+        subject_key=current_user["sub"],
+    )
+    if current_user.get("role") == "admin":
+        raise HTTPException(status_code=403, detail="Citizen account required.")
+
+    db_user = get_user_by_id(current_user["sub"])
+    if not db_user:
+        raise HTTPException(status_code=401, detail="User account no longer exists.")
+
+    email = _clean_text(data.email, max_len=255)
+    if email and not re.fullmatch(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        raise HTTPException(status_code=422, detail="Please enter a valid email address.")
+
+    address = _clean_text(data.address, max_len=500)
+
+    emergency_contact = _clean_text(data.emergencyContact, max_len=24)
+    if emergency_contact:
+        digits = re.sub(r"\D", "", emergency_contact)
+        if re.search(r"[A-Za-z]", emergency_contact) or len(digits) < 10 or len(digits) > 15:
+            raise HTTPException(
+                status_code=422,
+                detail="Please enter a valid 10-digit emergency contact number.",
+            )
+
+    preferred_language = _clean_text(data.preferredLanguage, max_len=32)
+
+    updated = update_user_profile(
+        current_user["sub"],
+        email=email,
+        address=address,
+        emergency_contact=emergency_contact,
+        preferred_language=preferred_language,
+    )
+    if not updated:
+        raise HTTPException(status_code=401, detail="User account no longer exists.")
+
+    return {
+        "ok": True,
+        "profile": _serialize_citizen_profile(updated, is_demo=bool(current_user.get("isDemo"))),
+    }
+
+
+@app.delete("/api/user/account")
+def delete_citizen_account(
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+):
+    enforce_rate_limit(
+        request,
+        "delete_account",
+        max_requests=10,
+        window_seconds=300,
+        subject_key=current_user["sub"],
+    )
+    if current_user.get("role") == "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Admin accounts cannot be deleted via the citizen portal.",
+        )
+
+    db_user = get_user_by_id(current_user["sub"])
+    if not db_user:
+        raise HTTPException(status_code=401, detail="User account no longer exists.")
+
+    deleted = delete_user_account(current_user["sub"])
+    if not deleted:
+        raise HTTPException(status_code=404, detail="User account not found.")
+
+    return {
+        "ok": True,
+        "deletedUserId": current_user["sub"],
+        "message": "Your account has been deleted. Existing complaint audit records remain preserved.",
     }
 
 
@@ -1080,9 +1216,18 @@ def track(tracking_id: str, current_user: dict = Depends(get_current_user)):
         sec.get("bns") if isinstance(sec, dict) else str(sec)
         for sec in (complaint.get("bnsSections") or [])
     ]
+    officer_remark = (
+        complaint.get("officerNote")
+        or complaint.get("reviewRemarks")
+        or complaint.get("latestNote")
+        or ""
+    )
     return {
         **complaint,
         "found": True,
+        "status": complaint.get("status") or "Submitted",
+        "officerNote": officer_remark,
+        "latestNote": officer_remark,
         "bnsSections": bns_codes,
         "narrativeSummary": str(complaint.get("narrative") or "")[:220],
     }

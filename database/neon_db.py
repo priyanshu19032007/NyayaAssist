@@ -299,7 +299,12 @@ def _get_sqlite_connection():
 def _normalize_complaint_record(raw_data, status_override=None):
     data = dict(raw_data or {})
     status = status_override or data.get("status") or "Submitted"
-    note = data.get("officerNote") or data.get("latestNote") or ""
+    note = (
+        data.get("officerNote")
+        or data.get("latestNote")
+        or data.get("reviewRemarks")
+        or ""
+    )
     updated = (
         data.get("lastUpdated")
         or data.get("updatedAt")
@@ -314,6 +319,7 @@ def _normalize_complaint_record(raw_data, status_override=None):
     data["complainantName"] = name
     data["latestNote"] = note
     data["officerNote"] = note
+    data["reviewRemarks"] = data.get("reviewRemarks") or note
     data["updatedAt"] = updated
     data["lastUpdated"] = updated
     data["createdAt"] = created
@@ -324,7 +330,9 @@ def _normalize_complaint_record(raw_data, status_override=None):
     data["deletedAt"] = str(data.get("deletedAt") or data.get("deleted_at") or "")
     if "currentStageIndex" not in data:
         lower = status.lower()
-        if any(k in lower for k in ("investigation", "action taken", "verified")):
+        if "reject" in lower:
+            data["currentStageIndex"] = 1
+        elif any(k in lower for k in ("investigation", "action taken", "verified")):
             data["currentStageIndex"] = 2 if ("investigation" in lower or "action taken" in lower) else 1
         elif "review" in lower:
             data["currentStageIndex"] = 1
@@ -386,10 +394,17 @@ def create_complaints_table():
                             role VARCHAR(20) DEFAULT 'user',
                             is_verified BOOLEAN DEFAULT TRUE,
                             email VARCHAR(255) DEFAULT '',
+                            address TEXT DEFAULT '',
+                            emergency_contact VARCHAR(32) DEFAULT '',
+                            preferred_language VARCHAR(32) DEFAULT '',
                             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                         );
                         """
                     )
+                    cursor.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255) DEFAULT '';")
+                    cursor.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT DEFAULT '';")
+                    cursor.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS emergency_contact VARCHAR(32) DEFAULT '';")
+                    cursor.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(32) DEFAULT '';")
                     cursor.execute(
                         """
                         CREATE TABLE IF NOT EXISTS otp_verifications (
@@ -467,10 +482,24 @@ def create_complaints_table():
                 role TEXT DEFAULT 'user',
                 is_verified INTEGER DEFAULT 1,
                 email TEXT DEFAULT '',
+                address TEXT DEFAULT '',
+                emergency_contact TEXT DEFAULT '',
+                preferred_language TEXT DEFAULT '',
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP
             );
             """
         )
+        existing_user_cols = {
+            row["name"] for row in conn.execute("PRAGMA table_info(users);").fetchall()
+        }
+        for col_name, col_def in (
+            ("email", "TEXT DEFAULT ''"),
+            ("address", "TEXT DEFAULT ''"),
+            ("emergency_contact", "TEXT DEFAULT ''"),
+            ("preferred_language", "TEXT DEFAULT ''"),
+        ):
+            if col_name not in existing_user_cols:
+                conn.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def};")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS otp_verifications (
@@ -1125,8 +1154,12 @@ def _row_to_user_dict(row, is_pg=False):
             "role": row[8],
             "is_verified": bool(row[9]),
             "email": row[10] or "",
-            "created_at": str(row[11]),
+            "address": row[11] or "",
+            "emergency_contact": row[12] or "",
+            "preferred_language": row[13] or "",
+            "created_at": str(row[14]),
         }
+    row_keys = set(row.keys())
     return {
         "id": row["id"],
         "user_code": row["user_code"],
@@ -1139,6 +1172,9 @@ def _row_to_user_dict(row, is_pg=False):
         "role": row["role"],
         "is_verified": bool(row["is_verified"]),
         "email": row["email"] or "",
+        "address": (row["address"] or "") if "address" in row_keys else "",
+        "emergency_contact": (row["emergency_contact"] or "") if "emergency_contact" in row_keys else "",
+        "preferred_language": (row["preferred_language"] or "") if "preferred_language" in row_keys else "",
         "created_at": row["created_at"],
     }
 
@@ -1157,7 +1193,8 @@ def get_user_by_login_id(login_id):
                         """
                         SELECT id, user_code, mobile, verified_name, verified_dob,
                                aadhaar_last4, aadhaar_hash, password_hash, role,
-                               is_verified, email, created_at
+                               is_verified, email, address, emergency_contact,
+                               preferred_language, created_at
                         FROM users
                         WHERE mobile = %s OR UPPER(user_code) = %s;
                         """,
@@ -1173,7 +1210,8 @@ def get_user_by_login_id(login_id):
             """
             SELECT id, user_code, mobile, verified_name, verified_dob,
                    aadhaar_last4, aadhaar_hash, password_hash, role,
-                   is_verified, email, created_at
+                   is_verified, email, address, emergency_contact,
+                   preferred_language, created_at
             FROM users
             WHERE mobile = ? OR UPPER(user_code) = ?;
             """,
@@ -1195,7 +1233,8 @@ def get_user_by_id(user_id):
                         """
                         SELECT id, user_code, mobile, verified_name, verified_dob,
                                aadhaar_last4, aadhaar_hash, password_hash, role,
-                               is_verified, email, created_at
+                               is_verified, email, address, emergency_contact,
+                               preferred_language, created_at
                         FROM users WHERE id = %s;
                         """,
                         (cleaned,),
@@ -1210,7 +1249,8 @@ def get_user_by_id(user_id):
             """
             SELECT id, user_code, mobile, verified_name, verified_dob,
                    aadhaar_last4, aadhaar_hash, password_hash, role,
-                   is_verified, email, created_at
+                   is_verified, email, address, emergency_contact,
+                   preferred_language, created_at
             FROM users WHERE id = ?;
             """,
             (cleaned,),
@@ -1230,7 +1270,8 @@ def get_user_by_aadhaar_hash(aadhaar_hash):
                         """
                         SELECT id, user_code, mobile, verified_name, verified_dob,
                                aadhaar_last4, aadhaar_hash, password_hash, role,
-                               is_verified, email, created_at
+                               is_verified, email, address, emergency_contact,
+                               preferred_language, created_at
                         FROM users WHERE aadhaar_hash = %s;
                         """,
                         (aadhaar_hash,),
@@ -1245,12 +1286,102 @@ def get_user_by_aadhaar_hash(aadhaar_hash):
             """
             SELECT id, user_code, mobile, verified_name, verified_dob,
                    aadhaar_last4, aadhaar_hash, password_hash, role,
-                   is_verified, email, created_at
+                   is_verified, email, address, emergency_contact,
+                   preferred_language, created_at
             FROM users WHERE aadhaar_hash = ?;
             """,
             (aadhaar_hash,),
         ).fetchone()
     return _row_to_user_dict(row, is_pg=False)
+
+
+def update_user_profile(
+    user_id,
+    email="",
+    address="",
+    emergency_contact="",
+    preferred_language="",
+):
+    """Update only optional citizen profile fields without altering verified registration columns."""
+    cleaned_id = str(user_id or "").strip()
+    if not cleaned_id:
+        return None
+
+    if get_storage_backend() == "postgres":
+        try:
+            with get_neon_connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        UPDATE users
+                        SET email = %s,
+                            address = %s,
+                            emergency_contact = %s,
+                            preferred_language = %s
+                        WHERE id = %s;
+                        """,
+                        (email, address, emergency_contact, preferred_language, cleaned_id),
+                    )
+                    updated = cursor.rowcount > 0
+                connection.commit()
+            return get_user_by_id(cleaned_id) if updated else None
+        except Exception as err:
+            logger.warning("Failed to update user profile in PostgreSQL: %s", type(err).__name__)
+            if _ACTIVE_BACKEND == "postgres":
+                raise
+
+    with _get_sqlite_connection() as conn:
+        cur = conn.execute(
+            """
+            UPDATE users
+            SET email = ?,
+                address = ?,
+                emergency_contact = ?,
+                preferred_language = ?
+            WHERE id = ?;
+            """,
+            (email, address, emergency_contact, preferred_language, cleaned_id),
+        )
+        conn.commit()
+        updated = cur.rowcount > 0
+    return get_user_by_id(cleaned_id) if updated else None
+
+
+def delete_user_account(user_id):
+    """Delete a citizen account while keeping existing complaint audit rows intact for Admin triage."""
+    cleaned_id = str(user_id or "").strip()
+    if not cleaned_id:
+        return False
+
+    existing = get_user_by_id(cleaned_id)
+    if not existing:
+        return False
+
+    mobile = str(existing.get("mobile") or "").strip()
+
+    if get_storage_backend() == "postgres":
+        try:
+            with get_neon_connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("DELETE FROM notifications WHERE user_id = %s;", (cleaned_id,))
+                    if mobile:
+                        cursor.execute("DELETE FROM otp_verifications WHERE mobile = %s;", (mobile,))
+                    cursor.execute("DELETE FROM users WHERE id = %s;", (cleaned_id,))
+                    deleted = cursor.rowcount > 0
+                connection.commit()
+            return deleted
+        except Exception as err:
+            logger.warning("Failed to delete user account in PostgreSQL: %s", type(err).__name__)
+            if _ACTIVE_BACKEND == "postgres":
+                raise
+
+    with _get_sqlite_connection() as conn:
+        conn.execute("DELETE FROM notifications WHERE user_id = ?;", (cleaned_id,))
+        if mobile:
+            conn.execute("DELETE FROM otp_verifications WHERE mobile = ?;", (mobile,))
+        cur = conn.execute("DELETE FROM users WHERE id = ?;", (cleaned_id,))
+        conn.commit()
+        return cur.rowcount > 0
 
 
 def count_users():

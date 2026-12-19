@@ -67,6 +67,7 @@ export default function Navbar({
   currentUser,
   activeView,
   onChangeView,
+  onOpenProfile,
   onOpenTour,
   onLogout,
   onSwitchDemoRole,
@@ -165,7 +166,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="no-print relative z-[100] border-b border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-black transition-colors duration-300">
+    <header className="no-print relative z-[35] border-b border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-black transition-colors duration-300">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         <div className="flex min-h-[52px] sm:min-h-[64px] flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2.5 py-1.5 sm:py-2.5">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
@@ -556,12 +557,29 @@ export default function Navbar({
 
             {currentUser && (
               <>
-                <span className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-950 px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-neutral-200 max-w-[140px]">
-                  <User className="h-3.5 w-3.5 text-[#059669] dark:text-[#34D399] shrink-0" aria-hidden="true" />
-                  <span className="truncate font-mono">
-                    {currentUser.userCode || currentUser.fullName}
+                {isAdmin ? (
+                  <span className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-950 px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-neutral-200 max-w-[140px]">
+                    <User className="h-3.5 w-3.5 text-[#059669] dark:text-[#34D399] shrink-0" aria-hidden="true" />
+                    <span className="truncate font-mono">
+                      {currentUser.userCode || currentUser.fullName}
+                    </span>
                   </span>
-                </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsLangOpen(false);
+                      setIsNotifOpen(false);
+                      onOpenProfile?.();
+                    }}
+                    aria-label={t('navProfileBtn')}
+                    title={t('navProfileBtn')}
+                    className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-[#1D4ED8] dark:hover:border-blue-500 px-2 sm:px-3 text-xs sm:text-sm font-semibold text-slate-700 dark:text-neutral-200 shrink-0 transition-colors"
+                  >
+                    <User className="h-4 w-4 text-[#059669] dark:text-[#34D399] shrink-0" aria-hidden="true" />
+                    <span className="hidden sm:inline">{t('navProfileBtn')}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
