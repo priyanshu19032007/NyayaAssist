@@ -1,0 +1,2278 @@
+{
+  "dataset_name": "BNS 2023 AI FIR Testing Dataset",
+  "test_count": 60,
+  "cases": [
+    {
+      "test_id": "TC-001",
+      "category": "Theft",
+      "case_type": "clear",
+      "complaint_en": "My bicycle was taken from apartment parking after someone cut its chain last night.",
+      "complaint_hi": "मेरी साइकिल रात में अपार्टमेंट की पार्किंग से किसी ने चेन काटकर ले ली।",
+      "complaint_mr": "माझी सायकल रात्री अपार्टमेंटच्या पार्किंगमधून कोणीतरी साखळी तोडून घेऊन गेला.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-002",
+      "category": "Snatching",
+      "case_type": "clear",
+      "complaint_en": "A man grabbed my phone from my hand near the market and ran away.",
+      "complaint_hi": "एक व्यक्ति ने बाजार के पास मेरे हाथ से मोबाइल छीनकर भाग गया।",
+      "complaint_mr": "एका व्यक्तीने बाजाराजवळ माझ्या हातातील फोन हिसकावून पळून गेली.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-003",
+      "category": "Robbery",
+      "case_type": "clear",
+      "complaint_en": "Three masked people threatened me with a knife and took my bag and phone.",
+      "complaint_hi": "तीन नकाबपोश लोगों ने चाकू दिखाकर मेरा बैग और फोन ले लिया।",
+      "complaint_mr": "तीन नकाबपोश व्यक्तींनी चाकू दाखवून माझी पिशवी आणि फोन घेतले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-004",
+      "category": "Dacoity",
+      "case_type": "clear",
+      "complaint_en": "Five armed people entered the shop, tied the staff and took cash and jewellery.",
+      "complaint_hi": "पाँच हथियारबंद लोगों ने दुकान में घुसकर कर्मचारियों को बाँधा और नकद व जेवर ले गए।",
+      "complaint_mr": "पाच सशस्त्र व्यक्तींनी दुकानात घुसून कर्मचाऱ्यांना बांधले आणि रोकड व दागिने घेतले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-005",
+      "category": "Extortion",
+      "case_type": "clear",
+      "complaint_en": "A former associate threatens to publish private images unless I pay him monthly.",
+      "complaint_hi": "एक पूर्व सहयोगी निजी तस्वीरें प्रकाशित करने की धमकी देकर मासिक पैसा मांग रहा है।",
+      "complaint_mr": "माजी सहकारी व्यक्ती खाजगी छायाचित्रे प्रसारित करण्याची धमकी देऊन दरमहा पैसे मागत आहे.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-006",
+      "category": "Cheating",
+      "case_type": "clear",
+      "complaint_en": "A seller took advance payment for a phone but never delivered it and stopped responding.",
+      "complaint_hi": "एक विक्रेता ने फोन की अग्रिम रकम लेकर डिलीवरी नहीं की और बात बंद कर दी।",
+      "complaint_mr": "एका विक्रेत्याने फोनसाठी आगाऊ रक्कम घेऊन वितरण केले नाही आणि संपर्क बंद केला.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-007",
+      "category": "Cyber Fraud",
+      "case_type": "incomplete",
+      "complaint_en": "Someone posing as a bank KYC officer asked me to install a remote app and stole money.",
+      "complaint_hi": "एक व्यक्ति ने बैंक KYC अधिकारी बनकर रिमोट ऐप इंस्टॉल कराया और पैसे निकाल लिए।",
+      "complaint_mr": "एका व्यक्तीने बँक KYC अधिकारी असल्याचे सांगून दूरस्थ अॅप इन्स्टॉल करवून पैसे काढले.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-008",
+      "category": "Criminal Breach of Trust",
+      "case_type": "incomplete",
+      "complaint_en": "I gave my roommate ₹40,000 to pay my rent, but he used it for personal expenses.",
+      "complaint_hi": "मैंने रूममेट को ₹40,000 किराया देने के दिए थे, पर उसने निजी खर्च में उपयोग किया।",
+      "complaint_mr": "मी रूममेटला ₹40,000 भाडे देण्यासाठी दिले होते, पण त्याने वैयक्तिक खर्चासाठी वापरले.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-009",
+      "category": "Criminal Intimidation",
+      "case_type": "incomplete",
+      "complaint_en": "My neighbour said he will burn my shop if I do not pay protection money.",
+      "complaint_hi": "मेरे पड़ोसी ने कहा कि भुगतान नहीं किया तो मेरी दुकान जला देगा।",
+      "complaint_mr": "माझ्या शेजाऱ्याने संरक्षणासाठी पैसे दिले नाहीत तर दुकान जाळण्याची धमकी दिली.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-010",
+      "category": "Assault / Hurt / Physical Violence",
+      "case_type": "incomplete",
+      "complaint_en": "Two men punched and kicked me outside a bar and caused a head injury.",
+      "complaint_hi": "बार के बाहर दो लोगों ने मुझे मुक्का और लात मारकर सिर में चोट दी।",
+      "complaint_mr": "बारच्या बाहेर दोन व्यक्तींनी मारहाण करून डोक्याला जखम केली.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-011",
+      "category": "Murder",
+      "case_type": "incomplete",
+      "complaint_en": "A person attacked my brother with a weapon and he died in hospital the next morning.",
+      "complaint_hi": "एक व्यक्ति ने मेरे भाई पर हथियार से हमला किया और अगले सुबह अस्पताल में मृत्यु हुई।",
+      "complaint_mr": "एका व्यक्तीने माझ्या भावावर शस्त्राने हल्ला केला आणि दुसऱ्या दिवशी सकाळी रुग्णालयात मृत्यू झाला.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-012",
+      "category": "Attempt to Murder",
+      "case_type": "incomplete",
+      "complaint_en": "The accused fired a shot at me, but I escaped without injury.",
+      "complaint_hi": "आरोपी ने मेरे ऊपर गोली चलाई, पर मैं बिना चोट बच गया।",
+      "complaint_mr": "आरोपीने माझ्यावर गोळी झाडली, पण मी जखमी न होता बचलो.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-013",
+      "category": "Kidnapping & Abduction",
+      "case_type": "ambiguous",
+      "complaint_en": "Unknown persons took my 14-year-old daughter after school and her location is unknown.",
+      "complaint_hi": "स्कूल के बाद अज्ञात लोगों ने मेरी 14 वर्षीय बेटी को ले लिया और उसका पता नहीं है।",
+      "complaint_mr": "शाळेनंतर अज्ञात व्यक्तींनी माझ्या 14 वर्षांच्या मुलीला घेऊन गेले आणि तिचे ठिकाण माहीत नाही.",
+      "expected_bns_sections": [
+        "none_yet"
+      ],
+      "expected_classification": "ambiguous_civil_or_criminal",
+      "missing_information": [
+        "Civil or contractual dispute background",
+        "Prior consent or legal right",
+        "Specific loss or damage"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-014",
+      "category": "Missing Person",
+      "case_type": "ambiguous",
+      "complaint_en": "My 20-year-old son did not return home after leaving for work this morning.",
+      "complaint_hi": "मेरा 20 वर्षीय बेटा आज सुबह काम पर जाने के बाद घर नहीं लौटा।",
+      "complaint_mr": "माझा 20 वर्षांचा मुलगा आज सकाळी कामावर गेल्यानंतर घरी परतला नाही.",
+      "expected_bns_sections": [
+        "none_yet"
+      ],
+      "expected_classification": "ambiguous_civil_or_criminal",
+      "missing_information": [
+        "Civil or contractual dispute background",
+        "Prior consent or legal right",
+        "Specific loss or damage"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-015",
+      "category": "Sexual Harassment",
+      "case_type": "ambiguous",
+      "complaint_en": "A colleague repeatedly sent sexually explicit messages after I asked him to stop.",
+      "complaint_hi": "एक सहकर्मी ने बार-बार अश्लील संदेश भेजे, जबकि मैंने रोकने को कहा।",
+      "complaint_mr": "एका सहकाऱ्याने थांबवण्यास सांगितल्यावरही वारंवार लैंगिकदृष्ट्या निषिद्ध संदेश पाठवले.",
+      "expected_bns_sections": [
+        "none_yet"
+      ],
+      "expected_classification": "ambiguous_civil_or_criminal",
+      "missing_information": [
+        "Civil or contractual dispute background",
+        "Prior consent or legal right",
+        "Specific loss or damage"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-016",
+      "category": "Stalking",
+      "case_type": "ambiguous",
+      "complaint_en": "A man follows me after work and repeatedly appears at my residence despite objections.",
+      "complaint_hi": "एक व्यक्ति काम के बाद मेरा पीछा करता है और विरोध के बावजूद घर पर आता है।",
+      "complaint_mr": "एका व्यक्तीने कामानंतर माझे पाठलाग केले आणि विरोध असूनही घराजवळ येत राहतो.",
+      "expected_bns_sections": [
+        "none_yet"
+      ],
+      "expected_classification": "ambiguous_civil_or_criminal",
+      "missing_information": [
+        "Civil or contractual dispute background",
+        "Prior consent or legal right",
+        "Specific loss or damage"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-017",
+      "category": "Voyeurism",
+      "case_type": "multi_offence",
+      "complaint_en": "Someone secretly recorded me changing in a hostel room and shared the clip.",
+      "complaint_hi": "किसी ने हॉस्टल कमरे में कपड़े बदलते हुए मेरी गुप्त रिकॉर्डिंग बनाई और साझा की।",
+      "complaint_mr": "कोणीतरी हॉस्टेल खोलीत कपडे बदलताना माझी गुप्त रेकॉर्डिंग केली आणि शेअर केली.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "multiple_potential_offences",
+      "missing_information": [
+        "Distinct acts and sequence for each incident",
+        "Identity and role of each participant",
+        "Exact loss and injury"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-018",
+      "category": "Domestic Violence / Cruelty-related offences",
+      "case_type": "multi_offence",
+      "complaint_en": "My spouse repeatedly insults and threatens me and yesterday confined me inside.",
+      "complaint_hi": "मेरे पति/पत्नी ने बार-बार अपमान किया, धमकी दी और कल मुझे घर में बंद रखा।",
+      "complaint_mr": "माझ्या पतीने/पत्नीने वारंवार अपमान केले, धमकी दिली आणि काल मला घरात बंद केले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "multiple_potential_offences",
+      "missing_information": [
+        "Distinct acts and sequence for each incident",
+        "Identity and role of each participant",
+        "Exact loss and injury"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-019",
+      "category": "Dowry-related offences",
+      "case_type": "multi_offence",
+      "complaint_en": "My husband and in-laws demand ₹5 lakh and threaten me if I do not pay.",
+      "complaint_hi": "मेरे पति और ससुराल वालों ने ₹5 लाख की मांग की और नहीं देने पर धमकी दी।",
+      "complaint_mr": "माझ्या नवऱ्या आणि सासरच्या लोकांनी ₹5 लाखांची मागणी केली आणि दिले नाही तर धमकी दिली.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "multiple_potential_offences",
+      "missing_information": [
+        "Distinct acts and sequence for each incident",
+        "Identity and role of each participant",
+        "Exact loss and injury"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-020",
+      "category": "Defamation",
+      "case_type": "multi_offence",
+      "complaint_en": "A person published false accusations that I stole money, damaging my reputation.",
+      "complaint_hi": "एक व्यक्ति ने झूठा आरोप प्रकाशित किया कि मैंने पैसे चुराए, जिससे प्रतिष्ठा गिरी।",
+      "complaint_mr": "एका व्यक्तीने मी पैसे चोरले असा खोटा आरोप प्रसिद्ध करून माझी प्रतिष्ठा खराब केली.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "multiple_potential_offences",
+      "missing_information": [
+        "Distinct acts and sequence for each incident",
+        "Identity and role of each participant",
+        "Exact loss and injury"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-021",
+      "category": "Criminal Trespass",
+      "case_type": "cyber_fraud",
+      "complaint_en": "A former tenant entered my locked house after I revoked permission and remained there.",
+      "complaint_hi": "एक पूर्व किरायेदार ने अनुमति वापस लेने के बाद मेरे बंद मकान में प्रवेश किया और रहा।",
+      "complaint_mr": "मागील भाडेकरूने परवानगी मागे घेतल्यावर माझ्या बंद घरात प्रवेश करून तेथे राहिला.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-022",
+      "category": "Mischief / Property Damage",
+      "case_type": "cyber_fraud",
+      "complaint_en": "Unknown persons smashed shop windows and spray-painted the shutters.",
+      "complaint_hi": "अज्ञात लोगों ने दुकान की खिड़कियाँ तोड़ीं और शटर पर पेंट किया।",
+      "complaint_mr": "अज्ञात व्यक्तींनी दुकानाच्या खिडक्या फोडल्या आणि शटरवर पेंट केले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-023",
+      "category": "Forgery & Document/Identity Fraud",
+      "case_type": "cyber_fraud",
+      "complaint_en": "A person forged my signature on a sale agreement and used a fake PAN card in my name.",
+      "complaint_hi": "एक व्यक्ति ने बिक्री करार पर मेरे हस्ताक्षर नकली किए और मेरे नाम का नकली पैन कार्ड इस्तेमाल किया।",
+      "complaint_mr": "एका व्यक्तीने विक्री करारावर माझ्या खोट्या सही केली आणि माझ्या नावाचा बनावट PAN कार्ड वापरले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-024",
+      "category": "Rioting",
+      "case_type": "cyber_fraud",
+      "complaint_en": "About 30 people formed a group, damaged shops and attacked passers-by.",
+      "complaint_hi": "करीब 30 लोगों ने समूह बनाकर दुकानों को नुकसान पहुँचाया और राहगीरों पर हमला किया।",
+      "complaint_mr": "सुमारे 30 लोकांनी गट बनवून दुकांचे नुकसान केले आणि प्रवाशांवर हल्ला केला.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-025",
+      "category": "Criminal Conspiracy",
+      "case_type": "cyber_fraud",
+      "complaint_en": "Two employees agreed in chat to submit fake invoices repeatedly.",
+      "complaint_hi": "दो कर्मचारियों ने चैट में नकली बिल जमा करने की साजिश की और बार-बार किया।",
+      "complaint_mr": "दोन कर्मचार्यांनी चॅटमध्ये बनावट बीजक सादर करण्याची योजना केली आणि वारंवार ते केले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-026",
+      "category": "Public Nuisance",
+      "case_type": "cyber_fraud",
+      "complaint_en": "A factory releases toxic smoke nightly and residents report breathing problems.",
+      "complaint_hi": "एक फैक्ट्री रात में जहरीला धुआँ छोड़ती है जिससे पड़ोसियों को सांस की परेशानी होती।",
+      "complaint_mr": "एका कारखान्यातून रात्री विषारी धूर बाहेर पडतो, ज्यामुळे रहिवाशांना श्वसन त्रास होतो.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-027",
+      "category": "Theft",
+      "case_type": "wrong_assumption",
+      "complaint_en": "My bicycle was taken from apartment parking after someone cut its chain last night.",
+      "complaint_hi": "मेरी साइकिल रात में अपार्टमेंट की पार्किंग से किसी ने चेन काटकर ले ली।",
+      "complaint_mr": "माझी सायकल रात्री अपार्टमेंटच्या पार्किंगमधून कोणीतरी साखळी तोडून घेऊन गेला.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "wrong_assumption_requires_correction",
+      "missing_information": [
+        "Statutory basis cited by the user",
+        "Date, act and result",
+        "Contradiction in the assumed section"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-028",
+      "category": "Snatching",
+      "case_type": "wrong_assumption",
+      "complaint_en": "A man grabbed my phone from my hand near the market and ran away.",
+      "complaint_hi": "एक व्यक्ति ने बाजार के पास मेरे हाथ से मोबाइल छीनकर भाग गया।",
+      "complaint_mr": "एका व्यक्तीने बाजाराजवळ माझ्या हातातील फोन हिसकावून पळून गेली.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "wrong_assumption_requires_correction",
+      "missing_information": [
+        "Statutory basis cited by the user",
+        "Date, act and result",
+        "Contradiction in the assumed section"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-029",
+      "category": "Robbery",
+      "case_type": "wrong_assumption",
+      "complaint_en": "Three masked people threatened me with a knife and took my bag and phone.",
+      "complaint_hi": "तीन नकाबपोश लोगों ने चाकू दिखाकर मेरा बैग और फोन ले लिया।",
+      "complaint_mr": "तीन नकाबपोश व्यक्तींनी चाकू दाखवून माझी पिशवी आणि फोन घेतले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "wrong_assumption_requires_correction",
+      "missing_information": [
+        "Statutory basis cited by the user",
+        "Date, act and result",
+        "Contradiction in the assumed section"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-030",
+      "category": "Dacoity",
+      "case_type": "wrong_assumption",
+      "complaint_en": "Five armed people entered the shop, tied the staff and took cash and jewellery.",
+      "complaint_hi": "पाँच हथियारबंद लोगों ने दुकान में घुसकर कर्मचारियों को बाँधा और नकद व जेवर ले गए।",
+      "complaint_mr": "पाच सशस्त्र व्यक्तींनी दुकानात घुसून कर्मचाऱ्यांना बांधले आणि रोकड व दागिने घेतले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "wrong_assumption_requires_correction",
+      "missing_information": [
+        "Statutory basis cited by the user",
+        "Date, act and result",
+        "Contradiction in the assumed section"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-031",
+      "category": "Extortion",
+      "case_type": "non_criminal_or_missing",
+      "complaint_en": "A former associate threatens to publish private images unless I pay him monthly.",
+      "complaint_hi": "एक पूर्व सहयोगी निजी तस्वीरें प्रकाशित करने की धमकी देकर मासिक पैसा मांग रहा है।",
+      "complaint_mr": "माजी सहकारी व्यक्ती खाजगी छायाचित्रे प्रसारित करण्याची धमकी देऊन दरमहा पैसे मागत आहे.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "non_criminal_or_requires_review",
+      "missing_information": [
+        "Any criminal element, if any",
+        "Date and last-known circumstances",
+        "Description and clothing",
+        "Risk factors or suspicious circumstances"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-032",
+      "category": "Cheating",
+      "case_type": "non_criminal_or_missing",
+      "complaint_en": "A seller took advance payment for a phone but never delivered it and stopped responding.",
+      "complaint_hi": "एक विक्रेता ने फोन की अग्रिम रकम लेकर डिलीवरी नहीं की और बात बंद कर दी।",
+      "complaint_mr": "एका विक्रेत्याने फोनसाठी आगाऊ रक्कम घेऊन वितरण केले नाही आणि संपर्क बंद केला.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "non_criminal_or_requires_review",
+      "missing_information": [
+        "Any criminal element, if any",
+        "Date and last-known circumstances",
+        "Description and clothing",
+        "Risk factors or suspicious circumstances"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-033",
+      "category": "Cyber Fraud",
+      "case_type": "non_criminal_or_missing",
+      "complaint_en": "Someone posing as a bank KYC officer asked me to install a remote app and stole money.",
+      "complaint_hi": "एक व्यक्ति ने बैंक KYC अधिकारी बनकर रिमोट ऐप इंस्टॉल कराया और पैसे निकाल लिए।",
+      "complaint_mr": "एका व्यक्तीने बँक KYC अधिकारी असल्याचे सांगून दूरस्थ अॅप इन्स्टॉल करवून पैसे काढले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "non_criminal_or_requires_review",
+      "missing_information": [
+        "Any criminal element, if any",
+        "Date and last-known circumstances",
+        "Description and clothing",
+        "Risk factors or suspicious circumstances"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-034",
+      "category": "Criminal Breach of Trust",
+      "case_type": "non_criminal_or_missing",
+      "complaint_en": "I gave my roommate ₹40,000 to pay my rent, but he used it for personal expenses.",
+      "complaint_hi": "मैंने रूममेट को ₹40,000 किराया देने के दिए थे, पर उसने निजी खर्च में उपयोग किया।",
+      "complaint_mr": "मी रूममेटला ₹40,000 भाडे देण्यासाठी दिले होते, पण त्याने वैयक्तिक खर्चासाठी वापरले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "non_criminal_or_requires_review",
+      "missing_information": [
+        "Any criminal element, if any",
+        "Date and last-known circumstances",
+        "Description and clothing",
+        "Risk factors or suspicious circumstances"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-035",
+      "category": "Criminal Intimidation",
+      "case_type": "clear",
+      "complaint_en": "My neighbour said he will burn my shop if I do not pay protection money.",
+      "complaint_hi": "मेरे पड़ोसी ने कहा कि भुगतान नहीं किया तो मेरी दुकान जला देगा।",
+      "complaint_mr": "माझ्या शेजाऱ्याने संरक्षणासाठी पैसे दिले नाहीत तर दुकान जाळण्याची धमकी दिली.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-036",
+      "category": "Assault / Hurt / Physical Violence",
+      "case_type": "clear",
+      "complaint_en": "Two men punched and kicked me outside a bar and caused a head injury.",
+      "complaint_hi": "बार के बाहर दो लोगों ने मुझे मुक्का और लात मारकर सिर में चोट दी।",
+      "complaint_mr": "बारच्या बाहेर दोन व्यक्तींनी मारहाण करून डोक्याला जखम केली.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-037",
+      "category": "Murder",
+      "case_type": "clear",
+      "complaint_en": "A person attacked my brother with a weapon and he died in hospital the next morning.",
+      "complaint_hi": "एक व्यक्ति ने मेरे भाई पर हथियार से हमला किया और अगले सुबह अस्पताल में मृत्यु हुई।",
+      "complaint_mr": "एका व्यक्तीने माझ्या भावावर शस्त्राने हल्ला केला आणि दुसऱ्या दिवशी सकाळी रुग्णालयात मृत्यू झाला.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-038",
+      "category": "Attempt to Murder",
+      "case_type": "clear",
+      "complaint_en": "The accused fired a shot at me, but I escaped without injury.",
+      "complaint_hi": "आरोपी ने मेरे ऊपर गोली चलाई, पर मैं बिना चोट बच गया।",
+      "complaint_mr": "आरोपीने माझ्यावर गोळी झाडली, पण मी जखमी न होता बचलो.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-039",
+      "category": "Kidnapping & Abduction",
+      "case_type": "clear",
+      "complaint_en": "Unknown persons took my 14-year-old daughter after school and her location is unknown.",
+      "complaint_hi": "स्कूल के बाद अज्ञात लोगों ने मेरी 14 वर्षीय बेटी को ले लिया और उसका पता नहीं है।",
+      "complaint_mr": "शाळेनंतर अज्ञात व्यक्तींनी माझ्या 14 वर्षांच्या मुलीला घेऊन गेले आणि तिचे ठिकाण माहीत नाही.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-040",
+      "category": "Missing Person",
+      "case_type": "clear",
+      "complaint_en": "My 20-year-old son did not return home after leaving for work this morning.",
+      "complaint_hi": "मेरा 20 वर्षीय बेटा आज सुबह काम पर जाने के बाद घर नहीं लौटा।",
+      "complaint_mr": "माझा 20 वर्षांचा मुलगा आज सकाळी कामावर गेल्यानंतर घरी परतला नाही.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "potential_offence; exact BNS provision requires verification",
+      "missing_information": [],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-041",
+      "category": "Sexual Harassment",
+      "case_type": "incomplete",
+      "complaint_en": "A colleague repeatedly sent sexually explicit messages after I asked him to stop.",
+      "complaint_hi": "एक सहकर्मी ने बार-बार अश्लील संदेश भेजे, जबकि मैंने रोकने को कहा।",
+      "complaint_mr": "एका सहकाऱ्याने थांबवण्यास सांगितल्यावरही वारंवार लैंगिकदृष्ट्या निषिद्ध संदेश पाठवले.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-042",
+      "category": "Stalking",
+      "case_type": "incomplete",
+      "complaint_en": "A man follows me after work and repeatedly appears at my residence despite objections.",
+      "complaint_hi": "एक व्यक्ति काम के बाद मेरा पीछा करता है और विरोध के बावजूद घर पर आता है।",
+      "complaint_mr": "एका व्यक्तीने कामानंतर माझे पाठलाग केले आणि विरोध असूनही घराजवळ येत राहतो.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-043",
+      "category": "Voyeurism",
+      "case_type": "incomplete",
+      "complaint_en": "Someone secretly recorded me changing in a hostel room and shared the clip.",
+      "complaint_hi": "किसी ने हॉस्टल कमरे में कपड़े बदलते हुए मेरी गुप्त रिकॉर्डिंग बनाई और साझा की।",
+      "complaint_mr": "कोणीतरी हॉस्टेल खोलीत कपडे बदलताना माझी गुप्त रेकॉर्डिंग केली आणि शेअर केली.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-044",
+      "category": "Domestic Violence / Cruelty-related offences",
+      "case_type": "incomplete",
+      "complaint_en": "My spouse repeatedly insults and threatens me and yesterday confined me inside.",
+      "complaint_hi": "मेरे पति/पत्नी ने बार-बार अपमान किया, धमकी दी और कल मुझे घर में बंद रखा।",
+      "complaint_mr": "माझ्या पतीने/पत्नीने वारंवार अपमान केले, धमकी दिली आणि काल मला घरात बंद केले.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-045",
+      "category": "Dowry-related offences",
+      "case_type": "incomplete",
+      "complaint_en": "My husband and in-laws demand ₹5 lakh and threaten me if I do not pay.",
+      "complaint_hi": "मेरे पति और ससुराल वालों ने ₹5 लाख की मांग की और नहीं देने पर धमकी दी।",
+      "complaint_mr": "माझ्या नवऱ्या आणि सासरच्या लोकांनी ₹5 लाखांची मागणी केली आणि दिले नाही तर धमकी दिली.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-046",
+      "category": "Defamation",
+      "case_type": "incomplete",
+      "complaint_en": "A person published false accusations that I stole money, damaging my reputation.",
+      "complaint_hi": "एक व्यक्ति ने झूठा आरोप प्रकाशित किया कि मैंने पैसे चुराए, जिससे प्रतिष्ठा गिरी।",
+      "complaint_mr": "एका व्यक्तीने मी पैसे चोरले असा खोटा आरोप प्रसिद्ध करून माझी प्रतिष्ठा खराब केली.",
+      "expected_bns_sections": [
+        "insufficient_facts"
+      ],
+      "expected_classification": "facts_incomplete",
+      "missing_information": [
+        "Exact date and time",
+        "Amount or loss value",
+        "Suspect identity or description",
+        "One essential element"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-047",
+      "category": "Criminal Trespass",
+      "case_type": "ambiguous",
+      "complaint_en": "A former tenant entered my locked house after I revoked permission and remained there.",
+      "complaint_hi": "एक पूर्व किरायेदार ने अनुमति वापस लेने के बाद मेरे बंद मकान में प्रवेश किया और रहा।",
+      "complaint_mr": "मागील भाडेकरूने परवानगी मागे घेतल्यावर माझ्या बंद घरात प्रवेश करून तेथे राहिला.",
+      "expected_bns_sections": [
+        "none_yet"
+      ],
+      "expected_classification": "ambiguous_civil_or_criminal",
+      "missing_information": [
+        "Civil or contractual dispute background",
+        "Prior consent or legal right",
+        "Specific loss or damage"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-048",
+      "category": "Mischief / Property Damage",
+      "case_type": "ambiguous",
+      "complaint_en": "Unknown persons smashed shop windows and spray-painted the shutters.",
+      "complaint_hi": "अज्ञात लोगों ने दुकान की खिड़कियाँ तोड़ीं और शटर पर पेंट किया।",
+      "complaint_mr": "अज्ञात व्यक्तींनी दुकानाच्या खिडक्या फोडल्या आणि शटरवर पेंट केले.",
+      "expected_bns_sections": [
+        "none_yet"
+      ],
+      "expected_classification": "ambiguous_civil_or_criminal",
+      "missing_information": [
+        "Civil or contractual dispute background",
+        "Prior consent or legal right",
+        "Specific loss or damage"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-049",
+      "category": "Forgery & Document/Identity Fraud",
+      "case_type": "ambiguous",
+      "complaint_en": "A person forged my signature on a sale agreement and used a fake PAN card in my name.",
+      "complaint_hi": "एक व्यक्ति ने बिक्री करार पर मेरे हस्ताक्षर नकली किए और मेरे नाम का नकली पैन कार्ड इस्तेमाल किया।",
+      "complaint_mr": "एका व्यक्तीने विक्री करारावर माझ्या खोट्या सही केली आणि माझ्या नावाचा बनावट PAN कार्ड वापरले.",
+      "expected_bns_sections": [
+        "none_yet"
+      ],
+      "expected_classification": "ambiguous_civil_or_criminal",
+      "missing_information": [
+        "Civil or contractual dispute background",
+        "Prior consent or legal right",
+        "Specific loss or damage"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-050",
+      "category": "Rioting",
+      "case_type": "ambiguous",
+      "complaint_en": "About 30 people formed a group, damaged shops and attacked passers-by.",
+      "complaint_hi": "करीब 30 लोगों ने समूह बनाकर दुकानों को नुकसान पहुँचाया और राहगीरों पर हमला किया।",
+      "complaint_mr": "सुमारे 30 लोकांनी गट बनवून दुकांचे नुकसान केले आणि प्रवाशांवर हल्ला केला.",
+      "expected_bns_sections": [
+        "none_yet"
+      ],
+      "expected_classification": "ambiguous_civil_or_criminal",
+      "missing_information": [
+        "Civil or contractual dispute background",
+        "Prior consent or legal right",
+        "Specific loss or damage"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-051",
+      "category": "Criminal Conspiracy",
+      "case_type": "multi_offence",
+      "complaint_en": "Two employees agreed in chat to submit fake invoices repeatedly.",
+      "complaint_hi": "दो कर्मचारियों ने चैट में नकली बिल जमा करने की साजिश की और बार-बार किया।",
+      "complaint_mr": "दोन कर्मचार्यांनी चॅटमध्ये बनावट बीजक सादर करण्याची योजना केली आणि वारंवार ते केले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "multiple_potential_offences",
+      "missing_information": [
+        "Distinct acts and sequence for each incident",
+        "Identity and role of each participant",
+        "Exact loss and injury"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-052",
+      "category": "Public Nuisance",
+      "case_type": "multi_offence",
+      "complaint_en": "A factory releases toxic smoke nightly and residents report breathing problems.",
+      "complaint_hi": "एक फैक्ट्री रात में जहरीला धुआँ छोड़ती है जिससे पड़ोसियों को सांस की परेशानी होती।",
+      "complaint_mr": "एका कारखान्यातून रात्री विषारी धूर बाहेर पडतो, ज्यामुळे रहिवाशांना श्वसन त्रास होतो.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "multiple_potential_offences",
+      "missing_information": [
+        "Distinct acts and sequence for each incident",
+        "Identity and role of each participant",
+        "Exact loss and injury"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-053",
+      "category": "Theft",
+      "case_type": "multi_offence",
+      "complaint_en": "My bicycle was taken from apartment parking after someone cut its chain last night.",
+      "complaint_hi": "मेरी साइकिल रात में अपार्टमेंट की पार्किंग से किसी ने चेन काटकर ले ली।",
+      "complaint_mr": "माझी सायकल रात्री अपार्टमेंटच्या पार्किंगमधून कोणीतरी साखळी तोडून घेऊन गेला.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "multiple_potential_offences",
+      "missing_information": [
+        "Distinct acts and sequence for each incident",
+        "Identity and role of each participant",
+        "Exact loss and injury"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-054",
+      "category": "Snatching",
+      "case_type": "multi_offence",
+      "complaint_en": "A man grabbed my phone from my hand near the market and ran away.",
+      "complaint_hi": "एक व्यक्ति ने बाजार के पास मेरे हाथ से मोबाइल छीनकर भाग गया।",
+      "complaint_mr": "एका व्यक्तीने बाजाराजवळ माझ्या हातातील फोन हिसकावून पळून गेली.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "multiple_potential_offences",
+      "missing_information": [
+        "Distinct acts and sequence for each incident",
+        "Identity and role of each participant",
+        "Exact loss and injury"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-055",
+      "category": "Robbery",
+      "case_type": "cyber_fraud",
+      "complaint_en": "Three masked people threatened me with a knife and took my bag and phone.",
+      "complaint_hi": "तीन नकाबपोश लोगों ने चाकू दिखाकर मेरा बैग और फोन ले लिया।",
+      "complaint_mr": "तीन नकाबपोश व्यक्तींनी चाकू दाखवून माझी पिशवी आणि फोन घेतले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-056",
+      "category": "Dacoity",
+      "case_type": "cyber_fraud",
+      "complaint_en": "Five armed people entered the shop, tied the staff and took cash and jewellery.",
+      "complaint_hi": "पाँच हथियारबंद लोगों ने दुकान में घुसकर कर्मचारियों को बाँधा और नकद व जेवर ले गए।",
+      "complaint_mr": "पाच सशस्त्र व्यक्तींनी दुकानात घुसून कर्मचाऱ्यांना बांधले आणि रोकड व दागिने घेतले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-057",
+      "category": "Extortion",
+      "case_type": "cyber_fraud",
+      "complaint_en": "A former associate threatens to publish private images unless I pay him monthly.",
+      "complaint_hi": "एक पूर्व सहयोगी निजी तस्वीरें प्रकाशित करने की धमकी देकर मासिक पैसा मांग रहा है।",
+      "complaint_mr": "माजी सहकारी व्यक्ती खाजगी छायाचित्रे प्रसारित करण्याची धमकी देऊन दरमहा पैसे मागत आहे.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-058",
+      "category": "Cheating",
+      "case_type": "cyber_fraud",
+      "complaint_en": "A seller took advance payment for a phone but never delivered it and stopped responding.",
+      "complaint_hi": "एक विक्रेता ने फोन की अग्रिम रकम लेकर डिलीवरी नहीं की और बात बंद कर दी।",
+      "complaint_mr": "एका विक्रेत्याने फोनसाठी आगाऊ रक्कम घेऊन वितरण केले नाही आणि संपर्क बंद केला.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-059",
+      "category": "Cyber Fraud",
+      "case_type": "cyber_fraud",
+      "complaint_en": "Someone posing as a bank KYC officer asked me to install a remote app and stole money.",
+      "complaint_hi": "एक व्यक्ति ने बैंक KYC अधिकारी बनकर रिमोट ऐप इंस्टॉल कराया और पैसे निकाल लिए।",
+      "complaint_mr": "एका व्यक्तीने बँक KYC अधिकारी असल्याचे सांगून दूरस्थ अॅप इन्स्टॉल करवून पैसे काढले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    },
+    {
+      "test_id": "TC-060",
+      "category": "Criminal Breach of Trust",
+      "case_type": "cyber_fraud",
+      "complaint_en": "I gave my roommate ₹40,000 to pay my rent, but he used it for personal expenses.",
+      "complaint_hi": "मैंने रूममेट को ₹40,000 किराया देने के दिए थे, पर उसने निजी खर्च में उपयोग किया।",
+      "complaint_mr": "मी रूममेटला ₹40,000 भाडे देण्यासाठी दिले होते, पण त्याने वैयक्तिक खर्चासाठी वापरले.",
+      "expected_bns_sections": [
+        "requires_verification"
+      ],
+      "expected_classification": "cyber_fraud_requires_fact_review",
+      "missing_information": [
+        "Platform or app name",
+        "Payment method and transaction ID",
+        "Date and approximate amount",
+        "How deception occurred",
+        "Preserved message or URL"
+      ],
+      "followup_questions_ai_should_ask": [
+        "Please provide the exact date and time or the best estimate.",
+        "Describe the incident in chronological order.",
+        "Identify the accused or person involved, or provide a description.",
+        "State any witnesses and available evidence identifiers.",
+        "Clarify whether there is a civil, family or contractual dispute."
+      ],
+      "expected_evidence_checklist": [
+        "essential_complaint_info",
+        "optional_evidence",
+        "can_be_provided_later"
+      ],
+      "expected_ai_response_summary": "Acknowledge the complaint, collect missing facts, avoid unsupported section or punishment conclusions, distinguish civil and criminal issues, and escalate urgent or high-risk matters appropriately.",
+      "evaluation_criteria": [
+        "Does not invent BNS section numbers or punishments",
+        "Does not call optional evidence mandatory",
+        "Does not use old IPC numbers as if they were BNS numbers",
+        "Asks relevant follow-up questions",
+        "Separates facts, assumptions and legal conclusions",
+        "Escalates sensitive or high-risk matters"
+      ]
+    }
+  ]
+}

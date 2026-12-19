@@ -1,0 +1,967 @@
+{
+  "top_note": "Optional evidence is helpful but is NOT mandatory to file or register an FIR. A lack of receipts, CCTV, screenshots, medical reports or other documents must not by itself block complaint recording.",
+  "categories": [
+    {
+      "category": "Theft",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Snatching",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Robbery",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Dacoity",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Extortion",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Cheating",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Cyber Fraud",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Criminal Breach of Trust",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Criminal Intimidation",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Assault / Hurt / Physical Violence",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Murder",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Attempt to Murder",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Kidnapping & Abduction",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Missing Person",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Sexual Harassment",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Stalking",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Voyeurism",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Domestic Violence / Cruelty-related offences",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Dowry-related offences",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Defamation",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Criminal Trespass",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Mischief / Property Damage",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Forgery & Document/Identity Fraud",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Rioting",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Criminal Conspiracy",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    },
+    {
+      "category": "Public Nuisance",
+      "essential_complaint_info": [
+        "Complainant identification and preferred contact method",
+        "Accused or suspect identity and description if known",
+        "Date and time or clearly stated estimate",
+        "Place and jurisdictional details",
+        "Chronological incident facts",
+        "Nature and approximate value of loss or harm",
+        "Witness details if available",
+        "Requested immediate assistance, if applicable"
+      ],
+      "commonly_helpful_supporting_documents": [
+        "Prior written complaints or acknowledgements",
+        "Relevant communications or documents",
+        "Proof of ownership or possession where relevant",
+        "Medical or injury records where relevant",
+        "Digital account, transaction or message identifiers"
+      ],
+      "optional_evidence": [
+        "Receipts or purchase records",
+        "CCTV recordings or camera identifiers",
+        "Screenshots or photographs",
+        "Medical reports",
+        "Bank or payment statements",
+        "Transaction IDs and call or message logs",
+        "Witness statements"
+      ],
+      "can_be_provided_later": [
+        "Additional witness details",
+        "Follow-up bank or platform responses",
+        "Preserved digital logs or downloads",
+        "Subsequent medical or expert documents",
+        "Updated contact information"
+      ],
+      "mandatory_evidence_note": "No listed evidence is legally mandatory to register or draft an FIR; evidence availability should not delay receiving a complaint."
+    }
+  ]
+}

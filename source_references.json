@@ -1,0 +1,74 @@
+{
+  "verification_note": "All exact URLs are marked requires_verification because they could not be independently confirmed in this task.",
+  "sources": {
+    "bns_2023": [
+      {
+        "name": "India Code",
+        "publisher": "Legislative Department, Government of India",
+        "url": "requires_verification",
+        "act_or_publication": "Bharatiya Nyaya Sanhita, 2023",
+        "status": "official_source_locator_requires_verification"
+      },
+      {
+        "name": "Official Gazette of India",
+        "publisher": "Government of India",
+        "url": "requires_verification",
+        "act_or_publication": "Bharatiya Nyaya Sanhita, 2023 notification and text",
+        "status": "official_source_locator_requires_verification"
+      },
+      {
+        "name": "Ministry of Home Affairs",
+        "publisher": "Government of India",
+        "url": "requires_verification",
+        "act_or_publication": "Official implementation and reference material",
+        "status": "official_source_locator_requires_verification"
+      }
+    ],
+    "bnss_2023": [
+      {
+        "name": "India Code",
+        "publisher": "Legislative Department, Government of India",
+        "url": "requires_verification",
+        "act_or_publication": "Bharatiya Nagarik Suraksha Sanhita, 2023",
+        "status": "official_source_locator_requires_verification"
+      },
+      {
+        "name": "Official Gazette of India",
+        "publisher": "Government of India",
+        "url": "requires_verification",
+        "act_or_publication": "Bharatiya Nagarik Suraksha Sanhita, 2023 notification and text",
+        "status": "official_source_locator_requires_verification"
+      },
+      {
+        "name": "Ministry of Home Affairs",
+        "publisher": "Government of India",
+        "url": "requires_verification",
+        "act_or_publication": "Official implementation and reference material",
+        "status": "official_source_locator_requires_verification"
+      }
+    ],
+    "bsa_2023": [
+      {
+        "name": "India Code",
+        "publisher": "Legislative Department, Government of India",
+        "url": "requires_verification",
+        "act_or_publication": "Bharatiya Sakshya Adhiniyam, 2023",
+        "status": "official_source_locator_requires_verification"
+      },
+      {
+        "name": "Official Gazette of India",
+        "publisher": "Government of India",
+        "url": "requires_verification",
+        "act_or_publication": "Bharatiya Sakshya Adhiniyam, 2023 notification and text",
+        "status": "official_source_locator_requires_verification"
+      },
+      {
+        "name": "Ministry of Home Affairs",
+        "publisher": "Government of India",
+        "url": "requires_verification",
+        "act_or_publication": "Official implementation and reference material",
+        "status": "official_source_locator_requires_verification"
+      }
+    ]
+  }
+}
