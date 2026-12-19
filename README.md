@@ -1,3 +1,4 @@
+
 <div align="center">
 
 # ${\color{#2F81F7}\textbf{Nyaya⚖️Assist}}$
@@ -45,7 +46,7 @@
 | :--- | :--- |
 | Live Citizen Web App | [https://nyaya-assist-one.vercel.app/](https://nyaya-assist-one.vercel.app/) |
 | AWS PartyRock BNS Verifier | [NyayaAssist: BNS Legal Section Verifier](https://partyrock.aws/u/priyanshu19032007/rQdj8EA0G-tY/NyayaAssist%3A-BNS-Legal-Section-Verifier) |
-| Demo Video (< 3 mins) | [Watch Demo on YouTube](https://www.youtube.com/watch?v=sluEdDYh5lQ) |
+| Demo Video (< 3 mins) | [https://www.youtube.com/watch?v=sluEdDYh5lQ](https://www.youtube.com/watch?v=sluEdDYh5lQ) |
 | GitHub Repository | [github.com/priyanshu19032007/NyayaAssist](https://github.com/priyanshu19032007/NyayaAssist) |
 
 ---
@@ -56,11 +57,11 @@
 | Feature | Description |
 | :--- | :--- |
 | Multilingual Access | Full UI and legal draft translation across ${\color{#16A34A}\textbf{22 Official Indian Languages + English}}$ with `localStorage` caching and automatic ${\color{#8B5CF6}\textbf{RTL layout}}$ for Urdu, Kashmiri, and Sindhi. |
-| Live Legal Mapping | Matches spoken or written complaints against ${\color{#E11D48}\textbf{21 major BNS 2023 offences}}$, showing old IPC equivalents and ${\color{#EA580C}\textbf{Direct FIR (Cognizable)}}$ status. |
+| Live Legal Mapping | Matches spoken or written complaints against ${\color{#E11D48}\textbf{21 major BNS 2023 offences}}$, showing old IPC equivalents and ${\color{#EA5800}\textbf{Direct FIR (Cognizable)}}$ status. |
 | Voice & Evidence Intake | Browser-based ${\color{#8B5CF6}\textbf{voice capture + speech-to-text}}$ alongside photo, bill, and PDF attachments for AWS S3 and Textract extraction. |
-| Smart Clarifying Q&A | Asks ${\color{#EA580C}\textbf{max 2 short follow-up rounds}}$ only when key facts are missing, with an always-available ${\color{#16A34A}\textbf{Skip / Info Not Available}}$ option. |
+| Smart Clarifying Q&A | Asks ${\color{#EA5800}\textbf{max 2 short follow-up rounds}}$ only when key facts are missing, with an always-available ${\color{#16A34A}\textbf{Skip / Info Not Available}}$ option. |
 | A4 FIR Draft & Audio | Editable SHO application citing ${\color{#E11D48}\textbf{Section 173 BNSS, 2023}}$, with ${\color{#8B5CF6}\textbf{Listen Aloud}}$ playback, WhatsApp share, and clean white-paper A4 print CSS even in Dark Mode. |
-| Verifier & Citizen Rights | One-click summary copy and launchpad into ${\color{#EA580C}\textbf{AWS PartyRock}}$, paired with BNSS rights (Zero-FIR, e-FIR, Free Copy) and direct emergency helplines (`112`, `1930`, `1091`). |
+| Verifier & Citizen Rights | One-click summary copy and launchpad into ${\color{#EA5800}\textbf{AWS PartyRock}}$, paired with BNSS rights (Zero-FIR, e-FIR, Free Copy) and direct emergency helplines (`112`, `1930`, `1091`). |
 | Live Status Tracking | Generates a unique Tracking ID (`CMP-2026-00123`) linked to a ${\color{#16A34A}\textbf{3-stage progress tracker}}$: `Submitted` -> `Verified by Thana` -> `Under Investigation`. |
 | Offline-Safe Fallback | Includes a ${\color{#8B5CF6}\textbf{local BNS fallback engine}}$ so the full citizen workflow continues smoothly even if the backend server is unreachable. |
 
@@ -80,10 +81,24 @@ flowchart TD
     F --> H["Amazon DynamoDB & SNS<br/>Tracking ID + SMS/Email Alerts"]
     H --> I["Police Triage Dashboard<br/>Verify & Investigate"]
     A --> J["AWS PartyRock<br/>Public Deep BNS Verifier"]
+```
+
+<a id="citizen-workflow"></a>
+## ${\color{#2F81F7}\textbf{4. Citizen Workflow}}$
+
+```mermaid
+flowchart TD
+    S1["1. Select Incident Category"] --> S2["2. Describe via Voice / Text + Upload Evidence"]
+    S2 --> S3["3. Live BNS 2023 Mapping & Max 2-Round AI Q&A"]
+    S3 --> S4["4. Official A4 FIR Draft, Audio & PDF Export"]
+    S4 --> S5["5. Confirm & Get Tracking ID + WhatsApp Share"]
+    S5 --> S6["6. AWS PartyRock Deep Verify & Live Status Tracker"]
+```
+
 ---
 
 <a id="feasibility-viability--scalability"></a>
-## ${\color{#2F81F7}\textbf{4. Feasibility, Viability, and Scalability}}$
+## ${\color{#2F81F7}\textbf{5. Feasibility, Viability, and Scalability}}$
 
 ### ${\color{#0D9488}\textbf{A. Feasibility - Practical to Build and Deploy Today}}$
 
@@ -126,3 +141,159 @@ flowchart TD
 - Unique tracking IDs and structured JSON contracts enable ${\color{#E11D48}\underline{\textbf{multi-station triage routing}}}$ across local police stations, cyber cells, and district-level dashboards.
 
 </details>
+
+---
+
+<a id="social-impact"></a>
+## ${\color{#2F81F7}\textbf{6. Social Impact}}$
+
+| Impact Area | Outcome for Citizens & Police |
+| :--- | :--- |
+| Language & Literacy Inclusion | Supports all ${\color{#16A34A}\textbf{22 Eighth-Schedule Indian languages}}$ with voice input and ${\color{#8B5CF6}\textbf{Listen Aloud}}$ playback so citizens with limited literacy can verify every line before submitting. |
+| Procedural Rights Awareness | Educates citizens on ${\color{#E11D48}\textbf{Zero-FIR (Sec 173(1))}}$, e-FIR, ${\color{#EA5800}\textbf{Free FIR Copy (Sec 173(2))}}$, and SP Escalation (`Sec 173(4)`) under BNSS 2023, curbing unlawful refusal at stations. |
+| Faster Emergency Response | Structured summaries paired with 1-tap helplines (${\color{#E11D48}\textbf{1930 / 112 / 1091}}$) help victims take immediate action during critical first hours. |
+| Reduced Police Intake Load | Delivers ${\color{#16A34A}\textbf{pre-organized applications}}$ with clear timelines, evidence checklists, and mapped BNS sections, cutting manual desk effort at the *Thana*. |
+
+---
+
+<a id="technical-reference"></a>
+## ${\color{#2F81F7}\textbf{7. Technical Reference}}$
+
+<details>
+<summary><b>BNS 2023 to Old IPC Legal Coverage (21 Offences)</b></summary>
+
+<br />
+
+| Offence | BNS 2023 Section | Old IPC |
+| :--- | :--- | :--- |
+| Theft (Mobile / Vehicle / Property) | Section 303(2) | IPC 379 |
+| Snatching | Section 304 | New Provision |
+| Extortion | Section 308 | IPC 384 |
+| Robbery | Section 309 | IPC 392 |
+| Criminal Breach of Trust | Section 316 | IPC 406 |
+| Cheating & Online / UPI / Cyber Fraud | Section 318(4) | IPC 420 |
+| Forgery & Fake Documents | Section 336 | IPC 465 |
+| Defamation | Section 356 | IPC 499 |
+| Criminal Intimidation & Threats | Section 351 | IPC 506 |
+| Voluntarily Causing Hurt / Assault | Section 115 | IPC 323 |
+| Voluntarily Causing Grievous Hurt | Section 117 | IPC 325 |
+| Wrongful Restraint | Section 126 | IPC 341 |
+| Rash & Negligent Driving | Section 281 | IPC 279 |
+| Endangering Life or Safety | Section 125(a) | IPC 337 |
+| Cruelty by Husband or Relatives | Section 85 | IPC 498A |
+| Outraging Woman's Modesty | Section 74 | IPC 354 |
+| Sexual Harassment | Section 75 | IPC 354A |
+| Stalking | Section 78 | IPC 354D |
+| House Trespass & Illegal Entry | Section 329 | IPC 448 |
+| Mischief & Property / Vehicle Damage | Section 324 | IPC 427 |
+| Public Nuisance | Section 270 | IPC 268 |
+
+</details>
+
+<details>
+<summary><b>Supported Languages (22 Eighth-Schedule Languages + English)</b></summary>
+
+<br />
+
+| Language | Code | Layout | Language | Code | Layout |
+| :--- | :---: | :--- | :--- | :---: | :--- |
+| English (Default) | `en` | LTR | Manipuri (Meitei) | `mni-Mtei` | LTR |
+| Assamese (অসমীয়া) | `as` | LTR | Marathi (मराठी) | `mr` | LTR |
+| Bengali (বাংলা) | `bn` | LTR | Nepali (नेपाली) | `ne` | LTR |
+| Bodo (बड़ो) | `brx` | LTR | Odia (ଓଡ଼ିଆ) | `or` | LTR |
+| Dogri (डोगरी) | `doi` | LTR | Punjabi (ਪੰਜਾਬੀ) | `pa` | LTR |
+| Gujarati (ગુજરાતી) | `gu` | LTR | Sanskrit (संस्कृतम्) | `sa` | LTR |
+| Hindi (हिन्दी) | `hi` | LTR | Santali (ᱥᱟᱱᱛᱟᱲᱤ) | `sat` | LTR |
+| Kannada (ಕನ್ನಡ) | `kn` | LTR | Sindhi (سنڌي) | `sd` | **RTL** |
+| Kashmiri (كٲشُر) | `ks` | **RTL** | Tamil (தமிழ்) | `ta` | LTR |
+| Konkani (कोंकणी) | `gom` | LTR | Telugu (తెలుగు) | `te` | LTR |
+| Maithili (मैथिली) | `mai` | LTR | Urdu (اردو) | `ur` | **RTL** |
+| Malayalam (മലയാളം) | `ml` | LTR | | | |
+
+</details>
+
+<details>
+<summary><b>API Contract (FastAPI + AWS Backend)</b></summary>
+
+<br />
+
+| Method & Endpoint | Purpose | Expected Response Shape |
+| :--- | :--- | :--- |
+| `POST /api/complaints/analyze` | Receives form data, audio blob & evidence; invokes S3, Transcribe, Textract & Bedrock | `{ sessionId, needsFollowUp, questions[], refinedNarrative, detectedSections[] }` |
+| `POST /api/complaints/followup` | Submits clarifying answers or skip signal (max 2 rounds) | `{ needsFollowUp, questions[], refinedNarrative, detectedSections[] }` |
+| `POST /api/complaints/finalize` | Saves verified FIR to DynamoDB, triggers SNS alert & generates Polly audio | `{ trackingId, status, audioUrl, timestamp }` |
+| `GET /api/complaints/track/:trackingId` | Fetches live police station triage status from DynamoDB | `{ found, trackingId, status, currentStageIndex, category, policeStation, updatedAt, latestNote }` |
+
+</details>
+
+<details>
+<summary><b>Local Setup & Project Structure</b></summary>
+
+<br />
+
+**Prerequisites:** Node.js v18+
+
+```bash
+git clone [https://github.com/priyanshu19032007/NyayaAssist.git](https://github.com/priyanshu19032007/NyayaAssist.git)
+cd NyayaAssist
+npm install
+cp .env.example .env
+```
+
+Configure `.env`:
+```env
+VITE_API_BASE_URL=http://localhost:8000
+VITE_PARTYROCK_URL=[https://partyrock.aws/u/priyanshu19032007/rQdj8EA0G-tY/NyayaAssist%3A-BNS-Legal-Section-Verifier](https://partyrock.aws/u/priyanshu19032007/rQdj8EA0G-tY/NyayaAssist%3A-BNS-Legal-Section-Verifier)
+```
+
+Run locally or preview the production build:
+```bash
+npm run dev
+npm run build && npm run preview
+```
+
+```text
+NyayaAssist/
+├── index.html
+├── .env.example
+├── src/
+│   ├── App.jsx
+│   ├── index.css
+│   ├── components/    # Navbar, StepProgress, TutorialTour, Toast
+│   ├── context/       # ThemeContext
+│   ├── data/          # bnsDatabase.js (21 BNS 2023 provisions)
+│   ├── hooks/         # useScrollReveal.js
+│   ├── i18n/          # languages.js, en.js, LanguageContext.jsx
+│   ├── pages/         # HomePage, DetailsPage, DraftPage, AwsAnalyzerPage, TrackPage
+│   └── services/      # api.js (FastAPI client + 5s timeout fallback)
+└── package.json
+```
+
+</details>
+
+---
+
+## ${\color{#2F81F7}\textbf{8. Legal Disclaimer}}$
+
+> [!NOTE]
+> NyayaAssist is a citizen legal awareness and FIR drafting assistant built for the **WeMakeDevs AWS Winter Hackathon**. Generated drafts and BNS 2023 section suggestions are for informational support and do not constitute formal legal advice. Under **Section 173 of BNSS, 2023**, citizens have the right to register a Zero-FIR for cognizable offences at any police station and receive a free copy immediately.
+
+---
+
+<a id="team"></a>
+## ${\color{#2F81F7}\textbf{9. Team}}$
+
+| Member | Responsibility |
+| :--- | :--- |
+| **Priyanshu** | Frontend |
+| **Bhagyashree** | Backend |
+| **Khushi** | Police Station Triage Dashboard & Alerts |
+| **Shreyal** | BNS Legal Data for Testing |
+
+---
+
+<div align="center">
+
+Built by **Team Nexora** 
+
+</div>
