@@ -495,8 +495,16 @@ def auth_send_otp(request: Request, data: SendOtpRequest):
     enforce_rate_limit(request, "send_otp", max_requests=5, window_seconds=300, persistent=True)
     try:
         return send_mobile_otp(data.mobile)
+    except HTTPException:
+        raise
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
+    except Exception as err:
+        logger.error("Send OTP failed unexpectedly: %s", type(err).__name__)
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to generate OTP right now. Please try again.",
+        )
 
 
 @app.post("/api/auth/verify-otp")
@@ -504,8 +512,16 @@ def auth_verify_otp(request: Request, data: VerifyOtpRequest):
     enforce_rate_limit(request, "verify_otp", max_requests=10, window_seconds=300, persistent=True)
     try:
         return verify_mobile_otp(data.mobile, data.otp)
+    except HTTPException:
+        raise
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
+    except Exception as err:
+        logger.error("Verify OTP failed unexpectedly: %s", type(err).__name__)
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to verify OTP right now. Please try again.",
+        )
 
 
 @app.post("/api/auth/register")

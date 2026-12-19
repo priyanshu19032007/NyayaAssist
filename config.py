@@ -130,6 +130,17 @@ SMTP_USER = (os.getenv("SMTP_USER") or "").strip() or None
 SMTP_PASSWORD = (os.getenv("SMTP_PASSWORD") or "").strip() or None
 SMTP_FROM = (os.getenv("SMTP_FROM") or SMTP_USER or "").strip() or None
 
+SMS_PROVIDER = (os.getenv("SMS_PROVIDER") or "").strip().lower() or None
+SMS_API_KEY = (os.getenv("SMS_API_KEY") or "").strip() or None
+
 
 def has_aws_credentials():
     return bool(AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY)
+
+
+def has_sms_provider():
+    return bool(
+        SMS_PROVIDER
+        and SMS_PROVIDER not in ("none", "demo", "console", "disabled")
+        and SMS_API_KEY
+    )

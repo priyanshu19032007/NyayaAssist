@@ -144,6 +144,8 @@ export function getAuthHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+const OTP_REQUEST_TIMEOUT_MS = 15000;
+
 async function parseErrorMessage(response, fallbackMsg) {
   let body = null;
   try {
@@ -151,9 +153,15 @@ async function parseErrorMessage(response, fallbackMsg) {
   } catch {
     body = null;
   }
+  const detailMsg =
+    typeof body?.detail === 'string'
+      ? body.detail
+      : Array.isArray(body?.detail)
+      ? body.detail.find((item) => item?.msg)?.msg
+      : body?.detail?.rejection_reason;
   const msg =
     body?.rejection_reason ||
-    (typeof body?.detail === 'string' ? body.detail : body?.detail?.rejection_reason) ||
+    detailMsg ||
     body?.message ||
     fallbackMsg;
   const err = new Error(msg);
@@ -161,28 +169,51 @@ async function parseErrorMessage(response, fallbackMsg) {
   return err;
 }
 
-export async function sendSignupOtp(mobile) {
-  const response = await fetch(`${API_BASE}/api/auth/send-otp`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mobile }),
-  });
-  if (!response.ok) {
-    throw await parseErrorMessage(response, 'Failed to send OTP.');
+async function postOtpRequest(endpointPath, payload, fallbackMsg) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), OTP_REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${API_BASE}${endpointPath}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw await parseErrorMessage(response, fallbackMsg);
+    }
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error('Unexpected response from verification server. Please try again.');
+    }
+    if (!data || data.ok === false) {
+      throw new Error(data?.detail || data?.message || fallbackMsg);
+    }
+    return data;
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Verification server timed out. Please try again.');
+    }
+    if (err instanceof TypeError) {
+      throw new Error(
+        'Unable to reach the verification server. Please check your connection or ensure the backend is running.'
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-  return response.json();
 }
 
-export async function verifySignupOtp(mobile, otp) {
-  const response = await fetch(`${API_BASE}/api/auth/verify-otp`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mobile, otp }),
-  });
-  if (!response.ok) {
-    throw await parseErrorMessage(response, 'OTP verification failed.');
-  }
-  return response.json();
+export function sendSignupOtp(mobile) {
+  return postOtpRequest('/api/auth/send-otp', { mobile }, 'Failed to send OTP.');
+}
+
+export function verifySignupOtp(mobile, otp) {
+  return postOtpRequest('/api/auth/verify-otp', { mobile, otp }, 'OTP verification failed.');
 }
 
 export async function registerVerifiedCitizen({

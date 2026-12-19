@@ -16,8 +16,6 @@ from config import (
     ADMIN_LOGIN_ID,
     ADMIN_NAME,
     ADMIN_PASSWORD,
-    APP_ENV,
-    IS_PRODUCTION,
     SMTP_FROM,
     SMTP_HOST,
     SMTP_PASSWORD,
@@ -25,6 +23,7 @@ from config import (
     SMTP_USER,
     get_aadhaar_hash_salt,
     get_jwt_secret,
+    has_sms_provider,
 )
 from database.neon_db import (
     ensure_user_record_if_missing,
@@ -203,16 +202,22 @@ def send_mobile_otp(mobile_input: str):
         last_sent_at=now.isoformat(),
     )
 
+    sms_configured = has_sms_provider()
     payload = {
         "ok": True,
         "mobile": mobile,
         "expiresInSeconds": OTP_EXPIRY_SECONDS,
         "resendCooldownSeconds": OTP_RESEND_COOLDOWN_SECONDS,
-        "delivery": "console" if not IS_PRODUCTION else "sms",
-        "message": "6-digit verification OTP generated (valid for 5 minutes).",
+        "delivery": "sms" if sms_configured else "demo",
+        "message": (
+            "6-digit verification OTP sent via SMS (valid for 5 minutes)."
+            if sms_configured
+            else "6-digit verification OTP generated in demo mode (valid for 5 minutes)."
+        ),
     }
-    if not IS_PRODUCTION and APP_ENV == "development":
-        logger.info("Development OTP generated for mobile ending %s", mobile[-4:])
+    if not sms_configured:
+        logger.info("Demo OTP generated for mobile ending %s", mobile[-4:])
+        payload["demo_otp"] = otp_code
         payload["devOtp"] = otp_code
 
     return payload

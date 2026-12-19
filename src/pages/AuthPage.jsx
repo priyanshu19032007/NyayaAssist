@@ -120,7 +120,9 @@ export default function AuthPage({
   const [otpSent, setOtpSent] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpToken, setOtpToken] = useState('');
-  const [devOtpHint, setDevOtpHint] = useState('');
+  const [demoOtpHint, setDemoOtpHint] = useState('');
+  const [otpExpiryMinutes, setOtpExpiryMinutes] = useState(5);
+  const [otpError, setOtpError] = useState('');
   const [cooldownSec, setCooldownSec] = useState(0);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
@@ -201,21 +203,38 @@ export default function AuthPage({
 
   const handleSendOtp = async () => {
     setRegisterError('');
+    setOtpError('');
     if (!/^[6-9]\d{9}$/.test(mobile)) {
-      setRegisterError(t('authInvalidMobileError'));
+      const msg = t('authInvalidMobileError');
+      setOtpError(msg);
+      showToast(msg, 'warning', 4000);
       return;
     }
     setIsSendingOtp(true);
     try {
       const res = await sendSignupOtp(mobile);
+      const returnedOtp = String(res?.demo_otp || res?.demoOtp || res?.devOtp || '').trim();
+      const hasSmsDelivery = res?.delivery === 'sms';
+      if (!hasSmsDelivery && !returnedOtp) {
+        throw new Error(t('authOtpUnavailableError'));
+      }
+
+      const validMinutes = Math.max(
+        1,
+        Math.round((Number(res?.expiresInSeconds) || 300) / 60)
+      );
       setOtpSent(true);
       setOtpVerified(false);
       setOtpToken('');
-      setDevOtpHint(res.devOtp || '');
-      setCooldownSec(res.resendCooldownSeconds || 15);
+      setOtpInput('');
+      setDemoOtpHint(returnedOtp);
+      setOtpExpiryMinutes(validMinutes);
+      setCooldownSec(res?.resendCooldownSeconds || 15);
       showToast(t('authOtpSentToast'), 'info', 3200);
     } catch (err) {
-      setRegisterError(err.message || 'Unable to send OTP.');
+      const msg = err?.message || t('authOtpSendFailedError');
+      setOtpError(msg);
+      showToast(msg, 'warning', 4500);
     } finally {
       setIsSendingOtp(false);
     }
@@ -223,8 +242,11 @@ export default function AuthPage({
 
   const handleVerifyOtp = async () => {
     setRegisterError('');
+    setOtpError('');
     if (otpInput.replace(/\D/g, '').length !== 6) {
-      setRegisterError(t('authOtpDigitsError'));
+      const msg = t('authOtpDigitsError');
+      setOtpError(msg);
+      showToast(msg, 'warning', 4000);
       return;
     }
     setIsVerifyingOtp(true);
@@ -232,9 +254,13 @@ export default function AuthPage({
       const res = await verifySignupOtp(mobile, otpInput);
       setOtpVerified(true);
       setOtpToken(res.otpVerificationToken || '');
+      setDemoOtpHint('');
+      setOtpError('');
       showToast(t('authOtpVerifiedToast'), 'success', 2600);
     } catch (err) {
-      setRegisterError(err.message || 'OTP verification failed.');
+      const msg = err?.message || t('authOtpVerifyFailedError');
+      setOtpError(msg);
+      showToast(msg, 'warning', 4500);
     } finally {
       setIsVerifyingOtp(false);
     }
@@ -386,6 +412,7 @@ export default function AuthPage({
             type="button"
             onClick={() => {
               setRegisterError('');
+              setOtpError('');
               onModeChange('login');
             }}
             className={`rounded-lg py-2 px-3 text-xs sm:text-sm font-semibold transition-all ${
@@ -616,11 +643,18 @@ export default function AuthPage({
                       disabled={otpVerified}
                       value={mobile}
                       onChange={(e) => {
-                        setMobile(e.target.value.replace(/\D/g, '').slice(0, 10));
-                        setOtpSent(false);
-                        setOtpVerified(false);
-                        setOtpToken('');
-                        setDevOtpHint('');
+                        const nextMobile = e.target.value.replace(/\D/g, '').slice(0, 10);
+                        if (nextMobile !== mobile) {
+                          setMobile(nextMobile);
+                          setOtpSent(false);
+                          setOtpVerified(false);
+                          setOtpToken('');
+                          setOtpInput('');
+                          setDemoOtpHint('');
+                          setCooldownSec(0);
+                          setOtpError('');
+                          setRegisterError('');
+                        }
                       }}
                       placeholder={t('reporterPhonePlaceholder')}
                       className="w-full rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-black ps-10 pe-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
@@ -648,20 +682,18 @@ export default function AuthPage({
 
               {otpSent && !otpVerified && (
                 <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-black p-3 space-y-2">
-                  {devOtpHint && (
-                    <p className="text-[11px] font-mono font-semibold text-[#EA580C] dark:text-[#FB923C]">
-                      Dev OTP (Testing): {devOtpHint}
-                    </p>
-                  )}
                   <div className="flex gap-2">
                     <input
                       type="text"
                       inputMode="numeric"
                       maxLength={6}
                       value={otpInput}
-                      onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      onChange={(e) => {
+                        setOtpError('');
+                        setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      }}
                       placeholder={t('authOtpPlaceholder')}
-                      className="flex-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-3 py-2 text-sm font-mono tracking-widest text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                      className="min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-3 py-2 text-sm font-mono tracking-widest text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
                     />
                     <button
                       type="button"
@@ -672,6 +704,32 @@ export default function AuthPage({
                       {isVerifyingOtp ? '...' : t('authVerifyOtpBtn')}
                     </button>
                   </div>
+                  {demoOtpHint && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      <span
+                        data-testid="demo-otp-hint"
+                        className="inline-flex items-center rounded-full border border-amber-200 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-[11px] font-mono font-medium text-amber-800 dark:text-amber-200"
+                      >
+                        {t('authDemoOtpHint', {
+                          otp: demoOtpHint,
+                          minutes: otpExpiryMinutes,
+                        })}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {otpError && !otpVerified && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200"
+                >
+                  <AlertTriangle
+                    className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>{otpError}</span>
                 </div>
               )}
 
