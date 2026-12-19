@@ -1,0 +1,1253 @@
+{
+  "note": "Exact BNS provisions, punishments and procedure fields are marked requires_verification where not independently verified.",
+  "categories": [
+    {
+      "category": "Theft",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Dishonest taking or movement of movable property with intent to take it dishonestly.",
+      "explanation_en": "Dishonest taking or movement of movable property with intent to take it dishonestly.",
+      "explanation_hi": "Theft से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Theft शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Snatching",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Sudden or forcible taking of property, to be distinguished from ordinary theft and robbery.",
+      "explanation_en": "Sudden or forcible taking of property, to be distinguished from ordinary theft and robbery.",
+      "explanation_hi": "Snatching से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Snatching शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Robbery",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Taking property through force or fear of immediate harm, or an aggravated theft fact pattern.",
+      "explanation_en": "Taking property through force or fear of immediate harm, or an aggravated theft fact pattern.",
+      "explanation_hi": "Robbery से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Robbery शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Dacoity",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Robbery by a gang meeting the statutory number and participation requirements.",
+      "explanation_en": "Robbery by a gang meeting the statutory number and participation requirements.",
+      "explanation_hi": "Dacoity से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Dacoity शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Extortion",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Obtaining property or causing harm through fear or a threat.",
+      "explanation_en": "Obtaining property or causing harm through fear or a threat.",
+      "explanation_hi": "Extortion से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Extortion शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Cheating",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Dishonest deception inducing delivery of property or an act or omission.",
+      "explanation_en": "Dishonest deception inducing delivery of property or an act or omission.",
+      "explanation_hi": "Cheating से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Cheating शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Cyber Fraud",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Fraud through a digital platform, payment system or online communication.",
+      "explanation_en": "Fraud through a digital platform, payment system or online communication.",
+      "explanation_hi": "Cyber Fraud से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Cyber Fraud शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Criminal Breach of Trust",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Dishonest misappropriation or use of property entrusted to a person.",
+      "explanation_en": "Dishonest misappropriation or use of property entrusted to a person.",
+      "explanation_hi": "Criminal Breach of Trust से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Criminal Breach of Trust शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Criminal Intimidation",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Threatening injury to person, reputation or property with intent to alarm or compel.",
+      "explanation_en": "Threatening injury to person, reputation or property with intent to alarm or compel.",
+      "explanation_hi": "Criminal Intimidation से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Criminal Intimidation शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Assault / Hurt / Physical Violence",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Unlawful force or bodily hurt, requiring review of severity and intent.",
+      "explanation_en": "Unlawful force or bodily hurt, requiring review of severity and intent.",
+      "explanation_hi": "Assault / Hurt / Physical Violence से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Assault / Hurt / Physical Violence शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Murder",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Causing death with the legally required culpable mental state or statutory circumstances.",
+      "explanation_en": "Causing death with the legally required culpable mental state or statutory circumstances.",
+      "explanation_hi": "Murder से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Murder शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Attempt to Murder",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "An act done with the legally required intent or knowledge toward causing death.",
+      "explanation_en": "An act done with the legally required intent or knowledge toward causing death.",
+      "explanation_hi": "Attempt to Murder से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Attempt to Murder शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Kidnapping & Abduction",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Unlawful taking or enticement of a person, with special age and purpose considerations.",
+      "explanation_en": "Unlawful taking or enticement of a person, with special age and purpose considerations.",
+      "explanation_hi": "Kidnapping & Abduction से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Kidnapping & Abduction शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Missing Person",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "A missing-person report is not by itself proof of a criminal offence.",
+      "explanation_en": "A missing-person report is not by itself proof of a criminal offence.",
+      "explanation_hi": "Missing Person से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Missing Person शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Sexual Harassment",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Unwelcome sexual conduct or related workplace conduct under the applicable statutory elements.",
+      "explanation_en": "Unwelcome sexual conduct or related workplace conduct under the applicable statutory elements.",
+      "explanation_hi": "Sexual Harassment से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Sexual Harassment शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Stalking",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Repeated unwanted attention or monitoring that causes fear or alters conduct.",
+      "explanation_en": "Repeated unwanted attention or monitoring that causes fear or alters conduct.",
+      "explanation_hi": "Stalking से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Stalking शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Voyeurism",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Watching or recording private acts or intimate images without valid consent.",
+      "explanation_en": "Watching or recording private acts or intimate images without valid consent.",
+      "explanation_hi": "Voyeurism से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Voyeurism शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Domestic Violence / Cruelty-related offences",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Alleged cruelty or abuse connected with marriage or household relationships.",
+      "explanation_en": "Alleged cruelty or abuse connected with marriage or household relationships.",
+      "explanation_hi": "Domestic Violence / Cruelty-related offences से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Domestic Violence / Cruelty-related offences शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Dowry-related offences",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Demand, harassment or death-related conduct connected with dowry.",
+      "explanation_en": "Demand, harassment or death-related conduct connected with dowry.",
+      "explanation_hi": "Dowry-related offences से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Dowry-related offences शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Defamation",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Imputation or publication harming reputation under applicable conditions and exceptions.",
+      "explanation_en": "Imputation or publication harming reputation under applicable conditions and exceptions.",
+      "explanation_hi": "Defamation से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Defamation शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Criminal Trespass",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Entry or remaining on property with the statutory intent or knowledge.",
+      "explanation_en": "Entry or remaining on property with the statutory intent or knowledge.",
+      "explanation_hi": "Criminal Trespass से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Criminal Trespass शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Mischief / Property Damage",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Damage or alteration of property with the required wrongful intent or knowledge.",
+      "explanation_en": "Damage or alteration of property with the required wrongful intent or knowledge.",
+      "explanation_hi": "Mischief / Property Damage से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Mischief / Property Damage शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Forgery & Document/Identity Fraud",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Making or using false documents or identity information with fraudulent or dishonest intent.",
+      "explanation_en": "Making or using false documents or identity information with fraudulent or dishonest intent.",
+      "explanation_hi": "Forgery & Document/Identity Fraud से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Forgery & Document/Identity Fraud शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Rioting",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "Unlawful assembly using or prepared to use force for a common unlawful object.",
+      "explanation_en": "Unlawful assembly using or prepared to use force for a common unlawful object.",
+      "explanation_hi": "Rioting से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Rioting शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Criminal Conspiracy",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "An agreement to commit an unlawful act or a lawful act by unlawful means.",
+      "explanation_en": "An agreement to commit an unlawful act or a lawful act by unlawful means.",
+      "explanation_hi": "Criminal Conspiracy से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Criminal Conspiracy शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    },
+    {
+      "category": "Public Nuisance",
+      "applicable_bns_sections": [
+        "requires_verification"
+      ],
+      "legal_title_and_summary": "An act or omission causing common injury, danger or annoyance to the public.",
+      "explanation_en": "An act or omission causing common injury, danger or annoyance to the public.",
+      "explanation_hi": "Public Nuisance से संबंधित कथित घटना के तथ्य, कानूनी तत्व और लागू दायरा भारतीय न्याय संहिता 2023 के आधिकारिक पाठ से सत्यापित होना आवश्यक है।",
+      "explanation_mr": "Public Nuisance शी संबंधित कथित घटनेचे तथ्य, कायदेशीर घटक आणि लागू व्याप्ती भारतीय न्याय संहिता 2023च्या अधिकृत मजकुराने पडताळून घ्यावी.",
+      "cognizable_status": "requires_verification",
+      "bailable_status": "requires_verification",
+      "punishment_summary": "requires_verification",
+      "essential_ingredients": [
+        "Exact statutory ingredients require verification against official BNS 2023 text",
+        "The act or omission must be established from facts",
+        "Required intent or knowledge must be assessed factually",
+        "Identity and participation of the accused, if known, must be recorded"
+      ],
+      "exceptions_or_conditions": [
+        "Consent, legal authority, necessity, private defence and other exceptions require verification",
+        "Jurisdiction and time limitations require BNSS 2023 and case-specific review",
+        "The exact offence may change as further facts become available"
+      ],
+      "possible_overlapping_offences": [
+        "requires_verification; assess only after all facts are known"
+      ],
+      "facts_to_collect": [
+        "Complainant name and safe contact details",
+        "Suspect details, description and available identifiers",
+        "Exact date and time or best estimate",
+        "Location and surrounding circumstances",
+        "Chronological incident facts",
+        "Loss, injury or threat details",
+        "Witness names and contact details",
+        "Available documents or digital identifiers"
+      ],
+      "ai_followup_questions": [
+        "What exactly happened, in chronological order?",
+        "When and where did the incident occur?",
+        "Who was involved and how do you identify them?",
+        "What loss, injury or threat occurred?",
+        "Were any witnesses present?",
+        "Is any message, transaction, CCTV or document reference available?",
+        "Could this also be a civil or family dispute?"
+      ],
+      "sample_fir_scenario": "Use verified facts to state the complainant, accused if known, date, place, incident sequence and evidence identifiers; this is illustrative and not legal advice.",
+      "verification_status": "requires_verification"
+    }
+  ]
+}
