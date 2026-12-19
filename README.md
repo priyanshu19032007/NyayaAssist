@@ -80,3 +80,49 @@ flowchart TD
     F --> H["Amazon DynamoDB & SNS<br/>Tracking ID + SMS/Email Alerts"]
     H --> I["Police Triage Dashboard<br/>Verify & Investigate"]
     A --> J["AWS PartyRock<br/>Public Deep BNS Verifier"]
+---
+
+<a id="feasibility-viability--scalability"></a>
+## ${\color{#2F81F7}\textbf{4. Feasibility, Viability, and Scalability}}$
+
+### ${\color{#0D9488}\textbf{A. Feasibility - Practical to Build and Deploy Today}}$
+
+<details open>
+<summary>Toggle Feasibility Details</summary>
+
+<br />
+
+- Built with only ${\color{#16A34A}\underline{\textbf{3 runtime dependencies}}}$ (`react`, `react-dom`, `lucide-react`) and a lean ${\color{#EA580C}\underline{\textbf{348 kB JS bundle}}}$, ensuring fast load times on budget smartphones and low-bandwidth networks.
+- Runs directly inside any mobile or desktop browser using standard Web APIs (`MediaRecorder`, `SpeechSynthesis`, `@media print`), delivering ${\color{#8B5CF6}\underline{\textbf{zero download friction}}}$ for everyday citizens.
+- Enforces a strict ${\color{#E11D48}\underline{\textbf{5-second timeout fallback}}}$ (`AbortController`) to a local BNS engine so citizens can still draft and print valid applications during network drops or server downtime.
+- Uses a ${\color{#16A34A}\underline{\textbf{native A4 print engine}}}$ (`@media print`) instead of heavy JS PDF libraries, preventing broken fonts across Devanagari, Tamil, Telugu, Bengali, Urdu, and other Indian scripts.
+
+</details>
+
+### ${\color{#0D9488}\textbf{B. Viability - Sustainable Civic Utility}}$
+
+<details open>
+<summary>Toggle Viability Details</summary>
+
+<br />
+
+- Directly solves a live nationwide need created by India's transition from IPC/CrPC to ${\color{#E11D48}\underline{\textbf{BNS and BNSS 2023}}}$, supporting electronic complaints under ${\color{#8B5CF6}\underline{\textbf{Section 173 BNSS}}}$.
+- Relies on ${\color{#EA580C}\underline{\textbf{pay-as-you-go serverless AWS services}}}$ (S3, DynamoDB, Bedrock, Polly, SNS) combined with `localStorage` translation caching to keep per-case operating cost minimal.
+- Ready to run as a public citizen portal, plug into state police ${\color{#16A34A}\underline{\textbf{CCTNS / e-FIR portals}}}$, or deploy at ${\color{#8B5CF6}\underline{\textbf{Common Service Centres (CSCs)}}}$, NGOs, and district legal aid desks.
+- Plain language guidance and voice intake let citizens prepare structured police applications independently, eliminating dependence on ${\color{#E11D48}\underline{\textbf{paid middlemen}}}$.
+
+</details>
+
+### ${\color{#0D9488}\textbf{C. Scalability - Built for National Reach}}$
+
+<details open>
+<summary>Toggle Scalability Details</summary>
+
+<br />
+
+- Stateless Vite frontend hosted on ${\color{#EA580C}\underline{\textbf{CDN edge networks}}}$ (Vercel / Cloudflare Pages) absorbs sudden traffic spikes with near-zero latency across India.
+- Managed AWS services (S3, DynamoDB, Bedrock, SNS) provide ${\color{#16A34A}\underline{\textbf{horizontal serverless scaling}}}$ without manual server provisioning or infrastructure maintenance.
+- Decoupled `bnsDatabase.js` and prompt templates enable ${\color{#8B5CF6}\underline{\textbf{rapid statutory expansion}}}$ to cover special laws (IT Act, POCSO, Motor Vehicles Act, Domestic Violence Act) and state-specific SHO formats.
+- Unique tracking IDs and structured JSON contracts enable ${\color{#E11D48}\underline{\textbf{multi-station triage routing}}}$ across local police stations, cyber cells, and district-level dashboards.
+
+</details>
